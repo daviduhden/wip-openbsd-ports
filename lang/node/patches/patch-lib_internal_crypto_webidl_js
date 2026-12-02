@@ -11,9 +11,9 @@ Index: lib/internal/crypto/webidl.js
    StringPrototypeSplit,
    StringPrototypeToLowerCase,
    TypedArrayPrototypeIncludes,
-@@ -696,6 +697,14 @@ converters.ContextParams = createAlgorit
+@@ -698,6 +699,14 @@ converters.ContextParams = createAlgorit
 
-           if (process.features.openssl_is_boringssl) {
+           if (isBoringSSL) {
              this.validator = validateLength;
 +          } else if (StringPrototypeIncludes(process.versions.openssl,
 +                                             'LibreSSL')) {

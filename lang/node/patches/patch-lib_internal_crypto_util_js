@@ -11,7 +11,7 @@ Index: lib/internal/crypto/util.js
    StringPrototypeStartsWith,
    StringPrototypeToUpperCase,
    Symbol,
-@@ -509,6 +510,8 @@ function has(algorithms, name) {
+@@ -511,6 +512,8 @@ function has(algorithms, name) {
 
  // Re-evaluated when the active FIPS state changes.
  function getConditionalAlgorithms() {
@@ -20,7 +20,7 @@ Index: lib/internal/crypto/util.js
    const mlKem768 = isKeyAlgorithmAvailable('ML-KEM-768');
    const mlKem1024 = isKeyAlgorithmAvailable('ML-KEM-1024');
    const ciphers = getCiphers();
-@@ -533,8 +536,8 @@ function getConditionalAlgorithms() {
+@@ -535,8 +538,8 @@ function getConditionalAlgorithms() {
      'Ed448': isKeyAlgorithmAvailable('Ed448'),
      'KMAC128': !!KmacJob && has(macs, 'kmac128'),
      'KMAC256': !!KmacJob && has(macs, 'kmac256'),
@@ -31,7 +31,7 @@ Index: lib/internal/crypto/util.js
      'ML-DSA-44': isKeyAlgorithmAvailable('ML-DSA-44'),
      'ML-DSA-65': isKeyAlgorithmAvailable('ML-DSA-65'),
      'ML-DSA-87': isKeyAlgorithmAvailable('ML-DSA-87'),
-@@ -560,8 +563,8 @@ function getConditionalAlgorithms() {
+@@ -562,8 +565,8 @@ function getConditionalAlgorithms() {
      'SHA3-256': has(hashes, 'sha3-256'),
      'SHA3-384': has(hashes, 'sha3-384'),
      'SHA3-512': has(hashes, 'sha3-512'),

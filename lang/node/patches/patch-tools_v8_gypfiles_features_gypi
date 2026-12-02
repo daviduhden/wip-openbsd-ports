@@ -3,7 +3,7 @@ Enable CET and IBT support in V8 build features.
 Index: tools/v8_gypfiles/features.gypi
 --- tools/v8_gypfiles/features.gypi.orig
 +++ tools/v8_gypfiles/features.gypi
-@@ -334,7 +334,10 @@
+@@ -337,7 +337,10 @@
      'v8_advanced_bigint_algorithms%': 1,
 
      # Enable 256-bit long vector re-vectorization pass in WASM compilation pipeline.
@@ -15,7 +15,7 @@ Index: tools/v8_gypfiles/features.gypi
    },
 
    'target_defaults': {
-@@ -575,6 +578,9 @@
+@@ -581,6 +584,9 @@
        ['v8_enable_wasm_simd256_revec==1', {
          'defines': ['V8_ENABLE_WASM_SIMD256_REVEC',],
        }],

@@ -5,7 +5,7 @@ rpath is no longer needed because this port uses base LibreSSL.
 Index: common.gypi
 --- common.gypi.orig
 +++ common.gypi
-@@ -48,6 +48,9 @@
+@@ -54,6 +54,9 @@
 
      ##### V8 defaults for Node.js #####
 
@@ -15,7 +15,7 @@ Index: common.gypi
      # Turn on SipHash for hash seed generation, addresses HashWick
      'v8_use_siphash': 'true',
 
-@@ -196,7 +199,6 @@
+@@ -202,7 +205,6 @@
              }],
            ],
          },
@@ -23,7 +23,7 @@ Index: common.gypi
          'conditions': [
            ['enable_lto=="true"', {
              'cflags': ['<(lto)'],
-@@ -608,7 +610,7 @@
+@@ -614,7 +616,7 @@
              'standalone_static_library': 1,
            }],
            ['OS=="openbsd"', {
@@ -32,7 +32,7 @@ Index: common.gypi
              'ldflags': [ '-Wl,-z,wxneeded' ],
            }],
            [ 'OS=="zos"', {
-@@ -624,7 +626,7 @@
+@@ -630,7 +632,7 @@
                  'cflags': [ '-m64' ],
                  'ldflags': [ '-m64' ],
                }],
@@ -41,7 +41,7 @@ Index: common.gypi
                  'conditions': [
                    [ 'clang==0', {
                      'cflags': [ '-mminimal-toc' ],
-@@ -653,7 +655,7 @@
+@@ -659,7 +661,7 @@
                  'cflags': [ '-m64' ],
                  'ldflags': [ '-m64' ],
                }],

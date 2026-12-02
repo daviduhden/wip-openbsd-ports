@@ -3,10 +3,16 @@ Enable V8 control-flow integrity for arm64 targets.
 Index: configure.py
 --- configure.py.orig
 +++ configure.py
-@@ -2310 +2310,5 @@ def configure_v8(o, configs):
+@@ -2305,7 +2305,11 @@ def configure_library(lib, output, pkgna
+
+ def configure_v8(o, configs):
+   set_configuration_variable(configs, 'v8_enable_v8_checks', release=0, debug=1)
 -
 +  host_arch = host_arch_win() if os.name == 'nt' else host_arch_cc()
 +  target_arch = options.dest_cpu or host_arch
 +  if target_arch == 'arm64':
 +    o['variables']['v8_control_flow_integrity'] = 1
 +      
+   o['variables']['v8_enable_webassembly'] = 0 if options.v8_lite_mode else 1
+   o['variables']['v8_enable_javascript_promise_hooks'] = 1
+   o['variables']['v8_enable_lite_mode'] = 1 if options.v8_lite_mode else 0

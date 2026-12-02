@@ -1,9 +1,9 @@
 COMMENT =	minimal low-level HTTP client
 
-MODPY_DISTV =	2.16.2
+MODPY_DISTV =	2.17.0
 DISTNAME =	httpcore2-${MODPY_DISTV}
 PKGNAME =	py-${DISTNAME:S/_/-/}
-REVISION =	0
+REVISION =	1
 
 CATEGORIES =	www
 
@@ -22,7 +22,7 @@ RUN_DEPENDS =	security/py-truststore>=0.10 \
 BUILD_DEPENDS +=	devel/py-uv-dynamic-versioning>=0.14.1 \
 		devel/py-hatch-fancy-pypi-readme
 
-MAKE_ENV +=	UV_DYNAMIC_VERSIONING_BYPASS=2.16.2
+MAKE_ENV +=	UV_DYNAMIC_VERSIONING_BYPASS=${MODPY_DISTV}
 
 # No tests in the PyPI sdist.
 NO_TEST =	Yes

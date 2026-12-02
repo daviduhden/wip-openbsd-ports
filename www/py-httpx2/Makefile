@@ -1,6 +1,6 @@
 COMMENT =	next-generation HTTP client
 
-MODPY_DISTV =	2.16.2
+MODPY_DISTV =	2.17.0
 DISTNAME =	httpx2-${MODPY_DISTV}
 PKGNAME =	py-${DISTNAME:S/_/-/}
 REVISION =	1
@@ -23,12 +23,12 @@ RUN_DEPENDS =	devel/py-click>=8.4.2 \
 		security/py-truststore>=0.10 \
 		textproc/py-pygments>=2,<3 \
 		www/py-h2>=3,<5 \
-		www/py-httpcore2=2.16.2
+		www/py-httpcore2=${MODPY_DISTV}
 
 BUILD_DEPENDS +=	devel/py-uv-dynamic-versioning>=0.14.1 \
 		devel/py-hatch-fancy-pypi-readme
 
-MAKE_ENV +=	UV_DYNAMIC_VERSIONING_BYPASS=2.16.2
+MAKE_ENV +=	UV_DYNAMIC_VERSIONING_BYPASS=${MODPY_DISTV}
 
 # No tests in the PyPI sdist.
 NO_TEST =	Yes

@@ -4,10 +4,10 @@ DEBUG ?= 0
 
 GH_ACCOUNT = simplex-chat
 GH_PROJECT = simplexmq
-# Match the SimpleXMQ source selected by SimpleX Chat v7.1.5.
-GH_COMMIT = 76c2bd113ea7f27c304e021ecbca5f06d2d0df80
+# Match the SimpleXMQ source selected by SimpleX Chat v7.1.6.
+GH_COMMIT = 30d3edf0e272c2da0af64f83dce9b7d53a5f1eb2
 
-V = 7.1.1.0
+V = 7.1.1.1
 DISTNAME = ${GH_PROJECT}-${V}
 DISTFILES = ${GH_DISTFILE}
 SITES = ${SITES_GITHUB}
@@ -29,7 +29,7 @@ DIST_TUPLE += github simplex-chat wai \
 DIST_TUPLE += github supranational blst \
 		db3defd0d501cc2bb1cdd59cb955d1a421821441 cbits/blst
 DIST_TUPLE += github simplex-chat libbbs \
-		59a0f4bf32e195cb6883de8374825c0f4764c717 cbits/libbbs
+		5a51a4307e7983d76165e654f34507def5ed409f cbits/libbbs
 
 CATEGORIES = net
 HOMEPAGE = https://simplex.chat/
@@ -43,7 +43,7 @@ WANTLIB = c crypto ffi gmp iconv m pthread sqlcipher util z zstd
 
 MODULES = devel/cabal
 MODCABAL_STEM = simplexmq
-MODCABAL_VERSION = 7.1.1.0
+MODCABAL_VERSION = 7.1.1.1
 MODCABAL_EXECUTABLES = smp-server xftp-server
 
 .if ${DEBUG} == 1

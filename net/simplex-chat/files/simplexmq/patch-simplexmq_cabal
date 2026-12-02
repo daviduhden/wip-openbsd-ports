@@ -1,9 +1,19 @@
 Use the crypton-era ASN.1 packages, time-hourglass, ram byte arrays, and
 the tls 2.4 API targeted by the OpenBSD compatibility patches.
+Keep libbbs memory loops from being lowered to libc builtins.
 
 Index: simplexmq.cabal
 --- simplexmq.cabal.orig
 +++ simplexmq.cabal
+@@ -337,7 +337,7 @@ library
+       cbits/blst/src
+       cbits/libbbs/include
+       cbits/libbbs/src
+-  cc-options: -D__BLST_PORTABLE__
++  cc-options: -D__BLST_PORTABLE__ -fno-builtin
+   if flag(commoncrypto)
+     cc-options: -DBBS_CRYPTO_CC
+     frameworks: Security
 @@ -362,8 +362,8 @@ library
          bcrypt
    build-depends:

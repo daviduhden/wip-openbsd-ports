@@ -4,9 +4,9 @@ DEBUG ?= 0
 
 GH_ACCOUNT = simplex-chat
 GH_PROJECT = simplex-chat
-GH_TAGNAME = v7.1.5
+GH_TAGNAME = v7.1.6
 
-V = 7.1.5
+V = 7.1.6
 DISTNAME = ${GH_PROJECT}-${V}
 DISTFILES = ${GH_DISTFILE}
 SITES = ${SITES_GITHUB}
@@ -16,11 +16,11 @@ ONLY_FOR_ARCHS = amd64 arm64
 
 # Match the exact upstream Cabal pin and the standalone simplexmq port.
 DIST_TUPLE += github simplex-chat simplexmq \
-		76c2bd113ea7f27c304e021ecbca5f06d2d0df80 ../simplexmq
+		30d3edf0e272c2da0af64f83dce9b7d53a5f1eb2 ../simplexmq
 DIST_TUPLE += github supranational blst \
 		db3defd0d501cc2bb1cdd59cb955d1a421821441 ../simplexmq/cbits/blst
 DIST_TUPLE += github simplex-chat libbbs \
-		59a0f4bf32e195cb6883de8374825c0f4764c717 ../simplexmq/cbits/libbbs
+		5a51a4307e7983d76165e654f34507def5ed409f ../simplexmq/cbits/libbbs
 DIST_TUPLE += github simplex-chat hs-socks \
 		a30cc7a79a08d8108316094f8f2f82a0c5e1ac51 ../hs-socks
 DIST_TUPLE += github simplex-chat direct-sqlcipher \
@@ -63,7 +63,7 @@ WANTLIB = c crypto ffi gmp iconv m pthread sqlcipher util z zstd
 
 MODULES = devel/cabal
 MODCABAL_STEM = simplex-chat
-MODCABAL_VERSION = 7.1.5.0
+MODCABAL_VERSION = 7.1.6.0
 MODCABAL_EXECUTABLES = simplex-chat
 
 .if ${DEBUG} == 1

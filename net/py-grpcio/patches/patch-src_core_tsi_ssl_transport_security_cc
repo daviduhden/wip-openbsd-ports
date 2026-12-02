@@ -4,7 +4,7 @@ Release the client SSL context before returning policy failures.
 Index: src/core/tsi/ssl_transport_security.cc
 --- src/core/tsi/ssl_transport_security.cc.orig
 +++ src/core/tsi/ssl_transport_security.cc
-@@ -2040,14 +2040,20 @@ static tsi_result tsi_set_min_and_max_tl
+@@ -2037,14 +2037,20 @@ static tsi_result tsi_set_min_and_max_tl
    // only exist in this version range.
    switch (min_tls_version) {
      case tsi_tls_version::TSI_TLS1_2:
@@ -27,7 +27,7 @@ Index: src/core/tsi/ssl_transport_security.cc
        break;
  #endif
      default:
-@@ -2058,15 +2064,24 @@ static tsi_result tsi_set_min_and_max_tl
+@@ -2055,15 +2061,24 @@ static tsi_result tsi_set_min_and_max_tl
    // Set the max TLS version of the SSL context.
    switch (max_tls_version) {
      case tsi_tls_version::TSI_TLS1_2:
@@ -55,7 +55,7 @@ Index: src/core/tsi/ssl_transport_security.cc
  #endif
        break;
      default:
-@@ -3340,7 +3355,10 @@ tsi_result tsi_create_ssl_client_handsha
+@@ -3433,7 +3448,10 @@ tsi_result tsi_create_ssl_client_handsha
 
    result = tsi_set_min_and_max_tls_versions(
        ssl_context, options->min_tls_version, options->max_tls_version);

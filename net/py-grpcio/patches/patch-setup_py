@@ -5,7 +5,7 @@ incompatible protobuf implementations.
 Index: setup.py
 --- setup.py.orig
 +++ setup.py
-@@ -353,27 +353,27 @@ if BUILD_WITH_SYSTEM_ZLIB:
+@@ -383,27 +383,27 @@ if BUILD_WITH_SYSTEM_ZLIB:
 
  if BUILD_WITH_SYSTEM_CARES:
      CORE_C_FILES = filter(lambda x: "third_party/cares" not in x, CORE_C_FILES)
@@ -37,7 +37,7 @@ Index: setup.py
      + UPB_GRPC_GENERATED_INCLUDE
      + UPBDEFS_GRPC_GENERATED_INCLUDE
      + UTF8_RANGE_INCLUDE
-@@ -407,8 +407,10 @@ if BUILD_WITH_SYSTEM_RE2:
+@@ -437,8 +437,10 @@ if BUILD_WITH_SYSTEM_RE2:
      EXTENSION_LIBRARIES += ("re2",)
  if BUILD_WITH_SYSTEM_ABSL:
      EXTENSION_LIBRARIES += tuple(

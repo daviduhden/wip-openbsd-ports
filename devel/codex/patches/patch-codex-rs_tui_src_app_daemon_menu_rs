@@ -15,7 +15,7 @@ Index: codex-rs/tui/src/app/daemon_menu.rs
          } else if self.daemon_cli_executable.is_none() {
              Some("Run the Codex CLI to manage the daemon from this menu.")
          } else {
-@@ -171,7 +175,8 @@ impl App {
+@@ -176,7 +180,8 @@ impl App {
          if matches!(
              self.app_server_target,
              AppServerTarget::Remote { .. } | AppServerTarget::Cloud

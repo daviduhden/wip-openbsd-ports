@@ -20,7 +20,7 @@ Index: pyproject.toml
  build.targets.sdist.include = [
    "/docs",
    "/src",
-@@ -319,9 +317,6 @@ standalone.lazy-exclude-modules = [
+@@ -320,9 +318,6 @@ standalone.lazy-exclude-modules = [
    "filelock._soft._read_write._lock",
  ]
 

@@ -1,9 +1,8 @@
 COMMENT =	ASGI web server for Python
 
-MODPY_DISTV =	0.54.0
+MODPY_DISTV =	0.55.0
 DISTNAME =	uvicorn-${MODPY_DISTV}
 PKGNAME =	py-${DISTNAME}
-REVISION =       0
 
 CATEGORIES =	www
 
@@ -16,6 +15,9 @@ PERMIT_PACKAGE =	Yes
 MODULES =	lang/python
 MODPY_PYBUILD =	hatchling
 MODPY_PI =	Yes
+
+BUILD_DEPENDS +=	devel/py-uv-dynamic-versioning>=0.14.1
+MAKE_ENV +=	UV_DYNAMIC_VERSIONING_BYPASS=${MODPY_DISTV}
 
 TEST_DEPENDS =	devel/py-test-codspeed \
 		devel/py-test-mock \

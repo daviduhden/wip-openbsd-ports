@@ -56,6 +56,9 @@ update. The minimum policy is:
    Classify alpha, beta and release-candidate names against the project's
    documented release channel even when an API marks them as non-prereleases.
    Recheck earlier prerelease classifications; publishers can promote a tag.
+   For SimpleX Chat and SimpleXMQ, classify published tags without `-beta`
+   as stable regardless of GitHub's prerelease flag. When updating Chat,
+   use its exact SimpleXMQ pin for both ports, following the update skill.
    Record a promotion separately from a source change, following the update
    skill's checks for tag identity and release status.
    If an earlier request explicitly selected a prerelease ahead of the

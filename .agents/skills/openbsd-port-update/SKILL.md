@@ -285,13 +285,17 @@ cap a major version even when the dependency itself has moved on.
   the packaged patch release over upstream's tested pin and record the
   deviation in the port comment or handoff.
   An explicit request to match the consumer's exact upstream input overrides
-  that preference. For SimpleX Chat, inspect the selected tag's
-  `cabal.project` and the referenced SimpleXMQ commit's `.cabal` version;
-  release numbers need not match between the two projects. Keep the server
-  port and vendored Chat input aligned with that commit. If both already
-  match, record the verified no-op instead of inventing a version or package
-  revision. If the requested tag is marked prerelease, report that status
-  while honoring the explicit selection.
+  that preference.
+- For SimpleX Chat and SimpleXMQ, classify published tags without a
+  `-beta` qualifier as stable regardless of GitHub's prerelease flag.
+  Tags such as `v7.1.0-beta.4` are beta releases. Record any discrepancy
+  between the tag convention and GitHub's flag.
+  When updating Chat, always read its selected tag's `cabal.project` and
+  use the exact SimpleXMQ commit it pins, even if a newer standalone
+  SimpleXMQ release exists. Use that commit for both the standalone port
+  and Chat's vendored dependency. Set the SimpleXMQ version from
+  `simplexmq.cabal` at that commit. If both sources already match, record
+  the verified no-op without changing the version or package revision.
   When the SimpleXMQ pin changes, compare the pinned commit's submodule
   object IDs with both ports' `DIST_TUPLE` entries. Rebase common patches
   on the same pristine MQ commit and verify both series separately.

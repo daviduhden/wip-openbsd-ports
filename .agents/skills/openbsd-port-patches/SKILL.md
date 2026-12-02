@@ -60,6 +60,10 @@ Read [UPDATE.md](../../../docs/UPDATE.md) and the port's Makefile, existing patc
    extraction and that no two patches target the same path. A path that no
    longer exists, or a second patch for an already-patched file, is obsolete
    or duplicated even if its hunks still look plausible.
+   Apply an older patch to new sources in forward-only mode. If the tool
+   reports that the patch appears reversed or already applied, compare its
+   intended edit with upstream before regenerating. When upstream already
+   contains the edit, remove the patch and verify the remaining series.
 
    When a native OpenBSD host is unavailable, reconstruct the whole series in
    a temporary directory: extract the pristine distfile, apply every

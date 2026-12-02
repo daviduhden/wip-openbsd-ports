@@ -56,6 +56,8 @@ update. The minimum policy is:
    Classify alpha, beta and release-candidate names against the project's
    documented release channel even when an API marks them as non-prereleases.
    Recheck earlier prerelease classifications; publishers can promote a tag.
+   Record a promotion separately from a source change, following the update
+   skill's checks for tag identity and release status.
    If an earlier request explicitly selected a prerelease ahead of the
    stable channel, record that state and follow the update skill before
    changing the version or its coupled dependencies.

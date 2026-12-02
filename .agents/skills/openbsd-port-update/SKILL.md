@@ -367,10 +367,13 @@ usable. Cached HTML and search results can lag a newly published release;
 reconcile a fresh project feed, the release's own page and the selected
 source identity. If a latest-release redirect disagrees with the release
 index, inspect the candidate's own publication and stability status before
-changing the selection. For a cached archive, verify its recorded digest and the
-immutable selected commit or published artifact hash before extracting it
-again. Resolve annotated tags to their commit: a tag-object ID is not the
-source commit. Keep pristine extraction and assembled dependencies separate.
+changing the selection. Follow repository renames to their canonical project
+and check that release links belong to it. Release notes can link to versions
+published by other projects. For a cached archive, verify its recorded digest
+and the immutable selected commit or published artifact hash before
+extracting it again. Resolve annotated tags to their commit: a tag-object ID
+is not the source commit. Keep pristine extraction and assembled
+dependencies separate.
 Old application logs prove only their recorded source and patch baseline.
 
 For an existing prerelease explicitly selected by the user, record the exact
@@ -378,6 +381,11 @@ release and current stable channel separately. A stable version below the
 port's current selection is a downgrade. Keep the explicit selection and
 its coupled dependency pins during an upgrade-only pass. Recheck the
 classification and select a newer stable release when it becomes available.
+If the publisher promotes the selected tag, record its fresh release status
+and re-resolve the tag to its peeled commit. A promotion can leave the
+publication date unchanged. When the commit and archive digest still match,
+record the new channel in the update ledger without bumping the package
+revision or changing its coupled source pins.
 
 Regenerate retained patches for this task even when the selected version is
 unchanged. Record fresh generation and complete-series replay separately

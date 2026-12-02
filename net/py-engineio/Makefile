@@ -1,6 +1,6 @@
 COMMENT =	client/server implementation of Engine.IO
 
-MODPY_DISTV =	4.15.1
+MODPY_DISTV =	4.15.2
 DISTNAME =	python_engineio-${MODPY_DISTV}
 PKGNAME =	py-engineio-${MODPY_DISTV}
 

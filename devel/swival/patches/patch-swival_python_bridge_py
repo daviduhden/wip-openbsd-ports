@@ -4,7 +4,7 @@ Index: swival/python_bridge.py
 --- swival/python_bridge.py.orig
 +++ swival/python_bridge.py
 @@ -29,6 +29,7 @@ ENV_VAR = "SWIVAL_PYTHON_BRIDGE"
- 
+
  MAX_CALLS = 500
  MAX_REQUEST_BYTES = 1 << 20
 +MAX_JSON_DEPTH = 128
@@ -13,8 +13,8 @@ Index: swival/python_bridge.py
  # Keeps a looping snippet from growing the report without end.
 @@ -46,6 +47,31 @@ _FAILED = frozenset({"refused", "error",
  _HEADER = struct.Struct(">I")
- 
- 
+
+
 +def _check_json_depth(frame: bytes) -> None:
 +    """Bound JSON decoder recursion before it exhausts the
 +    thread stack."""
@@ -42,9 +42,9 @@ Index: swival/python_bridge.py
 +
  class _ProtocolError(Exception):
      pass
- 
+
 @@ -383,6 +409,7 @@ class PythonBridge:
- 
+
      def _handle(self, frame: bytes) -> bytes:
          try:
 +            _check_json_depth(frame)

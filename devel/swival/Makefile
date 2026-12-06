@@ -17,10 +17,10 @@ MODPY_PYBUILD =		hatchling
 
 BUILD_DEPENDS =		devel/py-hatchling>=1.33.0
 
-# Upstream pins litellm 1.108.4; 1.108.23 is the packaged LTS bugfix.
+# Upstream pins litellm 1.108.4; 1.108.26 is the packaged LTS bugfix.
 RUN_DEPENDS =		converters/py-html-to-markdown>=3.22.0,<4 \
 			devel/py-google-cloud-aiplatform>=2.7.0,<3 \
-			devel/py-litellm=1.108.23 \
+			devel/py-litellm=1.108.26 \
 			devel/py-mcp>=2.3.0,<3 \
 			devel/py-prompt_toolkit>=3.0.53 \
 			devel/py-rich>=15.0.0 \

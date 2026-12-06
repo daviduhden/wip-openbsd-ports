@@ -12,6 +12,12 @@ for a substantive privilege or sandbox review use
 [openbsd-port-security](../openbsd-port-security/SKILL.md). Routine metadata
 edits do not require a security audit.
 
+When `update-plist` reports installed `.orig.port` files, trace the install
+rule that collected them. Restrict its globs to the actual installed
+extensions, preserving every real header type. Check against a patched
+tree with backups present and verify the resulting file list with
+`make fake` and `make update-plist` on OpenBSD.
+
 ## Prerequisites
 
 Read the Makefile, `pkg/` contents, the fake tree, and the upstream

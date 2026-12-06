@@ -5,7 +5,7 @@ DISTNAME =	bidict-${MODPY_DISTV}
 PKGNAME =	py-bidict-${MODPY_DISTV}
 
 # Setuptools adds top_level.txt to the package metadata.
-REVISION =	1
+REVISION =	0
 
 CATEGORIES =	devel
 HOMEPAGE =	https://bidict.readthedocs.io/

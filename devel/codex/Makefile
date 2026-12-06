@@ -11,7 +11,7 @@ COMMENT =		OpenAI terminal-based coding agent
 DPB_PROPERTIES =	parallel
 
 V =			0.173.0
-REVISION =		1
+REVISION =		0
 GH_ACCOUNT =		openai
 GH_PROJECT =		codex
 GH_TAGNAME =		rust-v${V}

@@ -88,6 +88,11 @@ in `SUBST_VARS`. A port can use several at once.
    higher value, and recheck that rule before packaging. Record the official
    reference and verify every selected Makefile has exactly one declaration.
 
+   When preserving an existing worktree reset to zero, record the affected
+   package ordering in the handoff. A lower revision may leave an installed
+   higher-revision package ahead of the rebuilt overlay, and an epoch
+   decrease affects ordering independently of the revision.
+
 4. Fetch and review the new inputs before extraction:
 
    ```sh

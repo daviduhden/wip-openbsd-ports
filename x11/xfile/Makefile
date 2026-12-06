@@ -1,6 +1,6 @@
 COMMENT =	compact file manager for Unix/X11 Motif
 
-REVISION =	1
+REVISION =	0
 
 DISTNAME =	xfile-src-1.2.1
 PKGNAME =	xfile-1.2.1

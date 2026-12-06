@@ -5,7 +5,7 @@ PKGNAME=	lynx-${V}
 EXTRACT_SUFX=	.tar.bz2
 CATEGORIES=	www net
 
-REVISION=	3
+REVISION=	0
 
 HOMEPAGE=	https://lynx.invisible-island.net/
 

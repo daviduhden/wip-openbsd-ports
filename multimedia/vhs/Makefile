@@ -1,7 +1,7 @@
 COMMENT =		CLI home video recorder
 
-MODGO_MODNAME =		github.com/charmbracelet/vhs
-MODGO_VERSION =		v0.12.1
+MODGO_MODNAME =		charm.land/vhs/v2
+MODGO_VERSION =		v2.0.0
 
 DISTNAME =		vhs-${MODGO_VERSION}
 
@@ -20,14 +20,9 @@ MODULES =		lang/go
 
 TEST_TARGET =		./...
 
-# Recording a tape needs the ttyd terminal server, ffmpeg for encoding,
-# bash as the default recording shell, and a Chromium-based browser. The
-# go-rod launcher finds /usr/local/bin/chrome from www/chromium, so no
-# browser is downloaded at run time.
+# VHS uses ffmpeg for encoding and bash as the default recording shell.
 RUN_DEPENDS =		graphics/ffmpeg \
-			shells/bash \
-			www/chromium \
-			www/ttyd
+			shells/bash
 
 # Upstream release binaries inject the tag version into main.Version.
 MODGO_LDFLAGS +=	-X main.Version=${MODGO_VERSION}

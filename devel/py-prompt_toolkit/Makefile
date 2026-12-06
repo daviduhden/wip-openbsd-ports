@@ -4,13 +4,12 @@ COMMENT =	Python library for building powerful interactive CLI
 MODPY_DISTV =	3.0.53
 DISTNAME =	prompt_toolkit-${MODPY_DISTV}
 PKGNAME =	py-${DISTNAME}
-REVISION =       1
+REVISION =       0
+EPOCH =		0
 
 CATEGORIES =	devel
 
 HOMEPAGE =	https://github.com/prompt-toolkit/python-prompt-toolkit
-
-EPOCH =		1
 
 # BSD
 PERMIT_PACKAGE =	Yes

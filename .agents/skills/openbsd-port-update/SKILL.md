@@ -195,6 +195,14 @@ pending. The required source comparison in [UPDATE.md](../../../docs/UPDATE.md)
 records stable upstream and official `-current` versions, adopted or declined
 official changes, and local behavior retained or retired.
 
+When native regeneration can change resolved dependency versions, hand off
+the version-specific patch checks alongside the regeneration commands.
+Compare the generated manifest with the version and revision expected by
+each patch hook before building. For SimpleX, run the parity checker after
+regenerating both manifests, then inspect the applied patch logs for each
+port. A matching pin in both Makefiles can still point at an obsolete
+extraction directory.
+
 ### Codex release and OpenBSD review
 
 For `devel/codex`, compare the exact upstream tag and `Cargo.lock` with the

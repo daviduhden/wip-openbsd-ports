@@ -104,8 +104,9 @@ update. The minimum policy is:
    `modules.inc`, `cabal.inc` and other generated files for a matching
    OpenBSD host. When the request defers regeneration, preserve those files
    on every host and follow the update skill's deferred-metadata procedure.
-   Name each stale file
-   and the exact OpenBSD target that refreshes it in the handoff.
+   Name each stale file and the exact OpenBSD target that refreshes it in the
+   handoff. Include the checks needed after regeneration to confirm that
+   version-specific patches reached the selected dependencies.
    Verify that the reserved files in the starting worktree are unchanged
    before delivering an update with native regeneration deferred.
 9. Report every inventoried port, including unchanged and blocked ones, with

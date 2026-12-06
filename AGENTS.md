@@ -69,7 +69,8 @@ update. The minimum policy is:
    upstream or official changes do not make obsolete. Record every declined
    official change with its reason. For a repeated update, verify which
    comparisons the new official revision affects before carrying forward
-   earlier decisions.
+   earlier decisions. Check whether official fixes depend on a different
+   archive layout before adopting them.
 4. Resolve cross-port dependency bounds and check the official versions of
    prerequisites outside the overlay in the same snapshot before choosing a
    version. When a maintained port requires an older major (for example a capped

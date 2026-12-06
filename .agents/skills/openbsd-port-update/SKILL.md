@@ -330,6 +330,11 @@ advance because of unrelated ports. Carry forward a prior file disposition
 only when its official and local inputs still match and the selected
 upstream source is the same.
 
+When the official port uses a repository archive and the overlay uses a
+published sdist, check the selected sdist's build metadata and test files
+before adopting official patches or test targets. Record which official
+changes depend on the repository layout and which also apply to the sdist.
+
 ### Required collection record
 
 Maintain one row per inventoried port for the whole task. The row records the

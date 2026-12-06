@@ -1,6 +1,6 @@
 COMMENT =	Google BigQuery API client library
 
-MODPY_DISTV =	3.47.0
+MODPY_DISTV =	3.47.1
 DISTNAME =	google_cloud_bigquery-${MODPY_DISTV}
 PKGNAME =	py-${DISTNAME:S/_/-/}
 
@@ -13,7 +13,7 @@ MODULES =	lang/python
 MODPY_PI =	Yes
 MODPY_PYBUILD =	setuptools
 
-RUN_DEPENDS =	devel/py-dateutil>=2.8.2,<3.0.0 \
+RUN_DEPENDS =	devel/py-dateutil>=2.8.2,<5.0 \
 		devel/py-google-api-core>=2.28.0,<3.0.0 \
 		devel/py-google-cloud-core>=2.4.1,<3.0.0 \
 		devel/py-google-resumable-media>=2.0.0,<3.0.0 \

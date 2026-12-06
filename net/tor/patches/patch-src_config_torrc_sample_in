@@ -6,18 +6,25 @@
 Index: src/config/torrc.sample.in
 --- src/config/torrc.sample.in.orig
 +++ src/config/torrc.sample.in
-@@ -42 +42 @@
+@@ -41,3 +41,3 @@
+ ## Use the system log instead of Tor's logfiles
 -#Log notice syslog
 +Log notice syslog
-@@ -53 +53,4 @@
+ ## To send all messages to stderr:
+@@ -52,3 +52,6 @@
+ ## things in $HOME/.tor on Unix, and in Application Data\tor on Windows.
 -#DataDirectory @LOCALSTATEDIR@/lib/tor
 +DataDirectory /var/tor
 +
 +## Restrict filesystem and system call access on OpenBSD.
 +Sandbox 1
-@@ -72 +75 @@
+
+@@ -71,6 +74,6 @@
+
 -#HiddenServiceDir @LOCALSTATEDIR@/lib/tor/hidden_service/
 +#HiddenServiceDir @LOCALSTATEDIR@/tor/hidden_service/
-@@ -75 +78 @@
+ #HiddenServicePort 80 127.0.0.1:80
+
 -#HiddenServiceDir @LOCALSTATEDIR@/lib/tor/other_hidden_service/
 +#HiddenServiceDir @LOCALSTATEDIR@/tor/other_hidden_service/
+ #HiddenServicePort 80 127.0.0.1:80

@@ -1,0 +1,15 @@
+Adapt HTTP/2 flow control to network-control 0.2 (Int64 counters).
+Backport the applicable changes from upstream http2 pull request #242.
+
+Index: http2.cabal
+--- http2.cabal.orig
++++ http2.cabal
+@@ -121,7 +121,7 @@ library
+         iproute >= 1.7 && < 1.8,
+         network >=3.1,
+         network-byte-order >=0.1.7 && <0.2,
+-        network-control >=0.1 && <0.2,
++        network-control >=0.2 && <0.3,
+         stm >=2.5 && <2.6,
+         time-manager >=0.3.0 && <0.4,
+         unix-time >=0.4.11 && <0.6,

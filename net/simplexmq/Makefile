@@ -54,8 +54,12 @@ NETWORK_V = 3.2.9.0
 HTTP2_V = 5.4.4
 HTTP2_PATCHES = \
 	patch-http2_Network_HTTP2_Client_Run_hs \
+	patch-http2_Network_HTTP2_H2_Context_hs \
+	patch-http2_Network_HTTP2_H2_Receiver_hs \
 	patch-http2_Network_HTTP2_H2_Stream_hs \
-	patch-http2_Network_HTTP2_Server_Worker_hs
+	patch-http2_Network_HTTP2_H2_Window_hs \
+	patch-http2_Network_HTTP2_Server_Worker_hs \
+	patch-http2_http2_cabal
 TLS_V = 2.4.3
 TLS_PATCHES = \
 	patch-tls_Network_TLS_Context_hs \

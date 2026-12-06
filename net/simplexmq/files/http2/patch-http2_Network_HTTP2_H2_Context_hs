@@ -1,0 +1,17 @@
+Adapt HTTP/2 flow control to network-control 0.2 (Int64 counters).
+Backport the applicable changes from upstream http2 pull request #242.
+
+Index: Network/HTTP2/H2/Context.hs
+--- Network/HTTP2/H2/Context.hs.orig
++++ Network/HTTP2/H2/Context.hs
+@@ -132,8 +132,8 @@ newContext roleInfo Config{..} cacheSiz
+     encodeDynamicTable <- newDynamicTableForEncoding defaultDynamicTableSize
+     decodeDynamicTable <-
+         newDynamicTableForDecoding (headerTableSize mySettings) 4096
+-    txFlow          <- newTVarIO (newTxFlow defaultWindowSize) -- 64K
+-    rxFlow          <- newIORef (newRxFlow connRxWS)
++    txFlow          <- newTVarIO (newTxFlow (fromIntegral defaultWindowSize)) -- 64K
++    rxFlow          <- newIORef (newRxFlow (fromIntegral connRxWS))
+     pingRate        <- newRate
+     settingsRate    <- newRate
+     emptyFrameRate  <- newRate

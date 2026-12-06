@@ -134,6 +134,10 @@ selected version in that port's `cabal.inc`, even when the Makefiles agree
 with each other. When a version changes, replay the patch on the selected
 archive with its Hackage revision applied and review any accompanying
 configuration header against the new source and OpenBSD headers.
+When Cabal uses `allow-newer`, check the API and types at every call site
+of an updated dependency. A resolved plan can pair old HTTP/2 code with
+new flow-control types. Keep overflow checks in the wider counter type
+before converting back to the protocol's window type.
 Record the actual solver index-state and toolchain versions alongside
 the generated manifest fingerprints on the native handoff.
 

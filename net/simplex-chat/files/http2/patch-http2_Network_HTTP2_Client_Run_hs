@@ -1,3 +1,6 @@
+Adapt HTTP/2 flow control to network-control 0.2 (Int64 counters).
+Backport the applicable changes from upstream http2 pull request #242.
+
 Use the managed sender in runIO, as run already does. The IO sender
 requeues output without waiting for stream credit or body input. An
 empty producer queue or exhausted stream window can keep outputQ
@@ -40,3 +43,12 @@ Index: Network/HTTP2/Client/Run.hs
              return (Just next, Just q)
      let ot = OHeader outObjHeaders mnext outObjTrailers
      if io
+@@ -254,7 +259,7 @@ sendStreaming ctx@Context{..} strm strmb
+
+ exchangeSettings :: Context -> IO ()
+ exchangeSettings Context{..} = do
+-    connRxWS <- rxfBufSize <$> readIORef rxFlow
++    connRxWS <- fromIntegral . rxfBufSize <$> readIORef rxFlow
+     let frames = makeNegotiationFrames mySettings connRxWS
+         setframe = CFrames Nothing (connectionPreface : frames)
+     writeIORef myFirstSettings True

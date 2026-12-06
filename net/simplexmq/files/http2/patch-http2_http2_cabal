@@ -1,15 +1,19 @@
+Adapt to time-manager 0.5.2, which separates thread management
+from timeout configuration. Preserve the configured timeouts.
+
 Adapt HTTP/2 flow control to network-control 0.2 (Int64 counters).
 Backport the applicable changes from upstream http2 pull request #242.
 
 Index: http2.cabal
 --- http2.cabal.orig
 +++ http2.cabal
-@@ -121,7 +121,7 @@ library
-         iproute >= 1.7 && < 1.8,
+@@ -122,7 +122,7 @@ library
          network >=3.1,
          network-byte-order >=0.1.7 && <0.2,
 -        network-control >=0.1 && <0.2,
 +        network-control >=0.2 && <0.3,
          stm >=2.5 && <2.6,
-         time-manager >=0.3.0 && <0.4,
+-        time-manager >=0.3.0 && <0.4,
++        time-manager >=0.5.2 && <0.6,
          unix-time >=0.4.11 && <0.6,
+         utf8-string >=1.0 && <1.1

@@ -1,3 +1,6 @@
+Adapt to time-manager 0.5.2, which separates thread management
+from timeout configuration. Preserve the configured timeouts.
+
 Initialize the stateful streaming body reader for server responses too.
 A partially serialized chunk must remain visible to the managed sender,
 including encrypted XFTP downloads, until its builder is exhausted.
@@ -5,7 +8,36 @@ including encrypted XFTP downloads, until its builder is exhausted.
 Index: Network/HTTP2/Server/Worker.hs
 --- Network/HTTP2/Server/Worker.hs.orig
 +++ Network/HTTP2/Server/Worker.hs
-@@ -178,11 +178,11 @@ sendHeaderBody Config{..} ctx lc strm Ou
+@@ -14,6 +14,7 @@ import Network.HTTP.Semantics.Server
+ import Network.HTTP.Semantics.Server.Internal
+ import Network.HTTP.Types
+ import qualified System.ThreadManager as T
++import qualified System.TimeManager as TM
+
+ import Imports hiding (insert)
+ import Network.HTTP2.Frame
+@@ -28,7 +29,7 @@ import qualified Data.ByteString.Char8 a
+
+ runServer :: Config -> Server -> Launch
+ runServer conf server ctx@Context{..} strm req =
+-    T.forkManagedTimeout threadManager label $ \th -> do
++    T.forkManagedTimeout threadManager timeManager label $ \th -> do
+         let req' = pauseRequestBody th
+             aux =
+                 defaultAux
+@@ -50,9 +51,9 @@ runServer conf server ctx@Context{..} st
+       where
+         readBody = inpObjBody req
+         readBody' = do
+-            T.pause th
++            TM.pause th
+             bs <- readBody
+-            T.resume th -- this is the same as 'tickle'
++            TM.resume th -- this is the same as 'tickle'
+             return bs
+
+ ----------------------------------------------------------------
+@@ -178,11 +179,11 @@ sendHeaderBody Config{..} ctx lc strm Ou
              return (Just next, Nothing)
          OutBodyStreaming strmbdy -> do
              q <- sendStreaming ctx strm $ \OutBodyIface{..} -> strmbdy outBodyPush outBodyFlush
@@ -19,3 +51,27 @@ Index: Network/HTTP2/Server/Worker.hs
              return (Just next, Just q)
      let lc' = lc{lcTBQ = mtbq}
      syncWithSender ctx strm (OHeader outObjHeaders mnext outObjTrailers) lc'
+@@ -196,18 +197,18 @@ sendStreaming
+     -> IO (TBQueue StreamingChunk)
+ sendStreaming ctx@Context{..} strm strmbdy = do
+     tbq <- newTBQueueIO 10 -- fixme: hard coding: 10
+-    T.forkManagedTimeout threadManager label $ \th ->
++    T.forkManagedTimeout threadManager timeManager label $ \th ->
+         withOutBodyIface ctx strm tbq id $ \iface -> do
+             let iface' =
+                     iface
+                         { outBodyPush = \b -> do
+-                            T.pause th
++                            TM.pause th
+                             outBodyPush iface b
+-                            T.resume th -- this is the same as 'tickle'
++                            TM.resume th -- this is the same as 'tickle'
+                         , outBodyPushFinal = \b -> do
+-                            T.pause th
++                            TM.pause th
+                             outBodyPushFinal iface b
+-                            T.resume th -- this is the same as 'tickle'
++                            TM.resume th -- this is the same as 'tickle'
+                         }
+             strmbdy iface'
+     return tbq

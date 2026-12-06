@@ -1,9 +1,45 @@
+Adapt to time-manager 0.5.2, which separates thread management
+from timeout configuration. Preserve the configured timeouts.
+
 Adapt HTTP/2 flow control to network-control 0.2 (Int64 counters).
 Backport the applicable changes from upstream http2 pull request #242.
 
 Index: Network/HTTP2/H2/Receiver.hs
 --- Network/HTTP2/H2/Receiver.hs.orig
 +++ Network/HTTP2/H2/Receiver.hs
+@@ -23,7 +23,7 @@ import Data.Void
+ import Network.Control
+ import Network.HTTP.Semantics
+ import qualified System.IO.Error as E
+-import qualified System.ThreadManager as T
++import qualified System.TimeManager as TM
+
+ import Imports hiding (delete, insert)
+ import Network.HTTP2.Frame
+@@ -67,7 +67,7 @@ frameReceiver ctx@Context{receiverDone}
+             then
+                 loop1
+             else
+-                T.withHandle (threadManager ctx) (E.throwTo tid ConnectionIsTimeout) loop2
++                TM.withHandle (timeManager ctx) (E.throwTo tid ConnectionIsTimeout) loop2
+
+     loop1 :: IO Void
+     loop1 = do
+@@ -76,12 +76,12 @@ frameReceiver ctx@Context{receiverDone}
+         processFrame ctx conf $ decodeFrameHeader hd
+         loop1
+
+-    loop2 :: T.Handle -> IO Void
++    loop2 :: TM.Handle -> IO Void
+     loop2 th = do
+         -- If 'confReadN' is timeouted, 'ConnectionIsTimeout' is thrown
+         -- to destroy the thread trees.
+         hd <- confReadN frameHeaderLength
+-        T.tickle th
++        TM.tickle th
+         when (BS.null hd) $ E.throwIO ConnectionIsClosed
+         processFrame ctx conf $ decodeFrameHeader hd
+         loop2 th
 @@ -316,7 +316,7 @@ control FrameSettings header@FrameHeader
                      enqueueControl controlQ setframe
                  else do

@@ -1,10 +1,42 @@
+Adapt to time-manager 0.5.2, which separates thread management
+from timeout configuration. Preserve the configured timeouts.
+
 Adapt HTTP/2 flow control to network-control 0.2 (Int64 counters).
 Backport the applicable changes from upstream http2 pull request #242.
 
 Index: Network/HTTP2/H2/Context.hs
 --- Network/HTTP2/H2/Context.hs.orig
 +++ Network/HTTP2/H2/Context.hs
-@@ -132,8 +132,8 @@ newContext roleInfo Config{..} cacheSiz
+@@ -10,6 +10,7 @@ import Data.IORef
+ import Network.Control
+ import Network.Socket (SockAddr)
+ import qualified System.ThreadManager as T
++import qualified System.TimeManager as TM
+
+ import Imports hiding (insert)
+ import Network.HPACK
+@@ -89,6 +90,7 @@ data Context = Context
+     , mySockAddr         :: SockAddr
+     , peerSockAddr       :: SockAddr
+     , threadManager      :: T.ThreadManager
++    , timeManager        :: TM.Manager
+     , receiverDone       :: TVar (Maybe E.SomeException)
+     , workersDone        :: STM Bool
+     , informationalCallback :: StreamId -> TokenHeaderTable -> IO ()
+@@ -107,10 +109,10 @@ newContext
+     -> Int
+     -> Int
+     -> Settings
+-    -> T.Manager
++    -> TM.Manager
+     -> Maybe (STM Bool)
+     -> IO Context
+-newContext roleInfo Config{..} cacheSiz connRxWS mySettings timmgr mdone = do
++newContext roleInfo Config{..} cacheSiz connRxWS mySettings timeManager mdone = do
+     -- My: Use this even if ack has not been received yet.
+     myFirstSettings <- newIORef False
+     -- Peer: The spec defines max concurrency is infinite unless
+@@ -132,15 +134,15 @@ newContext roleInfo Config{..} cacheSiz
      encodeDynamicTable <- newDynamicTableForEncoding defaultDynamicTableSize
      decodeDynamicTable <-
          newDynamicTableForDecoding (headerTableSize mySettings) 4096
@@ -15,3 +47,11 @@ Index: Network/HTTP2/H2/Context.hs
      pingRate        <- newRate
      settingsRate    <- newRate
      emptyFrameRate  <- newRate
+     rstRate         <- newRate
+     let mySockAddr   = confMySockAddr
+     let peerSockAddr = confPeerSockAddr
+-    threadManager   <- T.newThreadManager timmgr
++    threadManager   <- T.newThreadManager
+     receiverDone    <- newTVarIO Nothing
+     let informationalCallback = confOnInformational
+     let workersDone = fromMaybe (T.isAllGone threadManager) mdone

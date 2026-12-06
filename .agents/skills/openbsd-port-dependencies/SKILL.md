@@ -138,6 +138,9 @@ When Cabal uses `allow-newer`, check the API and types at every call site
 of an updated dependency. A resolved plan can pair old HTTP/2 code with
 new flow-control types. Keep overflow checks in the wider counter type
 before converting back to the protocol's window type.
+When `time-manager` changes its API, review receiver and worker timeouts
+alongside thread creation and shutdown. With 0.5.2, the thread manager
+owns workers while the separate time manager provides timeout handles.
 Record the actual solver index-state and toolchain versions alongside
 the generated manifest fingerprints on the native handoff.
 

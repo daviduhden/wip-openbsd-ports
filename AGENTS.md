@@ -99,8 +99,11 @@ update. The minimum policy is:
 7. Review the port `Makefile` and installed `pkg/README` after each update:
    dependencies, `WANTLIB`, services, configuration, security notes and
    obsolete version statements must match the new source.
-8. Off OpenBSD, never regenerate `distinfo`, `pkg/PLIST*`, `crates.inc`,
-   `modules.inc`, `cabal.inc` or other generated files. Name each stale file
+8. Reserve regeneration of `distinfo`, `pkg/PLIST*`, `crates.inc`,
+   `modules.inc`, `cabal.inc` and other generated files for a matching
+   OpenBSD host. When the request defers regeneration, preserve those files
+   on every host and follow the update skill's deferred-metadata procedure.
+   Name each stale file
    and the exact OpenBSD target that refreshes it in the handoff.
    Verify that the reserved files in the starting worktree are unchanged
    before delivering an update with native regeneration deferred.

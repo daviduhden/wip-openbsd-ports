@@ -91,7 +91,6 @@ in `SUBST_VARS`. A port can use several at once.
 4. Fetch and review the new inputs before extraction:
 
    ```sh
-   make clean=all
    make makesum
    make checksum
    make extract
@@ -100,6 +99,11 @@ in `SUBST_VARS`. A port can use several at once.
    `makesum` rewrites `distinfo` and trusts what it downloaded. Inspect the
    diff, the archive names, and the upstream provenance. Never regenerate a
    checksum to conceal a mismatch or an unexpected redirect.
+   If metadata regeneration is deferred, skip `makesum` and inspect the
+   selected upstream archive in a fresh temporary tree. Apply this gate
+   before the manifest and packaging steps too, even on OpenBSD. An old
+   `distinfo` cannot verify a new archive. Use a fresh work directory for
+   native checks to avoid removing or reusing the user's existing work.
 
 5. Regenerate any dependency manifest with the module's own procedure in
    [openbsd-port-dependencies](../openbsd-port-dependencies/SKILL.md). Write
@@ -136,7 +140,6 @@ in `SUBST_VARS`. A port can use several at once.
 8. Rebuild and repackage:
 
    ```sh
-   make clean=all
    make extract
    make patch
    make configure

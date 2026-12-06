@@ -72,11 +72,31 @@ for my $dep (qw(aeson direct-sqlcipher hs-socks sqlcipher-simple blst libbbs)) {
         commit_pin( $mq_tuples,   $dep )
     );
 }
-for my $var (qw(CRYPTOSTORE_V ENTROPY_V HTTP2_V NETWORK_V TLS_V UNIX_TIME_V)) {
+my %patched_dependencies = (
+    CRYPTOSTORE_V => 'cryptostore',
+    ENTROPY_V      => 'entropy',
+    HTTP2_V        => 'http2',
+    NETWORK_V      => 'network',
+    TLS_V          => 'tls',
+    UNIX_TIME_V    => 'unix-time',
+);
+my ( $chat_manifest, $mq_manifest ) =
+  map { read_file("$_/cabal.inc") } ( $chat, $mq );
+for my $var (sort keys %patched_dependencies) {
+    my $dep = $patched_dependencies{$var};
+    my ( $chat_version, $mq_version ) =
+      map { assignment( $_, $var ) } ( $chat_make, $mq_make );
+    compare( $var, $chat_version, $mq_version );
+    my ($chat_selected) = $chat_manifest =~ /^\h+\Q$dep\E\h+(\S+)\h/m;
+    my ($mq_selected)   = $mq_manifest   =~ /^\h+\Q$dep\E\h+(\S+)\h/m;
+    compare( "simplex-chat $dep manifest", $chat_version, $chat_selected );
+    compare( "simplexmq $dep manifest", $mq_version, $mq_selected );
+}
+for my $header (qw(network/HsNetworkConfig.h unix-time/UnixTimeConfig.h)) {
     compare(
-        $var,
-        assignment( $chat_make, $var ),
-        assignment( $mq_make,   $var )
+        $header,
+        read_file("$chat/files/$header"),
+        read_file("$mq/files/$header"),
     );
 }
 

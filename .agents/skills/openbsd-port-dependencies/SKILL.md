@@ -128,6 +128,12 @@ dependency graph or whether an existing manifest is current.
 For SimpleX, use the shared pin and patch parity check described in
 [UPDATE.md](../../../docs/UPDATE.md#cabal-ports). Compare common dependency
 behavior while keeping the ports independently usable in an official tree.
+After regenerating either Cabal manifest, run the parity checker before
+building. It compares each versioned dependency patch path with the
+selected version in that port's `cabal.inc`, even when the Makefiles agree
+with each other. When a version changes, replay the patch on the selected
+archive with its Hackage revision applied and review any accompanying
+configuration header against the new source and OpenBSD headers.
 Record the actual solver index-state and toolchain versions alongside
 the generated manifest fingerprints on the native handoff.
 

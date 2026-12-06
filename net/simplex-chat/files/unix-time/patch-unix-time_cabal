@@ -1,5 +1,5 @@
-Use the config header installed by the port instead of running
-configure.
+Use the OpenBSD config header installed by the port instead of
+running the Cabal configure hook.
 
 Index: unix-time.cabal
 --- unix-time.cabal.orig

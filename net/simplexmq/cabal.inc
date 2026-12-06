@@ -12,12 +12,13 @@ MODCABAL_MANIFEST	= \
 	assoc	1.1.1	2	\
 	async	2.2.6	0	\
 	attoparsec	0.14.4	6	\
+	attoparsec-aeson	2.2.0.1	0	\
 	auto-update	0.2.8	0	\
 	base-compat	0.15.0	0	\
 	base-orphans	0.9.4	0	\
-	base16	1.0	4	\
+	base16	2.0	0	\
 	base16-bytestring	1.0.2.0	1	\
-	base64	2.0	0	\
+	base64	2.1	0	\
 	base64-bytestring	1.2.1.0	1	\
 	basement	0.0.16	0	\
 	bifunctors	5.6.3	1	\
@@ -26,11 +27,11 @@ MODCABAL_MANIFEST	= \
 	blaze-html	0.9.2.0	1	\
 	blaze-markup	0.8.3.0	2	\
 	blaze-textual	0.2.3.1	0	\
-	boring	0.2.2.1	0	\
+	boring	0.2.2.1	1	\
 	bsb-http-chunked	0.0.0.4	4	\
 	byteorder	1.0.4	0	\
 	call-stack	0.4.0	0	\
-	case-insensitive	1.2.1.0	0	\
+	case-insensitive	1.2.2.0	0	\
 	cborg	0.2.10.0	3	\
 	cereal	0.5.8.3	0	\
 	clock	0.8.4	0	\
@@ -42,29 +43,29 @@ MODCABAL_MANIFEST	= \
 	constraints	0.14.4	0	\
 	contravariant	1.5.6	0	\
 	cookie	0.5.1	0	\
-	crypto-token	0.2.0	3	\
+	crypto-token	0.2.2	0	\
 	cryptohash-md5	0.11.101.0	6	\
-	crypton	2.2.1	0	\
-	crypton-asn1-encoding	0.10.0	0	\
+	crypton	2.3.1	0	\
+	crypton-asn1-encoding	0.11.0	0	\
 	crypton-asn1-parse	0.10.0	0	\
 	crypton-asn1-types	0.4.1	0	\
-	crypton-connection	0.4.6	1	\
+	crypton-connection	0.4.6	4	\
 	crypton-pem	0.3.0	0	\
 	crypton-socks	0.6.2	0	\
-	crypton-x509	1.10.0	0	\
-	crypton-x509-store	1.10.0	0	\
-	crypton-x509-system	1.10.0	0	\
-	crypton-x509-validation	1.10.0	0	\
-	cryptostore	0.6.0.0	0	\
+	crypton-x509	1.11.1	0	\
+	crypton-x509-store	1.10.2	1	\
+	crypton-x509-system	1.10.2	0	\
+	crypton-x509-validation	1.11.0	1	\
+	cryptostore	0.6.0.0	1	\
 	data-default	0.8.0.2	0	\
 	data-default-class	0.2.0.0	0	\
 	data-fix	0.3.4	2	\
 	distributive	0.6.3	0	\
 	dlist	1.0	2	\
-	easy-file	0.2.5	0	\
-	ech-config	0.0.1	1	\
+	easy-file	0.2.6	0	\
+	ech-config	0.0.2	0	\
 	entropy	0.4.1.11	1	\
-	fast-logger	3.2.8	0	\
+	fast-logger	3.3.0	0	\
 	file-embed	0.0.16.0	0	\
 	generic-deriving	1.14.7	0	\
 	generic-random	1.5.0.1	0	\
@@ -72,7 +73,7 @@ MODCABAL_MANIFEST	= \
 	half	0.3.3	3	\
 	hashable	1.5.1.0	0	\
 	haskell-lexer	1.2.1	0	\
-	hpke	0.3.0	0	\
+	hpke	0.4.0	1	\
 	hsc2hs	0.68.10	5	\
 	hspec	2.11.18	0	\
 	hspec-core	2.11.18	0	\
@@ -80,7 +81,7 @@ MODCABAL_MANIFEST	= \
 	hspec-expectations	0.8.4	0	\
 	http-client	0.7.19	0	\
 	http-client-tls	0.4.0	0	\
-	http-date	0.0.11	0	\
+	http-date	0.0.13	0	\
 	http-semantics	0.4.1	0	\
 	http-types	0.12.6	0	\
 	http2	5.4.4	1	\
@@ -89,7 +90,7 @@ MODCABAL_MANIFEST	= \
 	ini	0.5.1	0	\
 	integer-conversion	0.1.1	2	\
 	integer-logarithms	1.0.5	0	\
-	iproute	1.7.15	0	\
+	iproute	1.8.0	0	\
 	iso8601-time	0.1.5	0	\
 	libyaml	0.1.4	0	\
 	libyaml-clib	0.2.5	0	\
@@ -102,8 +103,8 @@ MODCABAL_MANIFEST	= \
 	monad-loops	0.4.3	0	\
 	mono-traversable	1.0.21.0	0	\
 	network	3.2.9.0	0	\
-	network-byte-order	0.1.8	0	\
-	network-control	0.1.7	0	\
+	network-byte-order	0.1.10	0	\
+	network-control	0.2.0	0	\
 	network-info	0.2.1	0	\
 	network-transport	0.5.9	0	\
 	network-udp	0.0.0	0	\
@@ -118,28 +119,29 @@ MODCABAL_MANIFEST	= \
 	quickcheck-instances	0.4	0	\
 	quickcheck-io	0.2.0	0	\
 	ram	0.22.1	0	\
-	random	1.3.1	0	\
+	random	1.3.1	1	\
 	recv	0.1.2	0	\
 	resourcet	1.3.0	0	\
 	safe-exceptions	0.1.7.4	1	\
-	scientific	0.3.9.0	0	\
+	scientific	0.3.10.0	0	\
 	semialign	1.4	0	\
 	semigroupoids	6.0.2	1	\
 	serialise	0.2.6.1	5	\
 	silently	1.2.5.4	0	\
 	simple-logger	0.1.1	0	\
-	simple-sendfile	0.2.32	0	\
+	simple-sendfile	0.2.33	0	\
 	split	0.2.5.1	0	\
 	splitmix	0.1.3.2	0	\
 	stm-chans	3.0.0.11	0	\
 	streaming-commons	0.2.3.1	0	\
 	strict	0.5.1	1	\
 	tagged	0.9	0	\
-	tasty	1.5.4	1	\
+	tasty	1.5.5	0	\
 	tasty-golden	2.3.6	0	\
 	tasty-hunit	0.10.2	0	\
 	tasty-quickcheck	0.11.1	0	\
 	temporary	1.3	0	\
+	terminal-size	0.3.4	1	\
 	text-iso8601	0.2.0.0	1	\
 	text-short	0.1.6.1	0	\
 	th-abstraction	0.7.2.0	0	\
@@ -147,31 +149,30 @@ MODCABAL_MANIFEST	= \
 	these	1.2.1	3	\
 	time-compat	1.9.9	1	\
 	time-hourglass	0.3.0	0	\
-	time-manager	0.4.0	0	\
-	timeit	2.0	0	\
+	time-manager	0.5.2	0	\
 	tls	2.4.3	0	\
-	tls-session-manager	0.1.0	1	\
+	tls-session-manager	0.1.1	0	\
 	transformers-base	0.4.6.1	0	\
 	transformers-compat	0.8	0	\
 	typed-process	0.2.13.0	0	\
 	unix-compat	0.7.4.1	0	\
-	unix-time	0.5.0	0	\
+	unix-time	0.6.0	0	\
 	unliftio	0.2.25.1	0	\
 	unliftio-core	0.2.1.0	4	\
-	unordered-containers	0.2.21	2	\
+	unordered-containers	0.2.21.1	0	\
 	utf8-string	1.0.2	0	\
 	uuid-types	1.0.6.1	0	\
 	vault	0.3.2.0	0	\
 	vector	0.13.2.0	5	\
-	vector-algorithms	0.9.1.0	1	\
+	vector-algorithms	0.9.1.1	0	\
 	vector-stream	0.1.0.1	4	\
 	wai	3.2.5	0	\
 	wai-app-static	3.2.1	0	\
 	wai-extra	3.1.18	0	\
-	wai-logger	2.5.0	0	\
+	wai-logger	2.5.1	0	\
 	websockets	0.13.0.0	6	\
 	witherable	0.5	2	\
-	word8	0.1.3	0	\
+	word8	0.1.4	0	\
 	yaml	0.11.11.2	0	\
 	zlib	0.7.1.1	1	\
 	zstd	0.1.4.0	0

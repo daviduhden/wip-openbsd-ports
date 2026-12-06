@@ -64,7 +64,7 @@ TLS_PATCHES = \
 	patch-tls_Network_TLS_Extra_Cipher_hs \
 	patch-tls_test_HandshakeSpec_hs \
 	patch-tls_test_Run_hs
-UNIX_TIME_V = 0.5.0
+UNIX_TIME_V = 0.6.0
 CRYPTOSTORE_V = 0.6.0.0
 ENTROPY_V = 0.4.1.11
 CABAL_INC_HOME ?= ${WRKDIR}/.cabal-inc-home

@@ -1,0 +1,14 @@
+Request an X/Open level that exposes strptime on OpenBSD.
+
+Index: cbits/conv.c
+--- cbits/conv.c.orig
++++ cbits/conv.c
+@@ -6,7 +6,7 @@
+ #else
+ #define THREAD_SAFE 0
+ #if !defined(_WIN32)
+-#define _XOPEN_SOURCE
++#define _XOPEN_SOURCE 700
+ #define _DEFAULT_SOURCE
+ #define _BSD_SOURCE
+ #endif

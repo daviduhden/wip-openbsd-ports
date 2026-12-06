@@ -75,6 +75,8 @@ done
 unix_time_directory="$WRKDIR/unix-time-$UNIX_TIME_V"
 if [ -f "$unix_time_directory/unix-time.cabal" ]; then
 	patch -d "$unix_time_directory" -p0 \
+		<"$FILESDIR/unix-time/patch-cbits_conv_c"
+	patch -d "$unix_time_directory" -p0 \
 		<"$FILESDIR/unix-time/patch-unix-time_cabal"
 	# shellcheck disable=SC2086
 	$INSTALL_DATA "$FILESDIR/unix-time/UnixTimeConfig.h" \

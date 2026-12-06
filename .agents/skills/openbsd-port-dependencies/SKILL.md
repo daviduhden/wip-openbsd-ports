@@ -41,6 +41,11 @@ Read the target Makefile, inherited `Makefile.inc`, generated includes, upstream
    the new upstream lockfile and direct requirements, but leave all generated
    `*.inc`, `distinfo` and packing lists untouched. List each pending file
    and module target in the update table described by the update skill.
+   For a published Go tag without the module version's required `v` prefix,
+   keep the release number in the package name and query the Go proxy
+   `.info` endpoint by the exact tag commit. Use its canonical
+   pseudo-version for `MODGO_VERSION`, checking the returned origin and
+   archive root. Lyrebird uses this layout.
    Compare requirements with reverse consumers before crossing a major
    version; a newer registry release does not supersede a justified pin.
    For Python/Rust bindings, inspect the exact sdist for a lockfile and for

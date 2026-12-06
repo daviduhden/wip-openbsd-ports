@@ -6,15 +6,15 @@ Index: codex-rs/tui/src/clipboard_copy.rs
 --- codex-rs/tui/src/clipboard_copy.rs.orig
 +++ codex-rs/tui/src/clipboard_copy.rs
 @@ -9,7 +9,7 @@
- //! suppress native copying. Both the host and attached client's clipboards may
- //! change. Outside tmux, Herdr, and SSH, use OSC 52 only if native copying fails.
+ //! Wayland clipboard, but host delivery remains unconfirmed. Other sessions also copy natively
+ //! because terminal writes have no delivery acknowledgement.
  //!
 -//! On Linux, X11 and some Wayland compositors require the process that wrote the
 +//! On Linux and OpenBSD, X11 and some Wayland compositors require the process that wrote the
  //! clipboard to keep its handle open. `ClipboardLease` wraps the `arboard::Clipboard`
  //! so the copy worker can retain it for the lifetime of the TUI. On other platforms the lease
  //! is always `None`.
-@@ -142,19 +142,19 @@ fn copy_to_clipboard(
+@@ -143,19 +143,19 @@ fn copy_to_clipboard(
 
  /// Keeps a platform clipboard owner alive when the backend requires one.
  ///
@@ -38,7 +38,7 @@ Index: codex-rs/tui/src/clipboard_copy.rs
      fn native_linux(clipboard: arboard::Clipboard) -> Self {
          Self {
              _clipboard: Some(clipboard),
-@@ -164,7 +164,7 @@ impl ClipboardLease {
+@@ -165,7 +165,7 @@ impl ClipboardLease {
      #[cfg(test)]
      pub(crate) fn test() -> Self {
          Self {
@@ -47,7 +47,7 @@ Index: codex-rs/tui/src/clipboard_copy.rs
              _clipboard: None,
          }
      }
-@@ -284,12 +284,12 @@ fn arboard_copy(
+@@ -293,12 +293,12 @@ fn arboard_copy(
          None => clipboard.set_text(text),
      }
      .map_err(|e| format!("failed to set clipboard text: {e}"))?;

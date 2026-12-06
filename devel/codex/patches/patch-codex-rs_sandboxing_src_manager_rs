@@ -5,10 +5,10 @@ restricted command without isolation.
 Index: codex-rs/sandboxing/src/manager.rs
 --- codex-rs/sandboxing/src/manager.rs.orig
 +++ codex-rs/sandboxing/src/manager.rs
-@@ -491,6 +491,33 @@ impl SandboxManager {
-             &self.operation,
-         )
-         .map_err(SandboxTransformError::InvalidPolicy)?;
+@@ -523,6 +523,33 @@ impl SandboxManager {
+         {
+             *preference = SandboxablePreference::Require;
+         }
 +        // OpenBSD has no upstream sandbox backend. Never interpret a missing
 +        // backend as permission to run a restricted request without isolation.
 +        #[cfg(target_os = "openbsd")]
@@ -36,6 +36,6 @@ Index: codex-rs/sandboxing/src/manager.rs
 +                return Err(SandboxTransformError::SandboxUnavailable);
 +            }
 +        }
+         let command = request.command;
          let backend = match request.selection {
              SandboxSelection::Explicit(sandbox) => sandbox,
-             SandboxSelection::Platform {

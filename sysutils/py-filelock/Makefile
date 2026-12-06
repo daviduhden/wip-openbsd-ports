@@ -1,6 +1,6 @@
 COMMENT =	platform independent file lock
 
-MODPY_DISTV =	4.3.2
+MODPY_DISTV =	4.3.3
 # LiteLLM's compatible LTS series requires filelock <5.
 PORTROACH =	limit:^4\.
 DISTNAME =	filelock-${MODPY_DISTV}

@@ -1,6 +1,6 @@
 COMMENT =	minimal low-level HTTP client
 
-MODPY_DISTV =	2.18.0
+MODPY_DISTV =	2.18.1
 DISTNAME =	httpcore2-${MODPY_DISTV}
 PKGNAME =	py-${DISTNAME:S/_/-/}
 

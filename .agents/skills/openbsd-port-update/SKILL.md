@@ -376,6 +376,12 @@ regenerated diff still needs the exact input, generation and replay evidence.
 A registry discovery result or an unchanged version does not close the
 source-review, compatibility or patch-regeneration gates.
 
+If the user requests cleanup of the scratch audit, preserve the evidence
+needed for outstanding work in the retained handoff. Include immutable
+source references and digests, the official snapshot, patch dispositions
+and native checks. Recreate any missing evidence from the exact inputs
+before carrying forward a prior decision in a later update.
+
 ### Repeated updates and cached evidence
 
 Start each collection update from the current HEAD and worktree, with a new

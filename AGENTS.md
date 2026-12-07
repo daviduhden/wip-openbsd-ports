@@ -113,7 +113,8 @@ update. The minimum policy is:
    local, official and selected versions, patch dispositions, adopted and
    declined official changes, retained customizations, deferred files and
    pending native checks. Static inspection is not build, package or runtime
-   evidence.
+   evidence. Before removing scratch audit files, carry forward the source
+   identities and verification results needed to reproduce pending work.
 
 ## Mandatory compatibility and sandbox review
 

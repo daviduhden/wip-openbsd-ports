@@ -1,0 +1,17 @@
+Adapt ECH to HPKE 0.4 and keep the existing HPKE error handling.
+
+Index: Network/TLS/Handshake/Server/ClientHello.hs
+--- Network/TLS/Handshake/Server/ClientHello.hs.orig
++++ Network/TLS/Handshake/Server/ClientHello.hs
+@@ -290,9 +290,9 @@ getHPKE ServerParams{..} ctx ECHClientHe
+                         encodedConfig = encodeECHConfig config
+                     let info = "tls ech\x00" <> encodedConfig
+                         (kdfid, aeadid) = echCipherSuite
++                    nenc <- maybe (E.throwIO (Unsupported "ECH KEM")) return (nEnc kemid)
+                     ctxR <- setupBaseR kemid kdfid aeadid skR Nothing echEnc info
+-                    let nenc = nEnc kemid
+-                        func = open ctxR
++                    let func = open ctxR
+                     setTLS13HPKE ctx func nenc
+                     return $ Just (func, nenc)
+                 _ -> return Nothing

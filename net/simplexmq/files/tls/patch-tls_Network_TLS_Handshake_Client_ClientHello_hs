@@ -1,0 +1,17 @@
+Adapt ECH to HPKE 0.4 and keep the existing HPKE error handling.
+
+Index: Network/TLS/Handshake/Client/ClientHello.hs
+--- Network/TLS/Handshake/Client/ClientHello.hs.orig
++++ Network/TLS/Handshake/Client/ClientHello.hs
+@@ -528,4 +528,5 @@ getHPKE
+     -> IO (Maybe (AAD -> PlainText -> IO CipherText, EncodedPublicKey, Int))
+ getHPKE ctx (kdfid, aeadid, conf) = do
++    nT <- maybe (E.throwIO (Unsupported "ECH AEAD")) return (nTag aeadid)
+     mfunc <- getTLS13HPKE ctx
+     case mfunc of
+@@ -541,5 +542,4 @@ getHPKE ctx (kdfid, aeadid, conf) = do
+     mpkR = cnfEncodedPublicKey conf
+     kemid = cnfKemId conf
+-    nT = nTag aeadid
+
+ ----------------------------------------------------------------

@@ -99,8 +99,11 @@ TLS_PATCHES = \
 	patch-tls_Network_TLS_Context_Internal_hs \
 	patch-tls_Network_TLS_Core_hs \
 	patch-tls_Network_TLS_Extra_Cipher_hs \
+	patch-tls_Network_TLS_Handshake_Client_ClientHello_hs \
+	patch-tls_Network_TLS_Handshake_Server_ClientHello_hs \
 	patch-tls_test_HandshakeSpec_hs \
-	patch-tls_test_Run_hs
+	patch-tls_test_Run_hs \
+	patch-tls_tls_cabal
 UNIX_TIME_V = 0.6.0
 CRYPTOSTORE_V = 0.6.0.0
 ENTROPY_V = 0.4.1.11

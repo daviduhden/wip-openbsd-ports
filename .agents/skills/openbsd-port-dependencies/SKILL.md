@@ -141,6 +141,9 @@ before converting back to the protocol's window type.
 When `time-manager` changes its API, review receiver and worker timeouts
 alongside thread creation and shutdown. With 0.5.2, the thread manager
 owns workers while the separate time manager provides timeout handles.
+When an HPKE update makes ECH lengths optional, route unknown algorithms
+through TLS's existing HPKE error handlers and check both ClientHello
+paths. Derive wire lengths only from supported algorithms.
 Record the actual solver index-state and toolchain versions alongside
 the generated manifest fingerprints on the native handoff.
 

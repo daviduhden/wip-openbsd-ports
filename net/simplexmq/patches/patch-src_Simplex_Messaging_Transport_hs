@@ -17,7 +17,7 @@ Index: src/Simplex/Messaging/Transport.hs
 +  E.bracketOnError (T.contextNew sock params) abortTLS $ \ctx ->
      logHandshakeErrors (T.handshake ctx) $> ctx
    where
-     logHandshakeErrors = if logTLSErrors then (`catchAll` logThrow) else id
+     logHandshakeErrors = if logTLSErrors then (`catchOwn'` logThrow) else id
 @@ -369,12 +369,13 @@ getTLS cfg tlsCertSent tlsPeerCert cxt =
 
  withTlsUnique :: forall c p. TransportPeerI p => T.Context -> (ByteString -> IO (c p)) -> IO (c p)

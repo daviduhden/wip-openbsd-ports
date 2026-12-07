@@ -62,15 +62,27 @@ my $mq_pin        = defined($mq_identity)
   && defined($mq_commit) ? "$mq_identity/simplexmq\@$mq_commit" : undef;
 my ( $chat_tuples, $mq_tuples ) =
   map { s/\\\n\h*/ /gr } ( $chat_make, $mq_make );
-my $chat_pin = commit_pin( $chat_tuples, 'simplexmq' );
-compare( 'simplexmq source pin', $chat_pin, $mq_pin );
+my $chat_pin       = commit_pin( $chat_tuples, 'simplexmq' );
+my $independent_mq = $mq_make =~ /^SIMPLEXMQ_INDEPENDENT\h*=\h*Yes\h*$/m;
+
+if ($independent_mq) {
+    my $different =
+      defined($chat_pin) && defined($mq_pin) && $chat_pin ne $mq_pin;
+    compare( 'standalone simplexmq source differs from Chat', !!$different, 1 );
+}
+else {
+    compare( 'simplexmq source pin', $chat_pin, $mq_pin );
+}
 
 for my $dep (qw(aeson direct-sqlcipher hs-socks sqlcipher-simple blst libbbs)) {
-    compare(
-        "$dep source pin",
-        commit_pin( $chat_tuples, $dep ),
-        commit_pin( $mq_tuples,   $dep )
-    );
+    my $chat_dep = commit_pin( $chat_tuples, $dep );
+    my $mq_dep   = commit_pin( $mq_tuples,   $dep );
+    if ( $independent_mq && $dep eq 'sqlcipher-simple' ) {
+        compare( "$dep source pins specified",
+            defined($chat_dep) && defined($mq_dep) ? 1 : 0, 1 );
+        next;
+    }
+    compare( "$dep source pin", $chat_dep, $mq_dep );
 }
 my %patched_dependencies = (
     CRYPTOSTORE_V => 'cryptostore',

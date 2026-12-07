@@ -40,6 +40,10 @@ with store_messages=journal must export its messages with smp-server
 7.1.0.11 or earlier before upgrading, then select memory or database
 storage. See the upstream CHANGELOG for the migration commands.
 
+This standalone 7.2.0.0 package uses a pinned development snapshot.
+SimpleX Chat uses its own pinned SimpleXMQ library. The standalone
+snapshot builds its secp256k1 code from the upstream pinned submodule.
+
 The OpenBSD port defaults XFTP certificate generation to ED25519 because
 LibreSSL does not provide ED448.  ED448 can still be selected explicitly
 when using a compatible openssl(1) implementation.

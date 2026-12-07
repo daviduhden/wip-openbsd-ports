@@ -4,10 +4,11 @@ DEBUG ?= 0
 
 GH_ACCOUNT = simplex-chat
 GH_PROJECT = simplexmq
-# Match the SimpleXMQ source selected by SimpleX Chat v7.1.6.
-GH_COMMIT = 30d3edf0e272c2da0af64f83dce9b7d53a5f1eb2
+# Standalone development snapshot; Chat keeps its upstream MQ pin.
+SIMPLEXMQ_INDEPENDENT = Yes
+GH_COMMIT = 85d0202d8c38edc8540ef7e612d78b4c8d82ab6f
 
-V = 7.1.1.1
+V = 7.2.0.0
 DISTNAME = ${GH_PROJECT}-${V}
 DISTFILES = ${GH_DISTFILE}
 SITES = ${SITES_GITHUB}
@@ -21,7 +22,9 @@ DIST_TUPLE += github simplex-chat hs-socks \
 DIST_TUPLE += github simplex-chat direct-sqlcipher \
 		2330df3dc8c4b660674d3c02d76bb86f66c2abee ../direct-sqlcipher
 DIST_TUPLE += github simplex-chat sqlcipher-simple \
-		a46bd361a19376c5211f1058908fc0ae6bf42446 ../sqlcipher-simple
+		6bf2796de625dca678c70e98560010c6ec7ed635 ../sqlcipher-simple
+DIST_TUPLE += github simplex-chat wide-word \
+		ea975840f57f44d6bd376ce32aa4de2bd1b2ec31 ../wide-word
 DIST_TUPLE += github yesodweb wai \
 		ec5e017d896a78e787a5acea62b37a4e677dec2e ../yesod-wai
 DIST_TUPLE += github simplex-chat wai \
@@ -30,6 +33,8 @@ DIST_TUPLE += github supranational blst \
 		db3defd0d501cc2bb1cdd59cb955d1a421821441 cbits/blst
 DIST_TUPLE += github simplex-chat libbbs \
 		5a51a4307e7983d76165e654f34507def5ed409f cbits/libbbs
+DIST_TUPLE += github bitcoin-core secp256k1 \
+		6e2c8bc4ecdc6e71dbe7a368f360d8d453ce435d cbits/libsecp256k1
 
 CATEGORIES = net
 HOMEPAGE = https://simplex.chat/
@@ -43,7 +48,7 @@ WANTLIB = c crypto ffi gmp iconv m pthread sqlcipher util z zstd
 
 MODULES = devel/cabal
 MODCABAL_STEM = simplexmq
-MODCABAL_VERSION = 7.1.1.1
+MODCABAL_VERSION = 7.2.0.0
 MODCABAL_EXECUTABLES = smp-server xftp-server
 
 .if ${DEBUG} == 1
@@ -85,13 +90,14 @@ CABAL_INC_ENV = \
 	CABAL_INC_SKIP='${CABAL_INC_SKIP}' \
 	CABAL_INC_EXTRA='${CABAL_INC_EXTRA}' \
 	INSTALL_DATA_DIR="${INSTALL_DATA_DIR}"
-CABAL_INC_SKIP = aeson,socks,direct-sqlcipher,sqlcipher-simple,warp-tls,warp
+CABAL_INC_SKIP = aeson,socks,direct-sqlcipher,sqlcipher-simple,wide-word,warp-tls,warp
 CABAL_INC_EXTRA = wai-app-static:3.2.1:0,wai-extra:3.1.18:0,yaml:0.11.11.2:0
 SIMPLEXMQ_CABAL_PACKAGES = \
 	'packages: ${WRKDIR}/aeson/aeson.cabal' \
 	'packages: ${WRKDIR}/hs-socks/socks.cabal' \
 	'packages: ${WRKDIR}/direct-sqlcipher/direct-sqlcipher.cabal' \
 	'packages: ${WRKDIR}/sqlcipher-simple/sqlcipher-simple.cabal' \
+	'packages: ${WRKDIR}/wide-word/wide-word.cabal' \
 	'packages: ${WRKDIR}/yesod-wai/warp-tls/warp-tls.cabal' \
 	'packages: ${WRKDIR}/simplex-wai/warp/warp.cabal'
 SIMPLEXMQ_CABAL_PACKAGE_PATHS = \
@@ -99,6 +105,7 @@ SIMPLEXMQ_CABAL_PACKAGE_PATHS = \
 	${WRKDIR}/hs-socks/socks.cabal \
 	${WRKDIR}/direct-sqlcipher/direct-sqlcipher.cabal \
 	${WRKDIR}/sqlcipher-simple/sqlcipher-simple.cabal \
+	${WRKDIR}/wide-word/wide-word.cabal \
 	${WRKDIR}/yesod-wai/warp-tls/warp-tls.cabal \
 	${WRKDIR}/simplex-wai/warp/warp.cabal
 SIMPLEXMQ_CABAL_COMMON_OPTIONS = \

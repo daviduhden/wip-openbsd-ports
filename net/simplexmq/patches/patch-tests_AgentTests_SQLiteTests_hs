@@ -17,19 +17,19 @@ Index: tests/AgentTests/SQLiteTests.hs
  import Control.Concurrent.STM
  import Control.Exception (SomeException)
 +import qualified Control.Exception as E
- import Control.Monad (forM_, replicateM_)
+ import Control.Monad (forM_, replicateM_, when)
  import Control.Monad.Trans.Except
  import Crypto.Random (ChaChaDRG)
 @@ -45,7 +46,7 @@ import Simplex.Messaging.Agent.Store
  import Simplex.Messaging.Agent.Store.AgentStore
  import Simplex.Messaging.Agent.Store.Migrations.App (appMigrations)
  import Simplex.Messaging.Agent.Store.SQLite
--import Simplex.Messaging.Agent.Store.SQLite.Common (DBStore (..), withTransaction')
-+import Simplex.Messaging.Agent.Store.SQLite.Common (DBStore (..), withTransaction', withSavepoint)
+-import Simplex.Messaging.Agent.Store.SQLite.Common (DBStore (..), withConnection', withTransaction')
++import Simplex.Messaging.Agent.Store.SQLite.Common (DBStore (..), withConnection', withSavepoint, withTransaction')
  import qualified Simplex.Messaging.Agent.Store.SQLite.DB as DB
  import Simplex.Messaging.Agent.Store.Shared (MigrationConfig (..), MigrationConfirmation (..))
  import qualified Simplex.Messaging.Crypto as C
-@@ -69,11 +70,10 @@ withStore :: SpecWith DBStore -> Spec
+@@ -70,11 +71,10 @@ withStore :: SpecWith DBStore -> Spec
  withStore = before createStore' . after removeStore
 
  withStore2 :: SpecWith (DBStore, DBStore) -> Spec
@@ -43,7 +43,7 @@ Index: tests/AgentTests/SQLiteTests.hs
        s2 <- connectSQLiteStore $ DBOpts dbFilePath [] "" False False DB.TQOff
        pure (s1, s2)
 
-@@ -91,11 +91,8 @@ createEncryptedStore key keepKey = do
+@@ -92,11 +92,8 @@ createEncryptedStore key keepKey = do
 
  removeStore :: DBStore -> IO ()
  removeStore db@DBStore {dbFilePath} = do
@@ -56,7 +56,7 @@ Index: tests/AgentTests/SQLiteTests.hs
 
  storeTests :: Spec
  storeTests = do
-@@ -105,6 +102,20 @@ storeTests = do
+@@ -109,6 +106,20 @@ storeTests = do
      describe "db setup" $ do
        testCompiledThreadsafe
        testForeignKeysEnabled
@@ -77,7 +77,7 @@ Index: tests/AgentTests/SQLiteTests.hs
      describe "db methods" $ do
        describe "Queue and Connection management" $ do
          describe "create Rcv connection" $ do
-@@ -141,6 +152,19 @@ storeTests = do
+@@ -145,6 +156,19 @@ storeTests = do
        describe "deleteRatchetKeyHashesExpired" testDeleteRatchetKeyHashesExpired
        it "should keep only the newest skipped message keys" testGetSkippedMsgKeys
        describe "Work items" $ do
@@ -97,7 +97,7 @@ Index: tests/AgentTests/SQLiteTests.hs
          it "should getPendingQueueMsg" testGetPendingQueueMsg
          it "should getPendingServerCommand" testGetPendingServerCommand
          it "should getNextRcvChunkToDownload" testGetNextRcvChunkToDownload
-@@ -880,6 +904,8 @@ testGetNextSndChunkToUpload st = do
+@@ -924,6 +948,8 @@ testGetNextSndChunkToUpload st = do
      -- create file 2
      Right fId2 <- createSndFile db g 1 (CryptoFile "filepath" Nothing) 1 "filepath" testFileSbKey testFileCbNonce Nothing Nothing
      updateSndFileEncrypted db 2 (FileDigest "abc") [(XFTPChunkSpec "filepath" 1 1, FileDigest "ghi")]

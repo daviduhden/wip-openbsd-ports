@@ -309,7 +309,13 @@ cap a major version even when the dependency itself has moved on.
   When updating Chat, always read its selected tag's `cabal.project` and
   use the exact SimpleXMQ commit it pins, even if a newer standalone
   SimpleXMQ release exists. Use that commit for both the standalone port
-  and Chat's vendored dependency. Set the SimpleXMQ version from
+  and Chat's vendored dependency unless the user explicitly selects a
+  separate standalone version. For that override, set
+  `SIMPLEXMQ_INDEPENDENT = Yes` in the standalone port, keep Chat at its
+  upstream pin, and replay both series independently. The parity checker
+  continues to compare the shared dependencies and patches, with a separate
+  source-pin check for the standalone MQ and sqlcipher-simple inputs.
+  Remove the marker when realigning the ports. Set the SimpleXMQ version from
   `simplexmq.cabal` at that commit. If both sources already match, record
   the verified no-op without changing the version or package revision.
   When the SimpleXMQ pin changes, compare the pinned commit's submodule

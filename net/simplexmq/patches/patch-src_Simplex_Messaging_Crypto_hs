@@ -11,7 +11,7 @@ the key cannot fail.
 Index: src/Simplex/Messaging/Crypto.hs
 --- src/Simplex/Messaging/Crypto.hs.orig
 +++ src/Simplex/Messaging/Crypto.hs
-@@ -254,6 +254,7 @@ import Data.Type.Equality
+@@ -256,6 +256,7 @@ import Data.Type.Equality
  import Data.Typeable (Proxy (Proxy), Typeable)
  import Data.Word (Word32)
  import qualified Data.X509 as X
@@ -19,7 +19,7 @@ Index: src/Simplex/Messaging/Crypto.hs
  import Data.X509.Validation (Fingerprint (..), getFingerprint)
  import GHC.TypeLits (ErrorMessage (..), KnownNat, Nat, TypeError, natVal, type (+))
  import Network.Transport.Internal (decodeWord16, encodeWord16)
-@@ -1335,11 +1336,18 @@ cbEncryptMaxLenBS :: (KnownNat i, CbNonc
+@@ -1342,11 +1343,18 @@ cbEncryptMaxLenBS :: (KnownNat i, CbNonc
  cbEncryptMaxLenBS (DhSecretX25519 secret) nonce = cryptoBox secret (unCbNonce nonce) . unMaxLenBS . padMaxLenBS
  {-# INLINE cbEncryptMaxLenBS #-}
 
@@ -39,7 +39,7 @@ Index: src/Simplex/Messaging/Crypto.hs
 
  -- | NaCl @crypto_box@ decrypt with a shared DH secret and 192-bit nonce.
  cbDecrypt :: CbNonceI n => DhSecret X25519 -> n -> ByteString -> Either CryptoError ByteString
-@@ -1376,7 +1384,7 @@ sbDecryptNoPad_ secret (CbNonce nonce) p
+@@ -1383,7 +1391,7 @@ sbDecryptNoPad_ secret (CbNonce nonce) p
    where
      (tag', c) = B.splitAt 16 packet
      (rs, msg) = xSalsa20 secret nonce c

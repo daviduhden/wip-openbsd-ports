@@ -1,6 +1,6 @@
 COMMENT =		Memory-safe sudo implementation
 
-V =			0.2.15
+V =			0.2.16
 DISTNAME =		sudo-rs-${V}
 GH_ACCOUNT =		trifectatechfoundation
 GH_PROJECT =		sudo-rs

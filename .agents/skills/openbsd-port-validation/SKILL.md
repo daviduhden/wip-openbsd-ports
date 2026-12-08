@@ -283,6 +283,14 @@ Accept only when the claimed level is supported by captured output. A clean
 `git diff --check` is not a build. A successful package is not a working
 service.
 
+- **SimpleX build and test logs:** Match the logged version and vendored
+  source pins to the checkout before porting a fix. GHC can label a C
+  compiler diagnostic as an error even when the underlying message is a
+  warning and the component completes. For type errors in tests, check
+  both Cabal package identity and the types exposed by locally patched
+  modules. If `pkg_create` rejects a declared account after linking, check
+  the target tree's `infrastructure/db/user.list` and the overlay account
+  merge before changing the port.
 - **Checksum failure:** compare the upstream URL, filename, and recorded
   version. Do not overwrite `distinfo` until the new input is identified.
 - **Configure picks up an undeclared library:** add the dependency or disable

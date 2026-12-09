@@ -37,17 +37,12 @@ Index: tests/Test.hs
  #endif
    where
  #if defined(dbPostgres)
-@@ -131,10 +131,12 @@ main = do
-         withSmpServer ps (test ps) `finally` dropTestSchemas ps
- #else
+@@ -133,8 +133,9 @@ main = do
      withTestDB = id
--    testBracket chatQueryStats agentQueryStats portBases test =
--      tmpTestBracket chatQueryStats agentQueryStats portBases $ \ps -> withSmpServer ps $ test ps
+     testBracket chatQueryStats agentQueryStats portBases test =
+       tmpTestBracket chatQueryStats agentQueryStats portBases $ \ps -> withSmpServer ps $ test ps
 -    tmpTestBracket chatQueryStats agentQueryStats portBases test =
 -      withPortBase portBases $ \portBase -> tmpBracket $ \tmpPath -> test TestParams {tmpPath, portBase, chatQueryStats, agentQueryStats, printOutput = False}
-+    testBracket chatQueryStats agentQueryStats portBases test = do
-+      printOutput <- (== Just "1") <$> lookupEnv "SIMPLEX_TEST_OUTPUT"
-+      tmpTestBracket chatQueryStats agentQueryStats portBases $ \ps -> withSmpServer ps $ test ps {printOutput}
 +    tmpTestBracket chatQueryStats agentQueryStats portBases test = do
 +      printOutput <- (== Just "1") <$> lookupEnv "SIMPLEX_TEST_OUTPUT"
 +      withPortBase portBases $ \portBase -> tmpBracket $ \tmpPath -> test TestParams {tmpPath, portBase, chatQueryStats, agentQueryStats, printOutput}

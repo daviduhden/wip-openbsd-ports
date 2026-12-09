@@ -288,7 +288,10 @@ service.
   compiler diagnostic as an error even when the underlying message is a
   warning and the component completes. For type errors in tests, check
   both Cabal package identity and the types exposed by locally patched
-  modules. If `pkg_create` rejects a declared account after linking, check
+  modules. Set shared record fields at a named constructor when building
+  test parameters. When rebasing cleanup patches, check the selected
+  source's imports and exception helpers, including cancellation behavior.
+  If `pkg_create` rejects a declared account after linking, check
   the target tree's `infrastructure/db/user.list` and the overlay account
   merge before changing the port.
 - **Checksum failure:** compare the upstream URL, filename, and recorded

@@ -1,6 +1,6 @@
 COMMENT =		Google data interchange format (protocol buffers)
 
-MODPY_DISTV =	7.36.2
+MODPY_DISTV =	7.37.0
 
 DISTNAME =	protobuf-${MODPY_DISTV}
 PKGNAME =		py-protobuf-${MODPY_DISTV}
@@ -10,8 +10,6 @@ COMPILER =		base-clang ports-gcc
 COMPILER_LANGS =		c
 
 FIX_EXTRACT_PERMISSIONS = Yes
-
-REVISION =	1
 
 CATEGORIES =		devel
 

@@ -2,7 +2,7 @@ COMMENT =	Haskell source code formatter
 
 MODULES =	devel/cabal
 MODCABAL_STEM =	fourmolu
-MODCABAL_VERSION =	0.21.0.0
+MODCABAL_VERSION =	0.21.1.0
 MODCABAL_EXECUTABLES =	fourmolu
 
 CATEGORIES =	devel

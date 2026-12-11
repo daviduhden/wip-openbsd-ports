@@ -1,6 +1,8 @@
 COMMENT =	High-performance HTML to Markdown converter
 
 MODPY_DISTV =	3.24.0
+# Swival requires html-to-markdown <4.
+PORTROACH =	limit:^3\.
 GH_ACCOUNT =	xberg-io
 GH_PROJECT =	html-to-markdown
 GH_TAGNAME =	v${MODPY_DISTV}

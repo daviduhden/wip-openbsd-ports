@@ -16,7 +16,7 @@ WANTLIB += c crypto event_core event_extra execinfo m pthread ssl z
 
 SITES=		https://www.torproject.org/dist/
 
-AUTOCONF_VERSION=2.72
+AUTOCONF_VERSION=2.71
 CONFIGURE_STYLE=autoconf
 # PIE is already taken care of on a per-arch basis, and we have stack protection
 # anyway on FRAME_GROWS_DOWN archs.

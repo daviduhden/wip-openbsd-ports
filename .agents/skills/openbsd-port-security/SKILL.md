@@ -125,6 +125,13 @@ errors before installing hooks, parsing configuration or starting workers.
 
 ### LibreSSL client and sandbox reviews
 
+For TLS servers that replace a context after creating a connection, trace
+certificate, CA and CRL selection separately. An empty CA list is an
+explicit trust choice. If the backend lacks a per-connection store setter,
+verify that the caller rejects the change before mutating live credentials.
+Check session resumption and renegotiation against the target library's
+implementation, including tickets issued before a configuration change.
+
 For TLS clients, check the target base LibreSSL headers and implementation
 for each used API. Review peer-chain failure policy, DNS SAN precedence, IP
 SAN handling, SNI, resource ownership and error paths. Keep explicit user

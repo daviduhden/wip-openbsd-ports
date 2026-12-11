@@ -1,9 +1,19 @@
-Reject signature-algorithm configuration unsupported by LibreSSL.
+Reject unsupported signature algorithms and omit the per-connection
+CRL store copier, which requires OpenSSL store locking interfaces.
 
 Index: src/crypto/crypto_context.cc
 --- src/crypto/crypto_context.cc.orig
 +++ src/crypto/crypto_context.cc
-@@ -1923,8 +1923,14 @@ void SecureContext::SetSigalgs(const Fun
+@@ -126,7 +126,7 @@ X509_STORE* GetOrCreateRootCertStore(Env
+   return root_certs->store.get();
+ }
+
+-#ifndef OPENSSL_IS_BORINGSSL
++#if !defined(OPENSSL_IS_BORINGSSL) && !defined(LIBRESSL_VERSION_NUMBER)
+ // Whether NewRootCertStore() makes the store look certificates up in the
+ // default OpenSSL locations, as with --use-openssl-ca.
+ static bool RootCertStoreUsesDefaultPaths(Environment* env) {
+@@ -2027,8 +2027,14 @@ void SecureContext::SetSigalgs(const Fun
 
    const Utf8Value sigalgs(env->isolate(), args[0]);
 
@@ -18,3 +28,19 @@ Index: src/crypto/crypto_context.cc
  }
 
  #ifndef OPENSSL_NO_ENGINE
+@@ -2153,6 +2159,7 @@ void SecureContext::ClearVerifyCRLs(SSL*
+   sk_X509_CRL_pop_free(previous, X509_CRL_free);
+ }
+ #elif NCRYPTO_USE_OPENSSL3_PROVIDER || NCRYPTO_USE_LEGACY_OPENSSL
++#ifndef LIBRESSL_VERSION_NUMBER
+ namespace {
+ // X509_STORE_get0_objects() is deprecated in favor of
+ // X509_STORE_get1_objects(), which OpenSSL 3.3+ provides.
+@@ -2222,6 +2229,7 @@ X509_STORE* SecureContext::GetStoreWithC
+   crl_store_ = std::move(store);
+   return crl_store_.get();
+ }
++#endif  // LIBRESSL_VERSION_NUMBER
+ #else
+ #error "Unsupported crypto backend"
+ #endif

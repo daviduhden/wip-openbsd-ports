@@ -2,6 +2,10 @@ Adapt TLS callbacks, tickets and reads to LibreSSL.
 Drain buffered TLS records through the deferred state-machine cycle.
 Keep JavaScript read callbacks outside an unfinished DoWrite request.
 
+Reject per-connection trust changes unavailable in LibreSSL.
+
+Disable server resumption and renegotiation without early SNI binding.
+
 Index: src/crypto/crypto_tls.cc
 --- src/crypto/crypto_tls.cc.orig
 +++ src/crypto/crypto_tls.cc
@@ -32,21 +36,27 @@ Index: src/crypto/crypto_tls.cc
    sc_->SetGetSessionCallback(GetSessionCallback);
    sc_->SetNewSessionCallback(NewSessionCallback);
 
-@@ -602,7 +607,13 @@ void TLSWrap::InitSSL() {
+@@ -602,9 +607,19 @@ void TLSWrap::InitSSL() {
 
    ConfigureSecureContext(sc_.get());
 
 +#ifndef LIBRESSL_VERSION_NUMBER
    SSL_set_cert_cb(ssl_.get(), SSLCertCallback, this);
-+#else
-+  // LibreSSL has no per-connection certificate callback.  Static
-+  // certificates and SSL_CTX-based SNI selection still work; the asynchronous
-+  // 'cert'/'OCSPRequest' callbacks are rejected by EnableCertCb() below.
 +#endif
 
    if (is_server()) {
++#ifdef LIBRESSL_VERSION_NUMBER
++    // LibreSSL has no early ClientHello callback to bind a session to SNI.
++    // Require a fresh handshake, including for previously issued tickets.
++    SSL_set_options(ssl_.get(), SSL_OP_NO_TICKET | SSL_OP_NO_RENEGOTIATION |
++                                    SSL_OP_NO_CLIENT_RENEGOTIATION);
++    CHECK_EQ(SSL_set_num_tickets(ssl_.get(), 0), 1);
++    flags_.resumption_disabled = true;
++#endif
      SSL_set_accept_state(ssl_.get());
-@@ -913,6 +924,9 @@ void TLSWrap::ClearOut() {
+   } else if (is_client()) {
+     // Enough space for server response (hello, cert)
+@@ -918,6 +933,9 @@ void TLSWrap::ClearOut() {
      return true;
    };
 
@@ -56,7 +66,7 @@ Index: src/crypto/crypto_tls.cc
    for (;;) {
      {
        SSLLibraryCallScope ssl_library_call_scope(this);
-@@ -1007,6 +1021,17 @@ void TLSWrap::ClearOut() {
+@@ -1012,6 +1030,17 @@ void TLSWrap::ClearOut() {
          }
          break;
 
@@ -74,7 +84,7 @@ Index: src/crypto/crypto_tls.cc
        default:
          emit();
          return;
-@@ -1291,6 +1316,13 @@ int TLSWrap::DoWrite(WriteWrap* w,
+@@ -1297,6 +1326,13 @@ int TLSWrap::DoWrite(WriteWrap* w,
      CHECK(!pending_cleartext_input_ ||
            pending_cleartext_input_->ByteLength() == 0);
      pending_cleartext_input_ = std::move(bs);
@@ -88,7 +98,17 @@ Index: src/crypto/crypto_tls.cc
    }
 
    // Write any encrypted/handshake output that may be ready.
-@@ -1517,7 +1549,15 @@ void TLSWrap::Destroy() {
+@@ -1441,6 +1477,9 @@ void TLSWrap::EnableSessionCallbacks(con
+   TLSWrap* wrap;
+   ASSIGN_OR_RETURN_UNWRAP(&wrap, args.This());
+   CHECK_NOT_NULL(wrap->ssl_);
++#ifdef LIBRESSL_VERSION_NUMBER
++  if (wrap->is_server()) return;
++#endif
+   wrap->enable_session_callbacks();
+ }
+
+@@ -1527,7 +1566,15 @@ void TLSWrap::Destroy() {
  void TLSWrap::EnableCertCb(const FunctionCallbackInfo<Value>& args) {
    TLSWrap* wrap;
    ASSIGN_OR_RETURN_UNWRAP(&wrap, args.This());
@@ -104,23 +124,43 @@ Index: src/crypto/crypto_tls.cc
  }
 
  void TLSWrap::WaitForCertCb(CertCb cb, void* arg) {
-@@ -1629,10 +1669,15 @@ bool TLSWrap::BindSessionsToServerName(s
+@@ -1640,6 +1687,7 @@ bool TLSWrap::BindSessionsToServerName(s
+                        digest.size()) == 1;
  }
 
- int TLSWrap::SetCACerts(SecureContext* sc) {
 +#ifndef LIBRESSL_VERSION_NUMBER
-   int err = SSL_set1_verify_cert_store(ssl_.get(),
-                                        SSL_CTX_get_cert_store(sc->ctx().get()));
-   if (err != 1)
-     return err;
-+#else
-+  // LibreSSL has no per-SSL certificate store setter.  Rely on the
-+  // certificate store of the selected SSL_CTX.
-+#endif
+ int TLSWrap::SetCACerts(SecureContext* sc) {
+   X509_STORE* store = SSL_CTX_get_cert_store(sc->ctx().get());
+   int err = SSL_set1_verify_cert_store(ssl_.get(), store);
+@@ -1681,6 +1729,8 @@ int TLSWrap::AddCRLs(SecureContext* sc)
+ #endif
+ }
 
-   STACK_OF(X509_NAME)* list =
-       SSL_dup_CA_list(SSL_CTX_get_client_CA_list(sc->ctx().get()));
-@@ -2137,6 +2182,10 @@ void TLSWrap::GetSharedSigalgs(const Fun
++#endif  // LIBRESSL_VERSION_NUMBER
++
+ // Applies a context selected for this connection after it was created. A
+ // context without a certificate keeps the current certificate. A `ca` it
+ // configured still replaces the trust store for peer certificates, including
+@@ -1691,6 +1741,10 @@ bool TLSWrap::UseSecureContext(SecureCon
+   const bool has_cert = SSL_CTX_get0_certificate(sc->ctx().get()) != nullptr;
+   if (!has_cert && !sc->has_own_ca() && !sc->has_own_crl())
+     return !require_credentials;
++#ifdef LIBRESSL_VERSION_NUMBER
++  // LibreSSL cannot replace the verification store on an existing SSL.
++  return false;
++#else
+   if (has_cert && !ssl_.setSniContext(sc->ctx())) return false;
+   if (has_cert || sc->has_own_ca()) {
+     if (SetCACerts(sc) != 1) return false;
+@@ -1700,6 +1754,7 @@ bool TLSWrap::UseSecureContext(SecureCon
+     return true;
+   }
+   return AddCRLs(sc) == 1;
++#endif
+ }
+
+ #ifndef OPENSSL_NO_PSK
+@@ -2190,6 +2245,10 @@ void TLSWrap::GetSharedSigalgs(const Fun
    TLSWrap* w;
    ASSIGN_OR_RETURN_UNWRAP(&w, args.This());
 
@@ -131,7 +171,7 @@ Index: src/crypto/crypto_tls.cc
    SSL* ssl = w->ssl_.get();
    int nsig = SSL_get_shared_sigalgs(ssl, 0, nullptr, nullptr, nullptr, nullptr,
                                      nullptr);
-@@ -2208,6 +2257,7 @@ void TLSWrap::GetSharedSigalgs(const Fun
+@@ -2261,6 +2320,7 @@ void TLSWrap::GetSharedSigalgs(const Fun
    }
 
    args.GetReturnValue().Set(ret_arr.ToArray());
@@ -139,7 +179,7 @@ Index: src/crypto/crypto_tls.cc
  }
 
  void TLSWrap::ExportKeyingMaterial(const FunctionCallbackInfo<Value>& args) {
-@@ -2274,6 +2324,12 @@ void TLSWrap::GetTLSTicket(const Functio
+@@ -2327,6 +2387,12 @@ void TLSWrap::GetTLSTicket(const Functio
    if (sess == nullptr)
      return;
 
@@ -152,7 +192,7 @@ Index: src/crypto/crypto_tls.cc
    const unsigned char* ticket;
    size_t length;
    SSL_SESSION_get0_ticket(sess, &ticket, &length);
-@@ -2283,6 +2339,7 @@ void TLSWrap::GetTLSTicket(const Functio
+@@ -2336,6 +2402,7 @@ void TLSWrap::GetTLSTicket(const Functio
          Buffer::Copy(env, reinterpret_cast<const char*>(ticket), length)
              .FromMaybe(Local<Object>()));
    }

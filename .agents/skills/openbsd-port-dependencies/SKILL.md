@@ -20,6 +20,13 @@ Read the target Makefile, inherited `Makefile.inc`, generated includes, upstream
 
 ## Workflow
 
+When one port builds a sibling's sources and also pins the sibling package
+at runtime, compare the upstream submodule commit, the archive used for the
+build, and the package version required at run time. Record evidence that
+upstream supports the selected release branch when the archive differs from
+the submodule. Reapply both copies of the patch series to that archive and
+compare their resulting source files.
+
 1. Separate direct build, library, runtime, and test requirements from vendored source dependencies. Trace transitives and reverse consumers before widening constraints. From the port directory, use documented queries as needed:
 
    ```sh

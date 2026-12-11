@@ -2,11 +2,10 @@ COMMENT = Monero Light Wallet Server
 
 GH_ACCOUNT = vtnerd
 GH_PROJECT = monero-lws
-GH_TAGNAME = v1.0.5
+GH_TAGNAME = v1.0.6
 
-# Monero release monero-lws is built against (its external/monero
-# submodule) and the version of the net/monero runtime dependency.
-VERSION = 0.18.5.4
+# Build against the same Monero release as the runtime dependency.
+VERSION = 0.18.5.5
 DISTNAME = ${GH_PROJECT}-${GH_TAGNAME:S/^v//}
 PKGNAME = monero-lws-${GH_TAGNAME:S/^v//}
 

@@ -1,6 +1,6 @@
 COMMENT =	Google authentication library
 
-MODPY_DISTV =	2.63.3
+MODPY_DISTV =	2.63.5
 DISTNAME =	google_auth-${MODPY_DISTV}
 PKGNAME =	py-${DISTNAME:S/_/-/}
 

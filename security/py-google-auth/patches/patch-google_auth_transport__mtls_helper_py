@@ -5,7 +5,7 @@ SSL loader, while a recognized plaintext key must be encrypted.
 Index: google/auth/transport/_mtls_helper.py
 --- google/auth/transport/_mtls_helper.py.orig
 +++ google/auth/transport/_mtls_helper.py
-@@ -156,9 +156,10 @@ def _encrypt_key_if_plaintext(
+@@ -158,9 +158,10 @@ def _encrypt_key_if_plaintext(
  ) -> Tuple[bytes, Optional[bytes]]:
      """Encrypts a plaintext PEM key if necessary, returning the bytes and passphrase.
 
@@ -19,7 +19,7 @@ Index: google/auth/transport/_mtls_helper.py
      """
      import secrets
 
-@@ -167,25 +168,27 @@ def _encrypt_key_if_plaintext(
+@@ -169,25 +170,27 @@ def _encrypt_key_if_plaintext(
 
      try:
          pkey = serialization.load_pem_private_key(key_bytes, password=None)

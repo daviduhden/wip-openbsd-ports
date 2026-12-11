@@ -374,6 +374,12 @@ editing upstream metadata. In particular, a Cabal release tag can advance
 while its `.cabal` version remains unchanged; `MODCABAL_VERSION` follows the
 reviewed manifest, not a version inferred from the tag.
 
+When generated manifests are deferred, compare the starting and selected
+upstream locks with each other, then compare the selected package inputs
+with the checked-in include. Record the two differences separately.
+For example, a Cargo patch may substitute a published registry crate for a
+Git fork. Include that substitution when checking the generated inventory.
+
 List dispositions for individual official files, including shared parent
 Makefiles, and distinguish adopted fixes, already-equivalent local behavior,
 obsolete fixes, declined changes and unresolved comparisons. Track retained

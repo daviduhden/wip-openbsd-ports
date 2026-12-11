@@ -109,6 +109,8 @@ update. The minimum policy is:
    Name each stale file and the exact OpenBSD target that refreshes it in the
    handoff. Include the checks needed after regeneration to confirm that
    version-specific patches reached the selected dependencies.
+   Record inherited metadata drift separately from changes introduced by
+   this update, following the update skill's collection record.
    Verify that the reserved files in the starting worktree are unchanged
    before delivering an update with native regeneration deferred.
 9. Report every inventoried port, including unchanged and blocked ones, with

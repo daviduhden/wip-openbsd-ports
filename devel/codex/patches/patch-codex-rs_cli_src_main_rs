@@ -11,7 +11,7 @@ Index: codex-rs/cli/src/main.rs
  use clap::Args;
  use clap::CommandFactory;
  use clap::Parser;
-@@ -885,6 +887,11 @@ fn resolve_windows_update_command_from_p
+@@ -874,6 +876,11 @@ fn resolve_windows_update_command_from_p
  }
 
  fn run_update_command() -> anyhow::Result<()> {

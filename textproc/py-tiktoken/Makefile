@@ -3,7 +3,7 @@ COMMENT =	fast BPE tokenizer for OpenAI models
 MODPY_DISTV =	0.14.0
 DISTNAME =	tiktoken-${MODPY_DISTV}
 PKGNAME =	py-${DISTNAME}
-REVISION =       0
+REVISION =	0
 
 CATEGORIES =	textproc
 
@@ -28,4 +28,9 @@ MODPY_PYTEST_ARGS =	tests
 
 MODPY_TEST_LINK_SO = Yes
 TEST_DEPENDS = devel/py-hypothesis
+
+# The published sdist omits the lockfile used by Cargo and modcargo.
+post-extract:
+	cp ${FILESDIR}/Cargo.lock ${WRKSRC}/Cargo.lock
+
 .include <bsd.port.mk>

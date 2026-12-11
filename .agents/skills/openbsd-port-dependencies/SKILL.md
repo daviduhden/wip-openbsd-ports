@@ -27,6 +27,12 @@ upstream supports the selected release branch when the archive differs from
 the submodule. Reapply both copies of the patch series to that archive and
 compare their resulting source files.
 
+For a Rust-backed Python sdist that omits its lockfile, check where both
+the build backend and `modcargo-gen-crates` read it after extraction.
+A reviewed `files/Cargo.lock` must reach the selected Cargo workspace
+before either operation. Check its root package and registry entries
+against the selected release and the port's generated include.
+
 1. Separate direct build, library, runtime, and test requirements from vendored source dependencies. Trace transitives and reverse consumers before widening constraints. From the port directory, use documented queries as needed:
 
    ```sh

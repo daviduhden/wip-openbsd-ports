@@ -136,6 +136,11 @@ has not been updated. Record each patch as regenerated, added, removed or
 pending; never count a style-only check as source regeneration. Record the
 specific upstream change or retained replacement that justifies a removal.
 
+For a backport that protects workspace environment variables, verify each
+path in the selected release: creation input, create/list/get responses,
+debug logging and client recovery. Retire its regression patch only when
+the release tests still cover the protected behavior.
+
 For unchanged-version regeneration, check the actual selected archive too;
 an old patch may have been prepared from a different source layout or stale
 context. Save generation and full-series replay evidence even when the new

@@ -224,7 +224,7 @@ snapshot, selected ports, cache state and job count constant. See
 
 ### Native regeneration backlog
 
-When maintaining `audit/generated-manifests.txt`, reconcile its rows with
+When maintaining `audit/update-manifests`, reconcile its rows with
 `fetch-ports.ksh --list` and the latest update/security handoffs. Replace stale
 current-state summaries instead of accumulating contradictory snapshots.
 Distinguish absent or empty files, known regeneration pending, and files whose

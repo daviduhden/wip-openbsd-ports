@@ -1,6 +1,7 @@
 COMMENT =	Python library for building powerful interactive CLI
 
-# check ipython requirements; as of 2024/06, wants <3.1
+# devel/ipython requires prompt_toolkit <3.1.
+PORTROACH =	limit:^3\.0\.
 MODPY_DISTV =	3.0.53
 DISTNAME =	prompt_toolkit-${MODPY_DISTV}
 PKGNAME =	py-${DISTNAME}

@@ -1,6 +1,6 @@
 COMMENT =	Google Cloud API client core library
 
-MODPY_DISTV =	2.9.0
+MODPY_DISTV =	2.9.1
 DISTNAME =	google_cloud_core-${MODPY_DISTV}
 PKGNAME =	py-${DISTNAME:S/_/-/}
 

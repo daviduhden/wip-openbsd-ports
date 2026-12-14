@@ -1,6 +1,6 @@
 COMMENT =		AWS SDK for Python
 
-MODPY_DISTV =	1.44.19
+MODPY_DISTV =	1.44.23
 DISTNAME =	boto3-${MODPY_DISTV}
 PKGNAME =		py-${DISTNAME}
 REVISION =	0
@@ -20,7 +20,7 @@ MODPY_PI =		Yes
 MODPY_PYBUILD =	setuptools
 
 RUN_DEPENDS =	devel/py-jmespath>=0.7.1,<2.0.0 \
-		net/py-botocore>=1.44.19,<1.45.0 \
+		net/py-botocore=${MODPY_DISTV} \
 		net/py-s3transfer>=0.19.0,<0.20.0
 
 # No tests in the PyPI sdist.

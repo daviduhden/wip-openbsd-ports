@@ -114,6 +114,13 @@ version bounds. For HTTP clients, trace the actual CA loader, default peer and
 hostname checks, and explicit user overrides before changing a trust-store
 dependency by analogy with the official port.
 
+When an official Python port pins a companion package exactly, review the
+companion recipe in the same snapshot and compare both versions with the
+upstream requirement. Check the release archive's build backend and test
+files before adopting official build or test dependencies. Repository
+archives can require a generator or include tests that a PyPI sdist has
+already generated or omitted.
+
 ### Strict LibreSSL version metadata
 
 Inspect the exact cargo module and `openssl-sys` build script before relying

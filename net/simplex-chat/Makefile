@@ -4,9 +4,9 @@ DEBUG ?= 0
 
 GH_ACCOUNT = simplex-chat
 GH_PROJECT = simplex-chat
-GH_TAGNAME = v7.1.7
+GH_TAGNAME = v7.1.8
 
-V = 7.1.7
+V = 7.1.8
 DISTNAME = ${GH_PROJECT}-${V}
 DISTFILES = ${GH_DISTFILE}
 SITES = ${SITES_GITHUB}
@@ -14,7 +14,7 @@ WRKDIST = ${WRKDIR}/${GH_PROJECT}-${GH_TAGNAME:S/^v//}
 WRKSRC = ${WRKDIST}
 ONLY_FOR_ARCHS = amd64 arm64
 
-# Match the exact upstream Cabal pin and the standalone simplexmq port.
+# Use Chat's exact upstream Cabal pin even when standalone MQ differs.
 DIST_TUPLE += github simplex-chat simplexmq \
 		30d3edf0e272c2da0af64f83dce9b7d53a5f1eb2 ../simplexmq
 DIST_TUPLE += github supranational blst \

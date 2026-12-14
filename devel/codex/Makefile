@@ -10,7 +10,7 @@ COMMENT =		OpenAI terminal-based coding agent
 
 DPB_PROPERTIES =	parallel
 
-V =			0.177.1
+V =			0.177.4
 REVISION =		0
 GH_ACCOUNT =		openai
 GH_PROJECT =		codex

@@ -179,7 +179,9 @@ compare it with the corresponding declared input in both releases first.
 
 When the task explicitly defers `distinfo`, `pkg/PLIST*`, or generated dependency
 includes such as `crates.inc`, `modules.inc`, or `cabal.inc`, do not regenerate
-them. Still inspect upstream manifests and source metadata for changed inputs,
+them or copy replacements from the official tree. You may compare the
+official metadata to identify expected changes. Still inspect upstream
+manifests and source metadata for changed inputs,
 record which artifacts remain stale, and report that the update is not yet
 package-ready until those files are regenerated and validated on a matching
 OpenBSD ports tree. Static patch applicability can be checked against the exact
@@ -202,6 +204,11 @@ each patch hook before building. For SimpleX, run the parity checker after
 regenerating both manifests, then inspect the applied patch logs for each
 port. A matching pin in both Makefiles can still point at an obsolete
 extraction directory.
+
+Order the native handoff by dependency: regenerate and validate an updated
+prerequisite before testing its consumers. For a prerequisite supplied by
+the official tree, record its resolved port path, version and package
+selection when an exact dependency could prevent installation.
 
 ### Codex release and OpenBSD review
 

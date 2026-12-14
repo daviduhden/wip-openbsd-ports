@@ -105,7 +105,8 @@ update. The minimum policy is:
 8. Reserve regeneration of `distinfo`, `pkg/PLIST*`, `crates.inc`,
    `modules.inc`, `cabal.inc` and other generated files for a matching
    OpenBSD host. When the request defers regeneration, preserve those files
-   on every host and follow the update skill's deferred-metadata procedure.
+   on every host, including when a newer official port already has matching
+   generated files. Follow the update skill's deferred-metadata procedure.
    Name each stale file and the exact OpenBSD target that refreshes it in the
    handoff. Include the checks needed after regeneration to confirm that
    version-specific patches reached the selected dependencies.
@@ -113,6 +114,8 @@ update. The minimum policy is:
    this update, following the update skill's collection record.
    Verify that the reserved files in the starting worktree are unchanged
    before delivering an update with native regeneration deferred.
+   Record the order of native regeneration and validation when consumers
+   depend on an updated port or an exact package version.
 9. Report every inventoried port, including unchanged and blocked ones, with
    local, official and selected versions, patch dispositions, adopted and
    declined official changes, retained customizations, deferred files and

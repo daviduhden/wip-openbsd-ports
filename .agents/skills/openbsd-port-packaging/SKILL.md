@@ -44,6 +44,18 @@ Wrap README prose consistently, but leave commands, fenced examples, tables,
 paths and other fixed-format content intact. Do not impose this installed
 README format on maintainer documentation.
 
+### Installed manual pages
+
+For a port-maintained manual, verify the synopsis against the selected
+source's command parser and the port patches. For services, review the
+generated configuration, package account, and rc.d script before
+documenting initialization, listeners, state paths, and restart behavior.
+Check the manual with `mandoc -T lint` and inspect the rendered synopsis and
+examples. On a non-OpenBSD host, record missing OpenBSD cross-references
+separately from markup errors. A content-only edit keeps the existing
+`@man` entry and follows the packaging revision rules in
+[openbsd-port-update](../openbsd-port-update/SKILL.md).
+
 ## Procedure
 
 1. Review `COMMENT` (short, no package name, no trailing period), `pkg/DESCR`

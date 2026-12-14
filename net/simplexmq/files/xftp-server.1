@@ -1,75 +1,127 @@
-.Dd $Mdocdate$
+.Dd December 14, 2026
 .Dt XFTP-SERVER 1
 .Os
 .Sh NAME
 .Nm xftp-server
-.Nd SimpleX File Transfer Protocol server
+.Nd relay files using the SimpleX File Transfer Protocol
 .Sh SYNOPSIS
 .Nm
 .Cm init
-.Op Fl l
-.Op Fl p Ar port
-.Op Fl q Ar quota
-.Op Fl -sign-algorithm Ar alg
-.Op Fl -path Ar dir
-.Op Ar host
+.Fl p Ar directory
+.Fl q Ar quota
+.Op Fl a Ar algorithm
+.Op Fl -disable-store-log
+.Op Fl -ip Ar address
+.Op Fl n Ar hostname
+.Op Fl -web-path Ar directory
 .Nm
 .Cm start
-.Op Fl l
+.Nm
+.Cm cert
+.Op Ar options
 .Nm
 .Cm delete
 .Nm
-.Cm help
+.Fl h | Fl v
 .Sh DESCRIPTION
 .Nm
-is a file transfer server implementing the XFTP protocol.
-It handles end-to-end encrypted file uploads and downloads,
-and does not store unencrypted file content or user
-identifiers.
-.Pp
-The server must be initialized once before first use.
+stores encrypted file data for uploads and downloads by SimpleX clients.
+Use
+.Fl h
+after a subcommand to list its options.
+.Bl -tag -width database
+.It Cm init
+Create the server configuration and TLS credentials.
+Use this command only for initial setup.
+It clears the contents of the configuration and log directories,
+including any file store placed inside them.
+.Fl p
+.Pq Fl -path
+specifies the file store directory and
+.Fl q
+.Pq Fl -quota
+specifies its storage limit, for example
+.Li 100gb .
+Both options are required.
 The
-.Cm init
-command creates configuration files, TLS credentials, and
-the file store directory.
-The
-.Cm start
-command runs the server in the foreground.
+.Fl n
+.Pq Fl -fqdn
+option sets the host name used in the TLS certificate.
+Without a host name,
+.Fl -ip
+supplies the certificate name and defaults to 127.0.0.1.
+The generated configuration listens on port 443.
+.It Cm start
+Read the configuration and run the server in the foreground.
+.It Cm cert
+Generate replacement online TLS server credentials using the server CA.
+.It Cm delete
+After confirmation, recursively remove the configuration and log
+directories, including any file store placed inside them.
+A file store outside those directories is left on disk.
+Stop the service and back up its credentials and state before using
+this command.
+Reinitializing generates a different server identity.
+.El
 .Pp
-The OpenBSD port defaults the
-.Fl -sign-algorithm Ar alg
-option to
-.Ar ED25519
-because LibreSSL does not provide ED448.
-ED448 remains selectable with a compatible
+This package is built without PostgreSQL storage support.
+.Ss Running as a service
+The package provides the
+.Cm xftp_server
+service, which runs as
+.Sy _simplexmq .
+Initialize as that account before the first start.
+The file store must be writable by that account.
+After editing the configuration, restart the service with
+.Xr rcctl 8 .
+.Pp
+The
+.Fl a
+.Pq Fl -sign-algorithm
+option defaults to
+.Cm ED25519
+in this package.
+Selecting
+.Cm ED448
+requires an
 .Xr openssl 1
-implementation.
-.Pp
-The
-.Fl p Ar port
-option overrides the default port 443.
-The
-.Fl -path Ar dir
-option sets the file storage directory
-(default:
-.Pa /var/simplex/xftp-server/files ) .
-The
-.Fl q Ar quota
-option sets the total storage quota in bytes.
+implementation that supports it.
+Keep the CA private key offline after initialization and retain the CA
+certificate and online server credentials on the host.
+.Sh ENVIRONMENT
+The packaged service sets both variables to the directories listed below.
+.Bl -tag -width XFTP_SERVER_LOG_PATH
+.It Ev XFTP_SERVER_CFG_PATH
+Override the configuration directory for manual invocations.
+.It Ev XFTP_SERVER_LOG_PATH
+Override the log and local state directory for manual invocations.
+.El
 .Sh FILES
 .Bl -tag -width Ds
+.It Pa /etc/simplex/xftp-server/file-server.ini
+Server configuration.
 .It Pa /etc/simplex/xftp-server/
-Configuration files and TLS credentials.
+TLS credentials.
 .It Pa /var/simplex/xftp-server/
-File store, persistent state, and logs.
+Local state and log directory.
+The default store log is
+.Pa file-server-store.log
+in this directory.
 .El
+.Sh EXAMPLES
+Initialize a relay with a 100 GB quota and start the packaged service:
+.Bd -literal -offset indent
+doas -u _simplexmq xftp-server init -n xftp.example.org \
+    --path /var/simplex/xftp-server/files --quota 100gb
+doas -u _simplexmq mkdir -p /var/simplex/xftp-server/files
+doas rcctl enable xftp_server
+doas rcctl start xftp_server
+.Ed
 .Sh SEE ALSO
 .Xr simplex-chat 1 ,
-.Xr smp-server 1
-.Sh STANDARDS
+.Xr smp-server 1 ,
+.Xr rcctl 8
 .Rs
-.%T XFTP Protocol
-.%U https://github.com/simplex-chat/simplexmq/blob/stable/protocol/xftp.md
+.%T SimpleX File Transfer Protocol
+.%U https://github.com/simplex-chat/simplexmq/blob/85d0202d8c38edc8540ef7e612d78b4c8d82ab6f/protocol/xftp.md
 .Re
-.Sh AUTHORS
-.An SimpleX Chat contributors

@@ -1,52 +1,92 @@
-.Dd $Mdocdate$
+.Dd December 14, 2026
 .Dt SIMPLEX-CHAT 1
 .Os
 .Sh NAME
 .Nm simplex-chat
-.Nd SimpleX Chat terminal client
+.Nd terminal client for SimpleX Chat
 .Sh SYNOPSIS
 .Nm
-.Op Fl d Ar database
-.Op Fl e Ar server
-.Op Fl h
-.Op Fl v
+.Op Fl d Ar prefix
+.Op Fl s Ar servers
+.Op Fl -xftp-server Ar servers
+.Op Fl x
+.Op Fl -files-folder Ar directory
+.Op Fl e Ar command Op Fl t Ar seconds
 .Nm
-.Cm help
-.Ar command
+.Fl h | Fl v
 .Sh DESCRIPTION
 .Nm
-is a terminal-based messaging application built on the
-SimpleX Chat platform.
-It provides end-to-end encrypted messaging without
-requiring phone numbers, email addresses, or usernames.
-All cryptographic keys are stored exclusively on client
-devices.
+exchanges end-to-end encrypted messages and files over SimpleX.
+An SMP server relays messages, and an XFTP server relays file transfers.
+Start the client without arguments to open an interactive session.
+On the first run, follow the prompts to create a local profile.
 .Pp
-The client connects to SMP servers for message relay
-and XFTP servers for file transfers.
-Multiple user profiles are supported.
+At the chat prompt, enter
+.Ic /connect
+to create an invitation and share the resulting link with a contact.
+To accept an invitation, enter
+.Ic /connect
+followed by the link.
+Use
+.Ic /help
+for chat commands and
+.Ic /quit
+to exit.
 .Pp
-The
-.Fl d Ar database
-option specifies a custom database file path
-(default:
-.Pa ~/.simplex/simplex_v1 ) .
-The
-.Fl e Ar server
-option specifies a default SMP server to connect to.
+Common command-line options are:
+.Bl -tag -width Ds
+.It Fl d Ar prefix , Fl -database Ar prefix
+Use the specified path prefix for the chat and agent databases.
+The client appends
+.Pa _chat.db
+and
+.Pa _agent.db ,
+respectively.
+.It Fl e Ar command , Fl -execute Ar command
+Run one chat command and exit.
+Quote commands containing spaces.
+.It Fl -files-folder Ar directory
+Use this directory for sent and received files.
+.It Fl h , Fl -help
+Display command-line options.
+.It Fl s Ar servers , Fl -server Ar servers
+Use the specified SMP server addresses.
+Pass multiple addresses as one quoted, space-separated argument.
+.It Fl t Ar seconds , Fl -time Ar seconds
+Wait this long after sending the command specified with
+.Fl e
+before exiting.
+The default is three seconds.
+.It Fl v , Fl -version
+Display version information.
+.It Fl x
+Use a local SOCKS5 proxy on port 9050.
+.It Fl -xftp-server Ar servers
+Use the specified XFTP server addresses.
+Pass multiple addresses as one quoted, space-separated argument.
+.El
 .Sh FILES
 .Bl -tag -width Ds
-.It Pa ~/.simplex/
-Default directory for user profiles, database files, and
-configuration.
+.It Pa ~/.simplex/simplex_v1_chat.db
+Default chat database.
+.It Pa ~/.simplex/simplex_v1_agent.db
+Default messaging agent database.
 .El
+.Sh EXAMPLES
+Open a chat session with a separate pair of databases:
+.Bd -literal -offset indent
+mkdir -p "$HOME/.simplex"
+simplex-chat -d "$HOME/.simplex/work"
+.Ed
+.Pp
+Show the interactive help from an existing profile and exit:
+.Bd -literal -offset indent
+simplex-chat -e '/help'
+.Ed
 .Sh SEE ALSO
 .Xr smp-server 1 ,
 .Xr xftp-server 1
-.Sh STANDARDS
 .Rs
 .%T SimpleX Chat CLI Guide
-.%U https://github.com/simplex-chat/simplex-chat/blob/stable/docs/CLI.md
+.%U https://github.com/simplex-chat/simplex-chat/blob/v7.1.8/docs/CLI.md
 .Re
-.Sh AUTHORS
-.An SimpleX Chat contributors

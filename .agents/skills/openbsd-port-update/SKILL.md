@@ -326,9 +326,11 @@ cap a major version even when the dependency itself has moved on.
   Remove the marker when realigning the ports. Set the SimpleXMQ version from
   `simplexmq.cabal` at that commit. If both sources already match, record
   the verified no-op without changing the version or package revision.
-  When the SimpleXMQ pin changes, compare the pinned commit's submodule
-  object IDs with both ports' `DIST_TUPLE` entries. Rebase common patches
-  on the same pristine MQ commit and verify both series separately.
+  When either SimpleXMQ pin changes, compare its pinned submodule object
+  IDs with the corresponding port's `DIST_TUPLE` entries. With independent
+  pins, check each project's resolver constraints and fork revisions before
+  rebasing shared patches against each pristine source. A matching Cabal
+  version does not imply matching MQ sources or dependency patch targets.
   If upstream moves an operation into a store transaction, preserve that
   transaction while adapting local guards and worker notification behavior.
 - When a port vendors a sibling's upstream through `DIST_TUPLE` and its own

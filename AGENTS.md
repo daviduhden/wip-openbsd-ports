@@ -60,7 +60,9 @@ update. The minimum policy is:
    as stable regardless of GitHub's prerelease flag. When updating Chat,
    use its exact SimpleXMQ pin for both ports by default, following the
    update skill. An explicit independent standalone MQ selection leaves
-   Chat's vendored source and patches at its own upstream pin.
+   Chat's vendored source and patches at its own upstream pin. Use the
+   exact source and dependency revisions for each replay, including when
+   both ports declare the same Cabal version.
    Record a promotion separately from a source change, following the update
    skill's checks for tag identity and release status.
    If an earlier request explicitly selected a prerelease ahead of the

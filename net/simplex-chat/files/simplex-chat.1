@@ -1,4 +1,4 @@
-.Dd December 14, 2026
+.Dd December 15, 2026
 .Dt SIMPLEX-CHAT 1
 .Os
 .Sh NAME
@@ -64,6 +64,9 @@ Use a local SOCKS5 proxy on port 9050.
 .It Fl -xftp-server Ar servers
 Use the specified XFTP server addresses.
 Pass multiple addresses as one quoted, space-separated argument.
+.It Fl y , Fl -yes-migrate
+Automatically confirm forward database migrations.
+Back up the SQLite profile files first.
 .El
 .Sh FILES
 .Bl -tag -width Ds

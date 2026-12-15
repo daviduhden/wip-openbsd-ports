@@ -41,7 +41,7 @@ Index: tests/CoreTests/UtilTests.hs
 +      case result of
 +        Just (Right E.Unmasked, E.MaskedInterruptible) -> pure ()
 +        _ -> expectationFailure $ "unexpected worker masks: " <> show result
-+    it "joins a cancelled worker after its finalizer" $ do
++    it "joins a canceled worker after its finalizer" $ do
 +      started <- newEmptyMVar
 +      blocked <- newEmptyMVar
 +      done <- newEmptyMVar

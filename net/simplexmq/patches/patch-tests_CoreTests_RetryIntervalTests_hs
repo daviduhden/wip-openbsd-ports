@@ -1,5 +1,7 @@
-Scale retry interval timing tests to avoid OpenBSD scheduler granularity
-turning exact 10ms bucket assertions into runtime failures.
+Scale retry intervals, thread delays and measured elapsed times by a
+common factor of 10 so OpenBSD scheduler granularity does not turn the
+exact bucket assertions into runtime failures while preserving the same
+sequence and assertions.
 
 Index: tests/CoreTests/RetryIntervalTests.hs
 --- tests/CoreTests/RetryIntervalTests.hs.orig

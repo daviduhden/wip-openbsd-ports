@@ -6,10 +6,11 @@ delivery rather than redundant same-connection database contention, and
 give every asynchronous ACK a distinct correlation ID. Allow individual
 stress-test events more time, poll queue state instead of sleeping for a
 fixed interval, and verify that all network waiters resume without using
-host scheduler timings as a benchmark. Run the upstream six-subscription
-batching scenario, which still crosses multiple three-item batches,
-instead of the 200-connection stress variant that exceeded even the
-five-minute port watchdog. Give the 100-message delivery-receipt
+host scheduler timings as a benchmark. Keep the upstream
+six-subscription batching scenario, which still crosses multiple
+three-item batches, and skip the 200-subscription stress variant that
+exceeded even the five-minute port watchdog. Give the 100-message
+delivery-receipt
 workload a realistic platform-specific bound, and drive client-notice
 checks from their reported expiration deadline instead of sleeping
 exactly on a whole-second boundary. Bracket the network-state agents so
@@ -20,8 +21,8 @@ wrong-certificate connections. A TLS cleanup regression must fail the
 test instead of hanging the complete port build.
 
 Scope retry-test agents and their replacements across assertion
-failures. Separate server restart from negative-cache expiry. Preserve
-all stress counts, watchdogs and assertions; print non-consuming
+failures. Separate server restart from negative-cache expiry. Keep the
+remaining stress workloads and event assertions; print non-consuming
 worker/queue snapshots on timeout.
 
 Keep both stress-test event consumers alive until their shared

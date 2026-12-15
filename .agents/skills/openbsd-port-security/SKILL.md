@@ -187,6 +187,10 @@ store and file storage paths through the startup code. Review optional
 PostgreSQL Unix socket and credential paths separately from the default
 package build. Test unsupported connection settings and missing paths
 on OpenBSD as well as startup, restart, transfers and shutdown.
+Check the patched imports with PostgreSQL support disabled, which is the
+default package configuration. For Haskell foreign imports, bring the
+constructors of the C wrapper types into scope and verify the ABI
+against the OpenBSD headers.
 
 ### Target-specific process inheritance
 

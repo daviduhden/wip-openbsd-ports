@@ -1,0 +1,20 @@
+Adapt GHC 9.14 data namespace specifiers and PatternSynonyms pragmas for
+GHC 9.10.
+
+Index: src/Simplex/Messaging/Version.hs
+--- src/Simplex/Messaging/Version.hs.orig
++++ src/Simplex/Messaging/Version.hs
+@@ -11,11 +11,11 @@ module Simplex.Messaging.Version
+   ( Version,
+     VersionRange (minVersion, maxVersion),
+     VersionScope,
+-    data VersionRange,
++    pattern VersionRange,
+     VersionI (..),
+     VersionRangeI (..),
+     Compatible,
+-    data Compatible,
++    pattern Compatible,
+     mkVersionRange,
+     safeVersionRange,
+     versionToRange,

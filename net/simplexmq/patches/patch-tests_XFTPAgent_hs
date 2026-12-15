@@ -13,10 +13,13 @@ Access the added SndFile fields with OverloadedRecordDot and give the
 local helpers explicit types so GHC 9.10 does not infer ambiguous
 qualified duplicate record fields in patterns.
 
+Adapt GHC 9.14 data namespace specifiers to pattern synonyms for GHC
+9.10.
+
 Index: tests/XFTPAgent.hs
 --- tests/XFTPAgent.hs.orig
 +++ tests/XFTPAgent.hs
-@@ -4,6 +4,7 @@
+@@ -5,6 +5,7 @@
  {-# LANGUAGE GADTs #-}
  {-# LANGUAGE LambdaCase #-}
  {-# LANGUAGE NamedFieldPuns #-}
@@ -24,7 +27,7 @@ Index: tests/XFTPAgent.hs
  {-# LANGUAGE OverloadedStrings #-}
  {-# LANGUAGE PatternSynonyms #-}
  {-# LANGUAGE RankNTypes #-}
-@@ -11,7 +12,7 @@
+@@ -12,7 +13,7 @@
 
  module XFTPAgent where
 
@@ -33,7 +36,7 @@ Index: tests/XFTPAgent.hs
 
  import Control.Logger.Simple
  import Control.Monad
-@@ -21,9 +22,7 @@ import qualified Data.ByteString.Char8 a
+@@ -22,32 +23,33 @@ import qualified Data.ByteString.Char8 a
  import qualified Data.ByteString.Lazy as LB
  import Data.Either (isLeft)
  import Data.Int (Int64)
@@ -43,7 +46,11 @@ Index: tests/XFTPAgent.hs
  import qualified Data.Set as S
  import Data.Time.Clock (addUTCTime, getCurrentTime, nominalDay)
  import Data.Time.Clock.System (getSystemTime, systemSeconds)
-@@ -34,14 +33,17 @@ import Simplex.FileTransfer.Protocol (Fi
+ import SMPAgentClient (agentCfg, initAgentServers, testDB, testDB2, testDB3)
+ import Simplex.FileTransfer.Client (XFTPClientConfig (..))
+-import Simplex.FileTransfer.Description (FileChunk (..), FileDescription (..), FileDescriptionURI (..), ValidFileDescription, fileDescriptionURI, kb, mb, qrSizeLimit, data ValidFileDescription)
++import Simplex.FileTransfer.Description (FileChunk (..), FileDescription (..), FileDescriptionURI (..), ValidFileDescription, fileDescriptionURI, kb, mb, qrSizeLimit, pattern ValidFileDescription)
+ import Simplex.FileTransfer.Protocol (FileParty (..), GrantedStorageTime (..))
  import Simplex.FileTransfer.Server.Env (AFStoreType, XFTPServerConfig (..), defaultFileExpiration)
  import Simplex.FileTransfer.Server.Store (STMFileStore)
  import Simplex.FileTransfer.Transport (XFTPErrorType (AUTH))
@@ -64,7 +71,13 @@ Index: tests/XFTPAgent.hs
  import Simplex.Messaging.Agent.Stats (AgentXFTPServerStats (downloadAttempts, uploadAttempts))
  import Simplex.Messaging.Agent.Store.Common (withTransaction)
  import qualified Simplex.Messaging.Agent.Store.DB as DB
-@@ -92,6 +94,7 @@ xftpAgentTests =
+ import Simplex.Messaging.Agent.Store.Interface (closeDBStore)
+-import Simplex.Messaging.Client (data NRMInteractive)
++import Simplex.Messaging.Client (pattern NRMInteractive)
+ import qualified Simplex.Messaging.Crypto as C
+ import Simplex.Messaging.Crypto.BBS (bbsKeyGen)
+ import Simplex.Messaging.Crypto.Entitlement (Entitlement (..), MasterKey (..), signEntitlement)
+@@ -93,6 +95,7 @@ xftpAgentTests =
        it "should cleanup rcv tmp path after permanent error" $ \_ -> testXFTPAgentReceiveCleanup
        it "should report permanent error even when rcv tmp path cannot be removed" $ \_ -> testXFTPAgentReceiveCleanupError
        it "should resume sending file after restart" $ \_ -> testXFTPAgentSendRestore
@@ -72,7 +85,7 @@ Index: tests/XFTPAgent.hs
        it "should cleanup snd prefix path after permanent error" $ \_ -> testXFTPAgentSendCleanup
        it "should delete sent file on server" testXFTPAgentDelete
        it "should resume deleting file after restart" $ \_ -> testXFTPAgentDeleteRestore
-@@ -133,7 +136,7 @@ xftpAgentTests =
+@@ -134,7 +137,7 @@ xftpAgentTests =
          let srv1 :: HasTestEnv => XFTPServer
              srv1 = testXFTPServer2 {keyHash = "1234"}
          it "should fail with incorrect fingerprint" $ \_ -> do
@@ -81,7 +94,7 @@ Index: tests/XFTPAgent.hs
          describe "server with password" $ do
            let auth = Just "abcd"
                srv :: HasTestEnv => Maybe BasicAuth -> XFTPServerWithAuth
-@@ -393,12 +396,12 @@ testXFTPAgentSendReceiveMatrix :: Spec
+@@ -394,12 +397,12 @@ testXFTPAgentSendReceiveMatrix :: Spec
  testXFTPAgentSendReceiveMatrix = do
    describe "old server" $ do
      it "new clients" $ run oldServer newClient newClient
@@ -96,7 +109,7 @@ Index: tests/XFTPAgent.hs
      it "old sender, new recipient" $ run newServer oldClient newClient
      it "old clients" $ run newServer oldClient oldClient
    where
-@@ -633,27 +636,22 @@ testXFTPAgentSendRestore = withGlobalLog
+@@ -634,27 +637,22 @@ testXFTPAgentSendRestore = withGlobalLog
    filePath <- createRandomFile
 
    -- send file - should not succeed with server down
@@ -133,7 +146,7 @@ Index: tests/XFTPAgent.hs
 
    withXFTPServerStoreLogOn $ \_ -> do
      -- send file - should continue uploading with server up
-@@ -664,10 +662,13 @@ testXFTPAgentSendRestore = withGlobalLog
+@@ -665,10 +663,13 @@ testXFTPAgentSendRestore = withGlobalLog
        liftIO $ testNoRedundancy rfd1
        liftIO $ testNoRedundancy rfd2
        liftIO $ sfId' `shouldBe` sfId
@@ -148,7 +161,7 @@ Index: tests/XFTPAgent.hs
      doesDirectoryExist prefixPath `shouldReturn` False
      doesFileExist encPath `shouldReturn` False
 
-@@ -679,34 +680,26 @@ testXFTPAgentSendCleanup :: (HasCallStac
+@@ -680,34 +681,26 @@ testXFTPAgentSendCleanup :: (HasCallStac
  testXFTPAgentSendCleanup = withGlobalLogging logCfgNoLogs $ do
    filePath <- createRandomFile
 
@@ -195,7 +208,7 @@ Index: tests/XFTPAgent.hs
    doesDirectoryExist prefixPath `shouldReturn` False
    doesFileExist encPath `shouldReturn` False
 
-@@ -913,6 +906,98 @@ waitSuspended sndr sfId =
+@@ -914,6 +907,98 @@ waitSuspended sndr sfId =
      ("", sfId', AEvt SAESndFile _) | sfId' == sfId -> waitSuspended sndr sfId
      t -> expectationFailure $ "unexpected event: " <> show t
 

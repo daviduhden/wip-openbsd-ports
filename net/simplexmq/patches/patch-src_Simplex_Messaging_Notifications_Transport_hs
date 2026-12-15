@@ -1,0 +1,15 @@
+Adapt GHC 9.14 data namespace specifiers and PatternSynonyms pragmas for
+GHC 9.10.
+
+Index: src/Simplex/Messaging/Notifications/Transport.hs
+--- src/Simplex/Messaging/Notifications/Transport.hs.orig
++++ src/Simplex/Messaging/Notifications/Transport.hs
+@@ -11,7 +11,7 @@
+ module Simplex.Messaging.Notifications.Transport
+   ( NTFVersion,
+     VersionRangeNTF,
+-    data VersionNTF,
++    pattern VersionNTF,
+     THandleNTF,
+     supportedClientNTFVRange,
+     supportedServerNTFVRange,

@@ -300,9 +300,10 @@ Bump the following before regenerating:
   Hackage. It can differ from the upstream release version.
 - `MODCABAL_EXECUTABLES` if the executable set changed.
 - The pinned dependency versions used by the project options and the
-  patches: `NETWORK_V`, `HTTP2_V`, `TLS_V`, `UNIX_TIME_V`,
-  `CRYPTOSTORE_V`, `ENTROPY_V`, and `WITHERABLE_V` for
-  `net/simplex-chat`.
+  patches. Chat carries `NETWORK_V`, `HTTP2_V`, `TLS_V`, `UNIX_TIME_V`,
+  `CRYPTOSTORE_V`, `ENTROPY_V`, and `WITHERABLE_V`; the independent
+  standalone MQ port keeps the patched dependency versions it actually
+  uses, currently `NETWORK_V`, `UNIX_TIME_V`, and `ENTROPY_V`.
 - The `DIST_TUPLE` commit hashes for the vendored GitHub dependencies.
   When upstream adds a `source-repository-package` fork, pin it with
   `DIST_TUPLE` and add its package path instead of allowing a build-time
@@ -351,8 +352,8 @@ Notes:
   network, unix-time and entropy patches). The `find ... -name '*.hs'`
   loop in `post-patch` normalizes line endings before the dependency
   patches are applied.
-- Keep the `cabal.project.local` stanzas, `allow-newer: *` and the
-  `*_CABAL_*` option variables consistent; they are assembled in
+- Keep the `cabal.project.local` stanzas, any `allow-newer` setting and
+  the `*_CABAL_*` option variables consistent; they are assembled in
   `post-patch`, `cabal-inc` and `do-test`.
 
 These ports have deep dependency trees, so a clean build takes a long

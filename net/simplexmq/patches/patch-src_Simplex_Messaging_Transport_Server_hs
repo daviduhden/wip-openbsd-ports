@@ -1,6 +1,3 @@
-Disambiguate getAddrInfo's result type for newer network/GHC
-combinations.
-
 Prefer the IPv4 wildcard on OpenBSD. OpenBSD does not accept IPv4-mapped
 connections on an IPv6 socket, while this server opens only one of the
 addresses returned by getAddrInfo. Choosing IPv6 first therefore makes
@@ -28,7 +25,7 @@ Index: src/Simplex/Messaging/Transport/Server.hs
  import Control.Logger.Simple
  import Control.Monad
  import qualified Crypto.PubKey.ECC.Prim as ECC
-@@ -74,7 +76,7 @@ import Network.Socket
+@@ -73,7 +75,7 @@ import Network.Socket
  import qualified Network.TLS as T
  import Simplex.Messaging.Transport
  import Simplex.Messaging.Transport.Shared
@@ -38,9 +35,9 @@ Index: src/Simplex/Messaging/Transport/Server.hs
  import System.IO.Error (tryIOError)
  import System.Mem.Weak (Weak, deRefWeak)
 @@ -213,7 +215,8 @@ runTransportServerSocketState_ ss starte
-   labelMyThread $ "transport server for " <> threadLabel
    runTCPServerSocket ss started getSocket $ \conn -> do
      labelMyThread $ threadLabel <> "/setup"
+     setSocketOption conn NoDelay 1
 -    E.bracket
 +    -- Allow TLS.bye's receive timeout to interrupt the cleanup action.
 +    CE.bracket
@@ -84,13 +81,11 @@ Index: src/Simplex/Messaging/Transport/Server.hs
    void . atomically $ tryPutTMVar started False
 
  startTCPServer :: TMVar Bool -> Maybe HostName -> ServiceName -> IO Socket
-@@ -292,8 +301,8 @@ startTCPServer started host port = withS
-   where
-     resolve =
+@@ -294,7 +303,7 @@ startTCPServer started host port = withS
        let hints = defaultHints {addrFlags = [AI_PASSIVE], addrSocketType = Stream}
--       in select <$> getAddrInfo (Just hints) host (Just port)
+        in select <$> getAddrInfo (Just hints) host (Just port)
+     select :: [AddrInfo] -> AddrInfo
 -    select as = fromJust $ family AF_INET6 <|> family AF_INET
-+       in select <$> (getAddrInfo (Just hints) host (Just port) :: IO [AddrInfo])
 +    select as = fromJust $ family AF_INET <|> family AF_INET6
        where
          family f = find ((== f) . addrFamily) as

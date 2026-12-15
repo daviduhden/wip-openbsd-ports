@@ -10,7 +10,7 @@ service files in the sandboxed server start path.
 Index: src/Simplex/Messaging/Server/CLI.hs
 --- src/Simplex/Messaging/Server/CLI.hs.orig
 +++ src/Simplex/Messaging/Server/CLI.hs
-@@ -51,6 +51,9 @@
+@@ -51,6 +51,9 @@ module Simplex.Messaging.Server.CLI
      printServiceInfo,
      clearDirIfExists,
      getEnvPath,
@@ -20,7 +20,7 @@ Index: src/Simplex/Messaging/Server/CLI.hs
    ) where
 
  import Control.Logger.Simple (LogLevel (..))
-@@ -58,9 +61,11 @@
+@@ -58,9 +61,11 @@ import Control.Monad
  import Data.ASN1.Types (asn1CharacterToString)
  import Data.ByteString.Char8 (ByteString)
  import qualified Data.ByteString.Char8 as B
@@ -33,7 +33,7 @@ Index: src/Simplex/Messaging/Server/CLI.hs
  import Data.Text (Text)
  import qualified Data.Text as T
  import Data.Text.Encoding (encodeUtf8)
-@@ -79,15 +84,23 @@
+@@ -79,15 +84,23 @@ import Simplex.Messaging.Server.QueueSto
  import Simplex.Messaging.Transport (ASrvTransport, ATransport (..), TLS, Transport (..), simplexMQVersion)
  import Simplex.Messaging.Transport.Server (AddHTTP, loadFileFingerprint)
  import Simplex.Messaging.Transport.WebSockets (WS)
@@ -60,7 +60,7 @@ Index: src/Simplex/Messaging/Server/CLI.hs
  exitError :: String -> IO a
  exitError msg = putStrLn msg >> exitFailure
 
-@@ -117,7 +130,7 @@
+@@ -117,7 +130,7 @@ defaultX509Config :: X509Config
  defaultX509Config =
    X509Config
      { commonName = "127.0.0.1",
@@ -69,7 +69,7 @@ Index: src/Simplex/Messaging/Server/CLI.hs
        caKeyFile = "ca.key",
        caCrtFile = "ca.crt",
        serverKeyFile = "server.key",
-@@ -154,16 +167,28 @@
+@@ -154,16 +167,28 @@ createServerX509_ createCA cfgPath x509c
    -- CA certificate (identity/offline)
    when createCA $ do
      createOpensslCaConf
@@ -104,7 +104,7 @@ Index: src/Simplex/Messaging/Server/CLI.hs
      c = combine cfgPath . ($ x509cfg)
      createOpensslCaConf =
        writeFile
-@@ -476,3 +501,296 @@
+@@ -476,3 +501,296 @@ clearDirIfExists path = whenM (doesDirec
 
  getEnvPath :: String -> FilePath -> IO FilePath
  getEnvPath name def = maybe def (\case "" -> def; f -> f) <$> lookupEnv name

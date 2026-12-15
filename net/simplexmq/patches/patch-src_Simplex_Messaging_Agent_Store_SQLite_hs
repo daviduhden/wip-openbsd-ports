@@ -9,21 +9,21 @@ Index: src/Simplex/Messaging/Agent/Store/SQLite.hs
 
  import Control.Concurrent.MVar
  import Control.Concurrent.STM
--import Control.Exception (bracketOnError, onException, throwIO)
-+import Control.Exception (bracketOnError, mask_, onException, throwIO)
+-import Control.Exception (bracket, bracketOnError, onException, throwIO)
++import Control.Exception (bracket, mask_, onException, throwIO)
  import Control.Monad
  import Data.Bits (xor)
  import Data.ByteArray (ScrubbedBytes)
-@@ -69,7 +69,7 @@ import qualified Simplex.Messaging.Agent
+@@ -75,7 +75,7 @@ import qualified Simplex.Messaging.Agent
  import Simplex.Messaging.Agent.Store.SQLite.Util
  import Simplex.Messaging.Agent.Store.Shared (Migration (..), MigrationConfig (..), MigrationError (..))
  import qualified Simplex.Messaging.Crypto as C
--import Simplex.Messaging.Util (ifM, packZipWith, safeDecodeUtf8)
-+import Simplex.Messaging.Util (ifM, packZipWith, safeDecodeUtf8, unlessM)
+-import Simplex.Messaging.Util (ifM, safeDecodeUtf8, tshow, whenM)
++import Simplex.Messaging.Util (ifM, safeDecodeUtf8, tshow, unlessM, whenM)
  import System.Directory (copyFile, createDirectoryIfMissing, doesFileExist)
+ import System.Environment (lookupEnv, setEnv)
  import System.FilePath (takeDirectory, takeFileName, (</>))
-
-@@ -149,9 +149,9 @@ xorMd5Combine idsHash rId = packZipWith
+@@ -157,9 +157,9 @@ xorMd5Combine idsHash rId = packZipWith
  {-# INLINE xorMd5Combine #-}
 
  closeDBStore :: DBStore -> IO ()
@@ -36,7 +36,7 @@ Index: src/Simplex/Messaging/Agent/Store/SQLite.hs
        DB.close conn
        atomically $ writeTVar dbClosed True
 
-@@ -161,15 +161,15 @@ openSQLiteStore st@DBStore {dbClosed} ke
+@@ -169,15 +169,15 @@ openSQLiteStore st@DBStore {dbClosed} ke
 
  openSQLiteStore_ :: DBStore -> ScrubbedBytes -> Bool -> IO ()
  openSQLiteStore_ DBStore {dbConnection, dbFilePath, dbFunctions, dbKey, dbClosed} key keepKey =

@@ -1,0 +1,23 @@
+Adapt GHC 9.14 data namespace specifiers and PatternSynonyms pragmas for
+GHC 9.10.
+
+Index: src/Simplex/Messaging/Server/Stats.hs
+--- src/Simplex/Messaging/Server/Stats.hs.orig
++++ src/Simplex/Messaging/Server/Stats.hs
+@@ -5,6 +5,7 @@
+ {-# LANGUAGE ScopedTypeVariables #-}
+ {-# LANGUAGE TupleSections #-}
+ {-# LANGUAGE TypeApplications #-}
++{-# LANGUAGE PatternSynonyms #-}
+
+ module Simplex.Messaging.Server.Stats
+   ( ServerStats (..),
+@@ -61,7 +62,7 @@ import qualified Data.IntSet as IS
+ import Data.Set (Set)
+ import qualified Data.Set as S
+ import Data.Text (Text)
+-import Data.Time.Calendar.Month (data MonthDay)
++import Data.Time.Calendar.Month (pattern MonthDay)
+ import Data.Time.Calendar.OrdinalDate (mondayStartWeek)
+ import Data.Time.Clock (UTCTime (..))
+ import GHC.IORef (atomicSwapIORef)

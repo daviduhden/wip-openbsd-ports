@@ -194,7 +194,7 @@ sources and reapply the whole series.
 - [update-patches(1)](https://man.openbsd.org/update-patches.1): patch
   generation, `Index:` headers, and the `diff -u -p` format.
 - [bsd.port.mk(5)](https://man.openbsd.org/bsd.port.mk.5): patch stages and `update-patches`.
-- Repository examples: `net/i2pd/patches/patch-libi2pd_Crypto_cpp` and `net/simplexmq/files/tls/` for compatibility and documented backports.
+- Repository examples: `net/i2pd/patches/patch-libi2pd_Crypto_cpp` and `net/simplex-chat/files/tls/` for compatibility and documented backports.
 
 ### Audited OpenBSD compatibility patches
 

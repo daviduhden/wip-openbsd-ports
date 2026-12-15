@@ -8,18 +8,32 @@ the path list so unveil records them as directories. Add PostgreSQL
 database sandbox paths and promises when file storage uses the database
 backend.
 
+Adapt GHC 9.14 data namespace specifiers to pattern synonyms for GHC
+9.10.
+
 Index: src/Simplex/FileTransfer/Server/Main.hs
 --- src/Simplex/FileTransfer/Server/Main.hs.orig
 +++ src/Simplex/FileTransfer/Server/Main.hs
-@@ -39,6 +39,7 @@
+@@ -8,6 +8,7 @@
+ {-# LANGUAGE RankNTypes #-}
+ {-# LANGUAGE TupleSections #-}
+ {-# LANGUAGE TypeApplications #-}
++{-# LANGUAGE PatternSynonyms #-}
+
+ module Simplex.FileTransfer.Server.Main
+   ( xftpServerCLI,
+@@ -37,8 +38,9 @@ import Simplex.FileTransfer.Transport (a
+ import qualified Simplex.Messaging.Crypto as C
+ import Simplex.Messaging.Crypto.Entitlement (entitlementIssuerKeys)
  import Simplex.Messaging.Encoding.String
- import Simplex.Messaging.Protocol (ProtoServerWithAuth (..), pattern XFTPServer)
+-import Simplex.Messaging.Protocol (ProtoServerWithAuth (..), data XFTPServer)
++import Simplex.Messaging.Protocol (ProtoServerWithAuth (..), pattern XFTPServer)
  import Simplex.Messaging.Agent.Store.Shared (MigrationConfirmation (..))
 +import Simplex.Messaging.Agent.Store.Postgres.Options (DBOpts (..))
  import Simplex.Messaging.Server.CLI
  import Simplex.Messaging.Server.Expiration
  import Simplex.Messaging.Server.Information (ServerPublicInfo (..))
-@@ -75,7 +76,12 @@
+@@ -75,7 +77,12 @@ xftpServerCLI_ generateSite serveStaticF
          _ -> exitError $ "Error: server is not initialized (" <> iniFile <> " does not exist).\nRun `" <> executableName <> " init`."
      Start opts ->
        doesFileExist iniFile >>= \case
@@ -33,7 +47,7 @@ Index: src/Simplex/FileTransfer/Server/Main.hs
          _ -> exitError $ "Error: server is not initialized (" <> iniFile <> " does not exist).\nRun `" <> executableName <> " init`."
      Database cmd ->
        doesFileExist iniFile >>= \case
-@@ -91,6 +97,39 @@
+@@ -91,6 +98,39 @@ xftpServerCLI_ generateSite serveStaticF
    where
      iniFile = combine cfgPath "file-server.ini"
      serverVersion = "SimpleX XFTP server v" <> simplexmqVersionCommit
@@ -73,7 +87,7 @@ Index: src/Simplex/FileTransfer/Server/Main.hs
      defaultServerPort = "443"
      executableName = "file-server"
      storeLogFilePath = combine logPath "file-server-store.log"
-@@ -391,7 +430,7 @@
+@@ -391,7 +431,7 @@ cliCommandP cfgPath logPath iniFile =
            ( long "sign-algorithm"
                <> short 'a'
                <> help "Signature algorithm used for TLS certificates: ED25519, ED448"

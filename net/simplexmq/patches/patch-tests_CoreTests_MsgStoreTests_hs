@@ -1,0 +1,15 @@
+Adapt GHC 9.14 data namespace specifiers and PatternSynonyms pragmas for
+GHC 9.10.
+
+Index: tests/CoreTests/MsgStoreTests.hs
+--- tests/CoreTests/MsgStoreTests.hs.orig
++++ tests/CoreTests/MsgStoreTests.hs
+@@ -27,7 +27,7 @@ import Data.ByteString.Char8 (ByteString
+ import Data.Int (Int64)
+ import qualified Data.Map.Strict as M
+ import Data.Time.Clock.System (SystemTime (..), getSystemTime)
+-import Simplex.Messaging.Crypto (data MaxLenBS)
++import Simplex.Messaging.Crypto (pattern MaxLenBS)
+ import qualified Simplex.Messaging.Crypto as C
+ import Simplex.Messaging.Protocol (EncDataBytes (..), EntityId (..), ErrorType (..), LinkId, Message (..), NotifierId, QueueLinkData, RecipientId, SParty (..), noMsgFlags, randomMsgId)
+ import Simplex.Messaging.Server.MsgStore.STM

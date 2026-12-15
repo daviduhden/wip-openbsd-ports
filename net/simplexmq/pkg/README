@@ -59,6 +59,8 @@ CHANGELOG for the migration commands.
 This standalone 7.2.0.0 package uses a pinned development snapshot.
 SimpleX Chat uses its own pinned SimpleXMQ library. The standalone
 snapshot builds its secp256k1 code from the upstream pinned submodule.
+The port applies GHC 9.10 compatibility and OpenBSD patches to build
+this snapshot with the packaged GHC.
 
 The OpenBSD port defaults XFTP certificate generation to ED25519 because
 LibreSSL does not provide ED448.  ED448 can still be selected explicitly

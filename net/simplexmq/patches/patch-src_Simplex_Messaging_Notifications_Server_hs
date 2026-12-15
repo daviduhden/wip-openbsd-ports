@@ -1,10 +1,30 @@
 Start notification service resubscriptions synchronously so service
 subscriptions are ready before the server begins accepting traffic.
 
+Adapt GHC 9.14 data namespace specifiers to pattern synonyms for GHC
+9.10.
+
 Index: src/Simplex/Messaging/Notifications/Server.hs
 --- src/Simplex/Messaging/Notifications/Server.hs.orig
 +++ src/Simplex/Messaging/Notifications/Server.hs
-@@ -115,7 +115,7 @@ ntfServer cfg@NtfServerConfig {transport
+@@ -12,6 +12,7 @@
+ {-# LANGUAGE OverloadedStrings #-}
+ {-# LANGUAGE ScopedTypeVariables #-}
+ {-# LANGUAGE TupleSections #-}
++{-# LANGUAGE PatternSynonyms #-}
+ {-# OPTIONS_GHC -fno-warn-ambiguous-fields #-}
+
+ module Simplex.Messaging.Notifications.Server
+@@ -68,7 +69,7 @@ import Simplex.Messaging.Notifications.S
+ import Simplex.Messaging.Notifications.Server.Store.Postgres
+ import Simplex.Messaging.Notifications.Server.Store.Types
+ import Simplex.Messaging.Notifications.Transport
+-import Simplex.Messaging.Protocol (EntityId (..), ErrorType (..), NotifierId, Party (..), ProtocolServer (host), SMPServer, ServiceSub (..), SignedTransmission, Transmission, data NoEntity, data SMPServer, encodeTransmission, tGetServer, tPut)
++import Simplex.Messaging.Protocol (EntityId (..), ErrorType (..), NotifierId, Party (..), ProtocolServer (host), SMPServer, ServiceSub (..), SignedTransmission, Transmission, pattern NoEntity, pattern SMPServer, encodeTransmission, tGetServer, tPut)
+ import qualified Simplex.Messaging.Protocol as SMP
+ import Simplex.Messaging.Server
+ import Simplex.Messaging.Server.Control (CPClientRole (..))
+@@ -111,7 +112,7 @@ ntfServer cfg@NtfServerConfig {transport
      liftIO $ putStrLn "Server started in 'maintenance' mode, exiting"
      stopServer
      liftIO $ exitSuccess

@@ -9,10 +9,21 @@ Mark a prepared send file as uploading before its chunk is expected,
 matching the stricter upload query that only selects committed
 preparation.
 
+Adapt GHC 9.14 data namespace specifiers to pattern synonyms for GHC
+9.10.
+
 Index: tests/AgentTests/SQLiteTests.hs
 --- tests/AgentTests/SQLiteTests.hs.orig
 +++ tests/AgentTests/SQLiteTests.hs
-@@ -20,6 +20,7 @@ import Control.Concurrent.Async (concurr
+@@ -10,6 +10,7 @@
+ {-# LANGUAGE RecordWildCards #-}
+ {-# LANGUAGE ScopedTypeVariables #-}
+ {-# LANGUAGE StandaloneDeriving #-}
++{-# LANGUAGE PatternSynonyms #-}
+ {-# OPTIONS_GHC -Wno-orphans #-}
+ {-# OPTIONS_GHC -fno-warn-ambiguous-fields #-}
+
+@@ -20,6 +21,7 @@ import Control.Concurrent.Async (concurr
  import Control.Concurrent.MVar
  import Control.Concurrent.STM
  import Control.Exception (SomeException)
@@ -20,7 +31,7 @@ Index: tests/AgentTests/SQLiteTests.hs
  import Control.Monad (forM_, replicateM_, when)
  import Control.Monad.Trans.Except
  import Crypto.Random (ChaChaDRG)
-@@ -45,7 +46,7 @@ import Simplex.Messaging.Agent.Store
+@@ -45,16 +47,16 @@ import Simplex.Messaging.Agent.Store
  import Simplex.Messaging.Agent.Store.AgentStore
  import Simplex.Messaging.Agent.Store.Migrations.App (appMigrations)
  import Simplex.Messaging.Agent.Store.SQLite
@@ -29,7 +40,18 @@ Index: tests/AgentTests/SQLiteTests.hs
  import qualified Simplex.Messaging.Agent.Store.SQLite.DB as DB
  import Simplex.Messaging.Agent.Store.Shared (MigrationConfig (..), MigrationConfirmation (..))
  import qualified Simplex.Messaging.Crypto as C
-@@ -70,11 +71,10 @@ withStore :: SpecWith DBStore -> Spec
+ import Simplex.Messaging.Crypto.File (CryptoFile (..))
+-import Simplex.Messaging.Crypto.Ratchet (data IKPQOn)
++import Simplex.Messaging.Crypto.Ratchet (pattern IKPQOn)
+ import qualified Simplex.Messaging.Crypto.Ratchet as CR
+ import Simplex.Messaging.Encoding (Encoding (..))
+ import Simplex.Messaging.Encoding.String (StrEncoding (..))
+-import Simplex.Messaging.Protocol (EntityId (..), QueueMode (..), SubscriptionMode (..), data VersionSMPC)
++import Simplex.Messaging.Protocol (EntityId (..), QueueMode (..), SubscriptionMode (..), pattern VersionSMPC)
+ import qualified Simplex.Messaging.Protocol as SMP
+ import Simplex.Messaging.Agent.Store.Entity
+ import System.Random
+@@ -70,11 +72,10 @@ withStore :: SpecWith DBStore -> Spec
  withStore = before createStore' . after removeStore
 
  withStore2 :: SpecWith (DBStore, DBStore) -> Spec
@@ -43,7 +65,7 @@ Index: tests/AgentTests/SQLiteTests.hs
        s2 <- connectSQLiteStore $ DBOpts dbFilePath [] "" False False DB.TQOff
        pure (s1, s2)
 
-@@ -92,11 +92,8 @@ createEncryptedStore key keepKey = do
+@@ -92,11 +93,8 @@ createEncryptedStore key keepKey = do
 
  removeStore :: DBStore -> IO ()
  removeStore db@DBStore {dbFilePath} = do
@@ -56,7 +78,7 @@ Index: tests/AgentTests/SQLiteTests.hs
 
  storeTests :: Spec
  storeTests = do
-@@ -109,6 +106,20 @@ storeTests = do
+@@ -109,6 +107,20 @@ storeTests = do
      describe "db setup" $ do
        testCompiledThreadsafe
        testForeignKeysEnabled
@@ -74,10 +96,10 @@ Index: tests/AgentTests/SQLiteTests.hs
 +          DB.execute_ db "INSERT INTO savepoint_test VALUES (3)"
 +        withTransaction st (\db -> DB.query_ db "SELECT id FROM savepoint_test ORDER BY id")
 +          `shouldReturn` [Only (1 :: Int), Only 3]
-     describe "db methods" $ do
-       describe "Queue and Connection management" $ do
-         describe "create Rcv connection" $ do
-@@ -145,6 +156,19 @@ storeTests = do
+     describe "execSQL" $ do
+       testExecSQL
+       testExecSQLInvalidUtf8
+@@ -148,6 +160,19 @@ storeTests = do
        describe "deleteRatchetKeyHashesExpired" testDeleteRatchetKeyHashesExpired
        it "should keep only the newest skipped message keys" testGetSkippedMsgKeys
        describe "Work items" $ do
@@ -97,7 +119,7 @@ Index: tests/AgentTests/SQLiteTests.hs
          it "should getPendingQueueMsg" testGetPendingQueueMsg
          it "should getPendingServerCommand" testGetPendingServerCommand
          it "should getNextRcvChunkToDownload" testGetNextRcvChunkToDownload
-@@ -924,6 +948,8 @@ testGetNextSndChunkToUpload st = do
+@@ -941,6 +966,8 @@ testGetNextSndChunkToUpload st = do
      -- create file 2
      Right fId2 <- createSndFile db g 1 (CryptoFile "filepath" Nothing) 1 "filepath" testFileSbKey testFileCbNonce Nothing Nothing
      updateSndFileEncrypted db 2 (FileDigest "abc") [(XFTPChunkSpec "filepath" 1 1, FileDigest "ghi")]

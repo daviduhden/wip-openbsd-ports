@@ -2,10 +2,21 @@ Bound the notification server wrong-certificate test with the common
 timeout assertion so a TLS cleanup regression cannot hang the port
 build.
 
+Adapt GHC 9.14 data namespace specifiers to pattern synonyms for GHC
+9.10.
+
 Index: tests/AgentTests/NotificationTests.hs
 --- tests/AgentTests/NotificationTests.hs.orig
 +++ tests/AgentTests/NotificationTests.hs
-@@ -29,6 +29,7 @@ import AgentTests.FunctionalAPITests
+@@ -12,6 +12,7 @@
+ {-# LANGUAGE ScopedTypeVariables #-}
+ {-# LANGUAGE TupleSections #-}
+ {-# LANGUAGE TypeApplications #-}
++{-# LANGUAGE PatternSynonyms #-}
+ {-# OPTIONS_GHC -fno-warn-ambiguous-fields #-}
+
+ module AgentTests.NotificationTests where
+@@ -29,6 +30,7 @@ import AgentTests.FunctionalAPITests
      runRight,
      runRight_,
      sendMessage,
@@ -13,7 +24,16 @@ Index: tests/AgentTests/NotificationTests.hs
      switchComplete,
      fastSwitchComplete,
      testServerMatrix2,
-@@ -143,7 +144,7 @@ notificationTests ps@(t, _) = do
+@@ -73,7 +75,7 @@ import Simplex.Messaging.Agent.Store.Age
+ import Simplex.Messaging.Agent.Store.Common (withTransaction)
+ import qualified Simplex.Messaging.Agent.Store.DB as DB
+ import Simplex.Messaging.Agent.Store.Interface (closeDBStore, reopenDBStore)
+-import Simplex.Messaging.Client (data NRMInteractive)
++import Simplex.Messaging.Client (pattern NRMInteractive)
+ import qualified Simplex.Messaging.Crypto as C
+ import Simplex.Messaging.Encoding.String
+ import Simplex.Messaging.Notifications.Protocol
+@@ -143,7 +145,7 @@ notificationTests ps@(t, _) = do
      let srv1 :: HasTestEnv => NtfServer
          srv1 = testNtfServer {keyHash = "1234"}
      it "should fail with incorrect fingerprint" $ do

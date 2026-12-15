@@ -320,8 +320,9 @@ cap a major version even when the dependency itself has moved on.
   separate standalone version. For that override, set
   `SIMPLEXMQ_INDEPENDENT = Yes` in the standalone port, keep Chat at its
   upstream pin, and replay both series independently. The parity checker
-  continues to compare the shared dependencies and patches, with a separate
-  source-pin check for the standalone MQ and sqlcipher-simple inputs.
+  compares dependency patch sets and static headers present in both ports,
+  allows independent fork pins and dependency versions in the standalone
+  port, and verifies each port's own manifest against its Makefile.
   Remove the marker when realigning the ports. Set the SimpleXMQ version from
   `simplexmq.cabal` at that commit. If both sources already match, record
   the verified no-op without changing the version or package revision.

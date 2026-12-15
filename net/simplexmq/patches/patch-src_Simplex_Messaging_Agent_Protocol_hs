@@ -1,0 +1,26 @@
+Adapt GHC 9.14 data namespace specifiers and PatternSynonyms pragmas for
+GHC 9.10.
+
+Index: src/Simplex/Messaging/Agent/Protocol.hs
+--- src/Simplex/Messaging/Agent/Protocol.hs.orig
++++ src/Simplex/Messaging/Agent/Protocol.hs
+@@ -40,7 +40,7 @@ module Simplex.Messaging.Agent.Protocol
+   ( -- * Protocol parameters
+     VersionSMPA,
+     VersionRangeSMPA,
+-    data VersionSMPA,
++    pattern VersionSMPA,
+     ratchetOnConfSMPAgentVersion,
+     rpcAddressSMPAgentVersion,
+     currentSMPAgentVersion,
+@@ -91,8 +91,8 @@ module Simplex.Messaging.Agent.Protocol
+     MsgReceiptStatus (..),
+     SndQAddr,
+     SMPServer,
+-    data SMPServer,
+-    data ProtoServerWithAuth,
++    pattern SMPServer,
++    pattern ProtoServerWithAuth,
+     SMPServerWithAuth,
+     SrvLoc (..),
+     SMPQueue (..),

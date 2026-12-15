@@ -149,7 +149,7 @@ Index: tests/RemoteControl.hs
 
  testExistingPairing :: IO ()
  testExistingPairing = do
-@@ -292,7 +290,10 @@ testAnnouncementTimestamp = do
+@@ -296,7 +294,10 @@ testAnnouncementTimestamp = do
 
  runCtrl :: TVar ChaChaDRG -> Bool -> RCHostPairing -> MVar RCSignedInvitation -> IO (Async RCHostPairing)
  runCtrl drg multicast hp invVar = async . runRight $ do

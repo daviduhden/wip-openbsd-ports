@@ -4,10 +4,30 @@ list so unveil records them as directories. Add PostgreSQL database
 sandbox paths and promises when queue and message storage use the
 database backend.
 
+Adapt GHC 9.14 data namespace specifiers to pattern synonyms for GHC
+9.10.
+
 Index: src/Simplex/Messaging/Server/Main.hs
 --- src/Simplex/Messaging/Server/Main.hs.orig
 +++ src/Simplex/Messaging/Server/Main.hs
-@@ -81,6 +81,7 @@
+@@ -13,6 +13,7 @@
+ {-# LANGUAGE ScopedTypeVariables #-}
+ {-# LANGUAGE StrictData #-}
+ {-# LANGUAGE TypeApplications #-}
++{-# LANGUAGE PatternSynonyms #-}
+ {-# OPTIONS_GHC -fno-warn-ambiguous-fields #-}
+
+ module Simplex.Messaging.Server.Main
+@@ -65,7 +66,7 @@ import qualified Simplex.Messaging.Crypt
+ import Simplex.Messaging.Encoding.String
+ import Simplex.Messaging.Parsers (parseAll)
+ import Network.URI (URI (..), URIAuth (..), parseAbsoluteURI)
+-import Simplex.Messaging.Protocol (BasicAuth (..), ProtoServerWithAuth (ProtoServerWithAuth), data SMPServer)
++import Simplex.Messaging.Protocol (BasicAuth (..), ProtoServerWithAuth (ProtoServerWithAuth), pattern SMPServer)
+ import Simplex.Messaging.Server (AttachHTTP, runSMPServer)
+ import Simplex.Messaging.Server.CLI
+ import Simplex.Messaging.Server.Env.STM
+@@ -81,6 +82,7 @@ import Simplex.Messaging.Transport.HTTP2
  import Simplex.Messaging.Transport.Server (ServerCredentials (..), defaultCredentialCheckInterval, mkTransportServerConfig)
  import Simplex.Messaging.Util (eitherToMaybe, safeDecodeUtf8)
  import System.Directory (createDirectoryIfMissing, doesDirectoryExist, doesFileExist)
@@ -15,7 +35,7 @@ Index: src/Simplex/Messaging/Server/Main.hs
  import System.Exit (exitFailure)
  import System.FilePath (combine)
  import System.IO (BufferMode (..), hSetBuffering, stderr, stdout)
-@@ -123,7 +124,12 @@
+@@ -123,7 +125,12 @@ smpServerCLI_ generateSite serveStaticFi
          True -> exitError $ "Error: server is already initialized (" <> iniFile <> " exists).\nRun `" <> executableName <> " start`."
          _ -> initializeServer opts
      OnlineCert certOpts -> withIniFile $ \_ -> genOnline cfgPath certOpts
@@ -29,7 +49,7 @@ Index: src/Simplex/Messaging/Server/Main.hs
      Delete -> do
        confirmOrExit
          "WARNING: deleting the server will make all queues inaccessible, because the server identity (certificate fingerprint) will change.\nTHIS CANNOT BE UNDONE!"
-@@ -267,6 +273,43 @@
+@@ -267,6 +274,43 @@ smpServerCLI_ generateSite serveStaticFi
        doesFileExist iniFile >>= \case
          True -> readIniFile iniFile >>= either exitError a
          _ -> exitError $ "Error: server is not initialized (" <> iniFile <> " does not exist).\nRun `" <> executableName <> " init`."

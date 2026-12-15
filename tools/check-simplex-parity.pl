@@ -77,7 +77,7 @@ else {
 for my $dep (qw(aeson direct-sqlcipher hs-socks sqlcipher-simple blst libbbs)) {
     my $chat_dep = commit_pin( $chat_tuples, $dep );
     my $mq_dep   = commit_pin( $mq_tuples,   $dep );
-    if ( $independent_mq && $dep eq 'sqlcipher-simple' ) {
+    if ($independent_mq) {
         compare( "$dep source pins specified",
             defined($chat_dep) && defined($mq_dep) ? 1 : 0, 1 );
         next;
@@ -98,6 +98,18 @@ for my $var (sort keys %patched_dependencies) {
     my $dep = $patched_dependencies{$var};
     my ( $chat_version, $mq_version ) =
       map { assignment( $_, $var ) } ( $chat_make, $mq_make );
+    if ($independent_mq) {
+        for my $port (
+            [ 'simplex-chat', $chat_version, $chat_manifest ],
+            [ 'simplexmq',    $mq_version,   $mq_manifest ] )
+        {
+            my ( $name, $version, $manifest ) = @$port;
+            next unless defined $version;
+            my ($selected) = $manifest =~ /^\h+\Q$dep\E\h+(\S+)\h/m;
+            compare( "$name $dep manifest", $version, $selected );
+        }
+        next;
+    }
     compare( $var, $chat_version, $mq_version );
     my ($chat_selected) = $chat_manifest =~ /^\h+\Q$dep\E\h+(\S+)\h/m;
     my ($mq_selected)   = $mq_manifest   =~ /^\h+\Q$dep\E\h+(\S+)\h/m;
@@ -124,6 +136,9 @@ sub patch_body ($path) {
 for my $dep (
     qw(aeson cryptostore direct-sqlcipher entropy http2 network tls unix-time))
 {
+    if ( $independent_mq && !-d "$mq/files/$dep" ) {
+        next;
+    }
     my %patches;
     for my $port ( $chat, $mq ) {
         for my $path ( bsd_glob "$port/files/$dep/patch-*" ) {

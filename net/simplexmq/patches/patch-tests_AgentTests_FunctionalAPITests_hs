@@ -10,11 +10,11 @@ host scheduler timings as a benchmark. Keep the upstream
 six-subscription batching scenario, which still crosses multiple
 three-item batches, and skip the 200-subscription stress variant that
 exceeded even the five-minute port watchdog. Give the 100-message
-delivery-receipt
-workload a realistic platform-specific bound, and drive client-notice
-checks from their reported expiration deadline instead of sleeping
-exactly on a whole-second boundary. Bracket the network-state agents so
-their SQLite handles and worker threads cannot leak into later examples.
+delivery-receipt workload a realistic platform-specific bound, and drive
+client-notice checks from their reported expiration deadline instead of
+sleeping exactly on a whole-second boundary. Bracket the network-state
+agents so their SQLite handles and worker threads cannot leak into later
+examples.
 
 Also export and use the common timeout assertion for intentional
 wrong-certificate connections. A TLS cleanup regression must fail the
@@ -55,10 +55,13 @@ cached message and assert no resend after server restart. These messages
 were queued offline, not in flight on the transport when deletion
 completed.
 
+Adapt GHC 9.14 data namespace specifiers to pattern synonyms for GHC
+9.10.
+
 Index: tests/AgentTests/FunctionalAPITests.hs
 --- tests/AgentTests/FunctionalAPITests.hs.orig
 +++ tests/AgentTests/FunctionalAPITests.hs
-@@ -35,6 +35,8 @@ module AgentTests.FunctionalAPITests
+@@ -36,6 +36,8 @@ module AgentTests.FunctionalAPITests
      createConnection,
      joinConnection,
      sendMessage,
@@ -67,7 +70,28 @@ Index: tests/AgentTests/FunctionalAPITests.hs
      runRight,
      runRight_,
      inAnyOrder,
-@@ -68,6 +70,8 @@ where
+@@ -49,13 +51,13 @@ module AgentTests.FunctionalAPITests
+     withUP,
+     (##>),
+     (=##>),
+-    data CON,
+-    data CONF,
+-    data INFO,
+-    data REQ,
+-    data Msg,
+-    data Msg',
+-    data SENT,
++    pattern CON,
++    pattern CONF,
++    pattern INFO,
++    pattern REQ,
++    pattern Msg,
++    pattern Msg',
++    pattern SENT,
+     agentCfgVPrevPQ,
+     agentCfgV7,
+     testServerInformation,
+@@ -69,6 +71,8 @@ where
  import AgentTests.ConnectionRequestTests (connReqData, queueAddr, testE2ERatchetParams12)
  import AgentTests.EqInstances ()
  import Control.Concurrent (forkIO, killThread, threadDelay)
@@ -76,7 +100,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
  import Control.Monad
  import Control.Monad.Except
  import Control.Monad.Reader
-@@ -79,6 +83,7 @@ import Data.ByteString.Char8 (ByteString
+@@ -80,6 +84,7 @@ import Data.ByteString.Char8 (ByteString
  import qualified Data.ByteString.Char8 as B
  import Data.Either (isRight, partitionEithers)
  import Data.Int (Int64)
@@ -84,7 +108,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
  import Data.List (find, isInfixOf, isPrefixOf, isSuffixOf)
  import Data.List.NonEmpty (NonEmpty (..))
  import qualified Data.Map as M
-@@ -87,7 +92,7 @@ import qualified Data.Set as S
+@@ -88,7 +93,7 @@ import qualified Data.Set as S
  import qualified Data.Text as T
  import Data.Text.Encoding (decodeLatin1)
  import qualified Data.Text.IO as T
@@ -93,7 +117,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
  import Data.Time.Clock.System (SystemTime (..), getSystemTime)
  import Data.Tuple (swap)
  import Data.Type.Equality (testEquality, (:~:) (Refl))
-@@ -98,7 +103,8 @@ import SMPClient
+@@ -99,7 +104,8 @@ import SMPClient
  import Simplex.Messaging.Agent hiding (acceptContact, createConnection, deleteConnection, deleteConnections, getConnShortLink, joinConnection, sendMessage, setConnShortLink, subscribeConnection, suspendConnection)
  import qualified Simplex.Messaging.Agent as A
  import Simplex.Messaging.Agent.Client (AgentOpState (..), ProtocolTestFailure (..), ProtocolTestStep (..), ServerQueueInfo (..), UserNetworkInfo (..), UserNetworkType (..), sendAgentMessage, waitForUserNetwork)
@@ -103,7 +127,20 @@ Index: tests/AgentTests/FunctionalAPITests.hs
  import Simplex.Messaging.Agent.Protocol hiding (CON, CONF, INFO, REQ, SENT)
  import qualified Simplex.Messaging.Agent.Protocol as A
  import Simplex.Messaging.Agent.Store (Connection' (..), SomeConn' (..), StoredRcvQueue (..), StoredSndQueue (..))
-@@ -204,14 +210,19 @@ pGet c = pGet' c True
+@@ -108,10 +114,10 @@ import Simplex.Messaging.Agent.Store.Com
+ import Simplex.Messaging.Agent.Store.Interface
+ import qualified Simplex.Messaging.Agent.Store.DB as DB
+ import Simplex.Messaging.Agent.Store.Shared (MigrationConfig (..), MigrationConfirmation (..), MigrationError (..))
+-import Simplex.Messaging.Client (data NRMInteractive, NetworkConfig (..), ProtocolClientConfig (..), TransportSessionMode (..), defaultClientConfig, defaultSMPClientConfig, getProtocolClient, sendSMPMessage)
++import Simplex.Messaging.Client (pattern NRMInteractive, NetworkConfig (..), ProtocolClientConfig (..), TransportSessionMode (..), defaultClientConfig, defaultSMPClientConfig, getProtocolClient, sendSMPMessage)
+ import qualified Simplex.Messaging.Crypto as C
+ import Simplex.Messaging.Crypto.File (CryptoFile (..))
+-import Simplex.Messaging.Crypto.Ratchet (InitialKeys (..), PQEncryption (..), PQSupport (..), data IKPQOff, data IKPQOn, data PQEncOff, data PQEncOn, data PQSupportOff, data PQSupportOn)
++import Simplex.Messaging.Crypto.Ratchet (InitialKeys (..), PQEncryption (..), PQSupport (..), pattern IKPQOff, pattern IKPQOn, pattern PQEncOff, pattern PQEncOn, pattern PQSupportOff, pattern PQSupportOn)
+ import qualified Simplex.Messaging.Crypto.Ratchet as CR
+ import Simplex.Messaging.Encoding
+ import Simplex.Messaging.Encoding.String
+@@ -205,14 +211,19 @@ pGet c = pGet' c True
  pGet' :: forall m. MonadIO m => AgentClient -> Bool -> m ATransmission
  pGet' c skipWarn = do
    t@(_, _, AEvt _ cmd) <- atomically (readTBQueue $ subQ c)
@@ -131,7 +168,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
 
  waitDisconnected :: HasCallStack => AgentClient -> IO ()
  waitDisconnected c =
-@@ -370,7 +381,7 @@ functionalAPITests ps = do
+@@ -371,7 +382,7 @@ functionalAPITests ps = do
    describe "Duplex connection - delivery stress test" $ do
      describe "one way (50)" $ testMatrix2Stress ps $ runAgentClientStressTestOneWay 50
      describe "one way (200)" $ testMatrix2Stress ps $ runAgentClientStressTestOneWay 200
@@ -140,7 +177,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
      describe "two way concurrently (200)" $ testMatrix2Stress ps $ runAgentClientStressTestConc 200
    describe "Establishing duplex connection, different PQ settings" $ do
      testPQMatrix2 ps $ runAgentClientTestPQ True
-@@ -452,6 +463,7 @@ functionalAPITests ps = do
+@@ -453,6 +464,7 @@ functionalAPITests ps = do
      describe "Via contact" $ do
        it "should connect after errors" $ testContactErrors ps False
        it "should connect after errors with client restarts" $ testContactErrors ps True
@@ -148,7 +185,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
    describe "Short connection links" $ do
      describe "should connect via 1-time short link" $ testProxyMatrix ps testInvitationShortLink
      describe "should connect via 1-time short link with async join" $ testProxyMatrix ps testInvitationShortLinkAsync
-@@ -546,8 +558,9 @@ functionalAPITests ps = do
+@@ -547,8 +559,9 @@ functionalAPITests ps = do
      it "should send messages queued after file is sent before agent is suspended" $
        testSuspendingAgentCompleteSendingFile ps
    describe "Batching SMP commands" $ do
@@ -160,7 +197,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
      it "should subscribe to multiple (6) subscriptions with batching" $
        testBatchedSubscriptions 6 3 ps
      it "should subscribe to multiple connections with pending messages" $
-@@ -580,7 +593,7 @@ functionalAPITests ps = do
+@@ -581,7 +594,7 @@ functionalAPITests ps = do
          testWaitDeliveryAUTHErr ps
        it "should delete connection by timeout even if message wasn't delivered" $
          testWaitDeliveryTimeout ps
@@ -169,7 +206,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
          testWaitDeliveryTimeout2 ps
    describe "Users" $ do
      it "should create and delete user with connections" $
-@@ -647,7 +660,7 @@ functionalAPITests ps = do
+@@ -648,7 +661,7 @@ functionalAPITests ps = do
      let srv1 :: HasTestEnv => SMPServer
          srv1 = testSMPServer2 {keyHash = "1234"}
      it "should fail with incorrect fingerprint" $ do
@@ -178,7 +215,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
      describe "server with password" $ do
        let auth = Just "abcd"
            srv :: HasTestEnv => Maybe BasicAuth -> SMPServerWithAuth
-@@ -917,14 +930,14 @@ runAgentClientStressTestConc n pqSupport
+@@ -918,14 +931,14 @@ runAgentClientStressTestConc n pqSupport
    amId <- newTVarIO 0
    bmId <- newTVarIO 0
    finished <- newTVarIO (0 :: Int)
@@ -200,7 +237,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
        ] :: [ExceptT AgentErrorType IO ()]
      )
    liftIO $ noMessagesIngoreQCONT alice "nothing else should be delivered to alice"
-@@ -935,20 +948,34 @@ runAgentClientStressTestConc n pqSupport
+@@ -936,20 +949,34 @@ runAgentClientStressTestConc n pqSupport
      message i = "message " <> bshow i
      send :: AgentClient -> ConnId -> [Int64] -> ExceptT AgentErrorType IO ()
      send a bId = mapM_ $ \i -> void $ A.sendMessage a bId pqEnc SMP.noMsgFlags (message i)
@@ -246,7 +283,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
              Just evt -> case evt of
                ("", c, A.SENT _mId srv) -> do
                  liftIO $ c == bId && srv == proxySrv `shouldBe` True
-@@ -961,20 +988,28 @@ runAgentClientStressTestConc n pqSupport
+@@ -962,20 +989,28 @@ runAgentClientStressTestConc n pqSupport
                  -- tests that mId increases
                  liftIO $ (mId >) <$> atomically (swapTVar mIdVar mId) `shouldReturn` True
                  liftIO $ c == bId && pq == pqEnc && ("message " `B.isPrefixOf` msg) `shouldBe` True
@@ -280,7 +317,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
 
  testJoinUsedInvitation :: (HasCallStack, HasTestEnv) => IO ()
  testJoinUsedInvitation =
-@@ -1760,7 +1795,7 @@ testAsyncBothOffline = do
+@@ -1761,7 +1796,7 @@ testAsyncBothOffline = do
      liftIO $ disposeAgentClient bob'
 
  testAsyncServerOffline :: (HasCallStack, HasTestEnv) => (ASrvTransport, AStoreType) -> IO ()
@@ -289,7 +326,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
    -- create connection and shutdown the server
    (bobId, cReq) <- withSmpServerStoreLogOn ps testPort $ \_ ->
      runRight $ createConnection alice 1 True SCMInvitation Nothing SMSubscribe
-@@ -1775,7 +1810,9 @@ testAsyncServerOffline ps = withAgentCli
+@@ -1776,7 +1811,9 @@ testAsyncServerOffline ps = withAgentCli
      liftIO $ do
        srv1 `shouldBe` testSMPServer
        conns1 `shouldBe` [bobId]
@@ -300,7 +337,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
      (aliceId, sqSecured) <- joinConnection bob 1 True cReq "bob's connInfo" SMSubscribe
      liftIO $ sqSecured `shouldBe` True
      ("", _, CONF confId _ "bob's connInfo") <- get alice
-@@ -1786,10 +1823,10 @@ testAsyncServerOffline ps = withAgentCli
+@@ -1787,10 +1824,10 @@ testAsyncServerOffline ps = withAgentCli
      exchangeGreetings alice bobId bob aliceId
 
  testAllowConnectionClientRestart :: (HasCallStack, HasTestEnv) => (ASrvTransport, AStoreType) -> IO ()
@@ -314,7 +351,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
    withSmpServerStoreLogOn ps testPort $ \_ -> do
      (aliceId, bobId, confId) <-
        withSmpServerConfigOn t (cfgS2QS qsType) testPort2 $ \_ -> do
-@@ -1811,7 +1848,7 @@ testAllowConnectionClientRestart ps@(t,
+@@ -1812,7 +1849,7 @@ testAllowConnectionClientRestart ps@(t,
      disposeAgentClient alice
      threadDelay 250000
 
@@ -323,7 +360,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
      runRight_ $ subscribeConnection alice2 bobId
      threadDelay 500000
      withSmpServerConfigOn t (cfgS2QS qsType) testPort2 $ \_ -> do
-@@ -1823,9 +1860,9 @@ testAllowConnectionClientRestart ps@(t,
+@@ -1824,9 +1861,9 @@ testAllowConnectionClientRestart ps@(t,
      disposeAgentClient bob
 
  testInvitationErrors :: (HasCallStack, HasTestEnv) => (ASrvTransport, AStoreType) -> Bool -> IO ()
@@ -336,7 +373,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
    (bId, cReq) <- withServer1 ps $ runRight $ createConnection a 1 True SCMInvitation Nothing SMSubscribe
    ("", "", DOWN _ [_]) <- nGet a
    (aId, _) <- runRight $ A.prepareConnectionToJoin b 1 True cReq PQSupportOn
-@@ -1847,7 +1884,7 @@ testInvitationErrors ps restart = do
+@@ -1848,7 +1885,7 @@ testInvitationErrors ps restart = do
            BROKER srv' (NETWORK _) <- runLeft $ A.joinConnection b NRMInteractive 1 aId True cReq "bob's connInfo" PQSupportOn SMSubscribe
            unless (testPort `isSuffixOf` srv') $ putStrLn "retrying create" >> threadDelay 200000 >> loopCreate
      loopCreate
@@ -345,7 +382,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
    ("", "", DOWN _ [_]) <- nGet b'
    n <- withServer1 ps $ do
      ("", "", UP _ [_]) <- nGet a
-@@ -1905,23 +1942,26 @@ waitAck c connId = do
+@@ -1906,23 +1943,26 @@ waitAck c connId = do
    when (qiSize > 0) $ threadDelay 20000 >> waitAck c connId
 
  testContactErrors :: (HasCallStack, HasTestEnv) => (ASrvTransport, AStoreType) -> Bool -> IO ()
@@ -377,7 +414,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
    ("", "", DOWN _ [_]) <- nGet b''
    invId <- withServer1 ps $ do
      ("", "", UP _ [_]) <- nGet a
-@@ -1952,30 +1992,45 @@ testContactErrors ps restart = do
+@@ -1953,30 +1993,45 @@ testContactErrors ps restart = do
            BROKER srv2' (NETWORK _) <- runLeft $ acceptContact a 1 bId True invId "alice's connInfo" PQSupportOn SMSubscribe
            unless (testPort2 `isSuffixOf` srv2') $ putStrLn "retrying create" >> threadDelay 200000 >> loopCreate
      loopCreate
@@ -438,7 +475,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
 
  getAgentA :: HasTestEnv => IO AgentClient
  getAgentA = getSMPAgentClient' 1 agentCfg initAgentServers testDB
-@@ -1983,6 +2038,21 @@ getAgentA = getSMPAgentClient' 1 agentCf
+@@ -1984,6 +2039,21 @@ getAgentA = getSMPAgentClient' 1 agentCf
  getAgentB :: HasTestEnv => IO AgentClient
  getAgentB = getSMPAgentClient' 2 agentCfg (initAgentServers {smp = userServers [testSMPServer2]}) testDB2
 
@@ -460,7 +497,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
  withServer1 :: HasTestEnv => (ASrvTransport, AStoreType) -> IO a -> IO a
  withServer1 ps = withSmpServerStoreLogOn ps testPort . const
 
-@@ -4007,16 +4077,19 @@ testWaitDeliveryTimeout2 ps =
+@@ -4008,16 +4078,19 @@ testWaitDeliveryTimeout2 ps =
          liftIO $ noMessages alice "nothing else should be delivered to alice"
          liftIO $ noMessages bob "nothing else should be delivered to bob"
 
@@ -489,7 +526,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
          liftIO $ noMessages alice "nothing else should be delivered to alice"
          liftIO $ noMessages bob "nothing else should be delivered to bob"
    where
-@@ -4793,7 +4866,7 @@ testDeliveryReceiptsConcurrent (t, msTyp
+@@ -4800,7 +4873,7 @@ testDeliveryReceiptsConcurrent (t, msTyp
        t1 <- liftIO getCurrentTime
        concurrently_ (runClient "a" a bId) (runClient "b" b aId)
        t2 <- liftIO getCurrentTime
@@ -498,7 +535,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
        liftIO $ noMessages a "nothing else should be delivered to alice"
        liftIO $ noMessages b "nothing else should be delivered to bob"
    where
-@@ -4832,7 +4905,8 @@ testDeliveryReceiptsConcurrent (t, msTyp
+@@ -4839,7 +4912,8 @@ testDeliveryReceiptsConcurrent (t, msTyp
            receiveLoop (n - 1)
          getWithTimeout :: ExceptT AgentErrorType IO (AEntityTransmission 'AEConn)
          getWithTimeout = do
@@ -508,7 +545,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
              Just r -> pure r
              _ -> error "timeout"
 
-@@ -5005,18 +5079,14 @@ testTwoUsers = withAgentClients2 $ \a b
+@@ -5012,18 +5086,14 @@ testTwoUsers = withAgentClients2 $ \a b
      a `hasClients` 1
      b `hasClients` 1
      setNetworkConfig a nc {sessionMode = TSMEntity}
@@ -529,7 +566,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
      a `hasClients` 1
 
      aUserId2 <- createUser a False [noAuthSrvCfg testSMPServer] [noAuthSrvCfg testXFTPServer]
-@@ -5027,8 +5097,7 @@ testTwoUsers = withAgentClients2 $ \a b
+@@ -5034,8 +5104,7 @@ testTwoUsers = withAgentClients2 $ \a b
      a `hasClients` 2
      b `hasClients` 1
      setNetworkConfig a nc {sessionMode = TSMEntity}
@@ -539,7 +576,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
      a `hasClients` 4
      exchangeGreetingsMsgId 6 a bId1 b aId1
      exchangeGreetingsMsgId 6 a bId1' b aId1'
-@@ -5036,23 +5105,38 @@ testTwoUsers = withAgentClients2 $ \a b
+@@ -5043,23 +5112,38 @@ testTwoUsers = withAgentClients2 $ \a b
      exchangeGreetingsMsgId 4 a bId2' b aId2'
      liftIO $ threadDelay 250000
      setNetworkConfig a nc {sessionMode = TSMUser}
@@ -587,7 +624,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
 
  #if defined(dbPostgres)
  workItemReadTests :: Spec
-@@ -5604,11 +5688,11 @@ testMigrateConnectionsToService ps = do
+@@ -5611,11 +5695,11 @@ testMigrateConnectionsToService ps = do
        liftIO $ length conns `shouldBe` n
 
  getSMPAgentClient' :: Int -> AgentConfig -> InitialAgentServers -> String -> IO AgentClient
@@ -604,7 +641,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
 
  #if defined(dbPostgres)
  createStore :: String -> IO (Either MigrationError DBStore)
-@@ -5652,7 +5736,9 @@ testServerMultipleIdentities =
+@@ -5659,7 +5743,9 @@ testServerMultipleIdentities =
      exchangeGreetings alice bobId bob aliceId
      -- this saves queue with second server identity
      bob' <- liftIO $ do
@@ -615,7 +652,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
        disposeAgentClient bob
        threadDelay 250000
        getSMPAgentClient' 3 agentCfg initAgentServers testDB2
-@@ -5713,23 +5799,18 @@ testDoNotResetOnlineToOffline = withAgen
+@@ -5720,23 +5806,18 @@ testDoNotResetOnlineToOffline = withAgen
      aCfg = agentCfg {userNetworkInterval = 100000, userOfflineDelay = 0.1}
 
  testResumeMultipleThreads :: HasTestEnv => IO ()
@@ -651,7 +688,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
    where
      aCfg = agentCfg {userOfflineDelay = 0}
 
-@@ -5809,7 +5890,7 @@ testServerQueueInfo = do
+@@ -5816,7 +5897,7 @@ testServerQueueInfo = do
        liftIO $ isJust r `shouldBe` True
        pure r
      checkQ c cId qiSnd' qiSubThread_ qiSize' msgType_ = do
@@ -660,7 +697,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
        liftIO $ do
          qiSnd `shouldBe` qiSnd'
          qiNtf `shouldBe` False
-@@ -5818,6 +5899,19 @@ testServerQueueInfo = do
+@@ -5825,6 +5906,19 @@ testServerQueueInfo = do
          msgId_ <- forM qiMsg $ \MsgInfo {msgId, msgType} -> msgId <$ (Just msgType `shouldBe` msgType_)
          qDelivered <$> qiSub `shouldBe` Just msgId_
          pure msgId_
@@ -680,7 +717,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
 
  testClientNotice :: (HasCallStack, HasTestEnv) => (ASrvTransport, AStoreType) -> IO ()
  testClientNotice ps = do
-@@ -5830,8 +5924,8 @@ testClientNotice ps = do
+@@ -5837,8 +5931,8 @@ testClientNotice ps = do
 
      (cId', _) <- withSmpServerStoreLogOn ps testPort $ \_ -> do
        subscribedWithErrors c 1
@@ -691,7 +728,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
        runRight $ A.createConnection c NRMInteractive 1 True True SCMContact Nothing Nothing IKPQOn False SMSubscribe
      ("", "", DOWN _ [_]) <- nGet c
 
-@@ -5839,10 +5933,10 @@ testClientNotice ps = do
+@@ -5846,10 +5940,10 @@ testClientNotice ps = do
 
      (cId'', _) <- withSmpServerStoreLogOn ps testPort $ \_ -> do
        subscribedWithErrors c 1
@@ -706,7 +743,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
        runRight $ A.createConnection c NRMInteractive 1 True True SCMContact Nothing Nothing IKPQOn False SMSubscribe
 
      addNotice c cId'' $ Just 1
-@@ -5851,10 +5945,10 @@ testClientNotice ps = do
+@@ -5858,10 +5952,10 @@ testClientNotice ps = do
      (cId3, _) <- withSmpServerStoreLogOn ps testPort $ \_ -> do
        runRight_ $ subscribeAllConnections c False Nothing
        subscribedWithErrors c 3
@@ -721,7 +758,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
        runRight $ A.createConnection c NRMInteractive 1 True True SCMContact Nothing Nothing IKPQOn False SMSubscribe
      ("", "", DOWN _ [_]) <- nGet c
 
-@@ -5884,10 +5978,16 @@ testClientNotice ps = do
+@@ -5891,10 +5985,16 @@ testClientNotice ps = do
        forM_ errs $ \case
          (_, SMP _  (BLOCKED _)) -> pure ()
          r -> expectationFailure $ "unexpected event: " <> show r
@@ -739,7 +776,7 @@ Index: tests/AgentTests/FunctionalAPITests.hs
 
  noNetworkDelay :: AgentClient -> IO ()
  noNetworkDelay a = do
-@@ -5897,7 +5997,7 @@ noNetworkDelay a = do
+@@ -5904,7 +6004,7 @@ noNetworkDelay a = do
  networkDelay :: AgentClient -> Int64 -> IO ()
  networkDelay a d' = do
    d <- waitNetwork a

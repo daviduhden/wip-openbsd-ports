@@ -16,10 +16,21 @@ Serialize async ACK registration with receive/delete processing; do not
 queue a second ACK for an already acknowledged stored message. Preserve
 interactive request mode when creating a contact-link reply queue.
 
+Adapt GHC 9.14 data namespace specifiers to pattern synonyms for GHC
+9.10.
+
 Index: src/Simplex/Messaging/Agent.hs
 --- src/Simplex/Messaging/Agent.hs.orig
 +++ src/Simplex/Messaging/Agent.hs
-@@ -41,6 +41,7 @@ module Simplex.Messaging.Agent
+@@ -16,6 +16,7 @@
+ {-# LANGUAGE TemplateHaskell #-}
+ {-# LANGUAGE TupleSections #-}
+ {-# LANGUAGE TypeApplications #-}
++{-# LANGUAGE PatternSynonyms #-}
+ {-# OPTIONS_GHC -fno-warn-ambiguous-fields #-}
+
+ -- |
+@@ -41,6 +42,7 @@ module Simplex.Messaging.Agent
      getSMPAgentClient,
      getSMPAgentClient_,
      disconnectAgentClient,
@@ -27,7 +38,16 @@ Index: src/Simplex/Messaging/Agent.hs
      disposeAgentClient,
      resumeAgentClient,
      withConnLock,
-@@ -270,7 +271,7 @@ import Simplex.RemoteControl.Invitation
+@@ -224,7 +226,7 @@ import Simplex.Messaging.Client (Network
+ import qualified Simplex.Messaging.Crypto as C
+ import Simplex.Messaging.Crypto.Entitlement (EntitlementCredential)
+ import Simplex.Messaging.Crypto.File (CryptoFile, CryptoFileArgs)
+-import Simplex.Messaging.Crypto.Ratchet (PQEncryption, PQSupport (..), data PQEncOff, data PQEncOn, data PQSupportOff, data PQSupportOn)
++import Simplex.Messaging.Crypto.Ratchet (PQEncryption, PQSupport (..), pattern PQEncOff, pattern PQEncOn, pattern PQSupportOff, pattern PQSupportOn)
+ import qualified Simplex.Messaging.Crypto.Ratchet as CR
+ import qualified Simplex.Messaging.Crypto.ShortLink as SL
+ import Simplex.Messaging.Encoding
+@@ -270,7 +272,7 @@ import Simplex.RemoteControl.Invitation
  import Simplex.RemoteControl.Types
  import System.Mem.Weak (deRefWeak)
  import UnliftIO.Async (mapConcurrently)
@@ -36,7 +56,7 @@ Index: src/Simplex/Messaging/Agent.hs
  import qualified UnliftIO.Exception as E
  import UnliftIO.STM
 
-@@ -293,25 +294,28 @@ getSMPAgentClient_ clientId cfg initServ
+@@ -293,25 +295,28 @@ getSMPAgentClient_ clientId cfg initServ
        liftIO $ checkServers "SMP" smp >> checkServers "XFTP" xftp
        currentTs <- liftIO getCurrentTime
        notices <- liftIO $ withTransaction store (`getClientNotices` presetServers) `catchOwn'` \_ -> pure []
@@ -81,7 +101,7 @@ Index: src/Simplex/Messaging/Agent.hs
          logError $ "Agent thread " <> name <> " crashed: " <> tshow e
          atomically $ writeTBQueue subQ ("", "", AEvt SAEConn $ ERR $ CRITICAL True $ show e)
 
-@@ -326,14 +330,26 @@ logServersStats c = do
+@@ -326,14 +331,26 @@ logServersStats c = do
      liftIO $ threadDelay' int
 
  saveServersStats :: AgentClient -> AM' ()
@@ -112,7 +132,7 @@ Index: src/Simplex/Messaging/Agent.hs
 
  restoreServersStats :: AgentClient -> AM' ()
  restoreServersStats c@AgentClient {smpServersStats, xftpServersStats, ntfServersStats, srvStatsStartedAt} = do
-@@ -348,22 +364,53 @@ restoreServersStats c@AgentClient {smpSe
+@@ -348,22 +365,53 @@ restoreServersStats c@AgentClient {smpSe
 
  disconnectAgentClient :: AgentClient -> IO ()
  disconnectAgentClient c@AgentClient {agentEnv = Env {ntfSupervisor = ns, xftpAgent = xa}} = do
@@ -175,7 +195,7 @@ Index: src/Simplex/Messaging/Agent.hs
 
  createUser :: AgentClient -> Bool -> NonEmpty (ServerCfg 'PSMP) -> NonEmpty (ServerCfg 'PXFTP) -> AE UserId
  createUser c = withAgentEnv c .:. createUser' c
-@@ -976,8 +1023,10 @@ joinConnAsync c corrId updateConn connId
+@@ -976,8 +1024,10 @@ joinConnAsync c corrId updateConn connId
  allowConnectionAsync' :: AgentClient -> ACorrId -> ConnId -> ConfirmationId -> ConnInfo -> AM ()
  allowConnectionAsync' c corrId connId confId ownConnInfo =
    withStore c (`getConn` connId) >>= \case
@@ -188,7 +208,7 @@ Index: src/Simplex/Messaging/Agent.hs
      _ -> throwE $ CMD PROHIBITED "allowConnectionAsync"
 
  -- TODO
-@@ -999,7 +1048,7 @@ acceptContactAsync' c corrId connId enab
+@@ -999,7 +1049,7 @@ acceptContactAsync' c corrId connId enab
    withStore' c (`deleteInvitation` invId)
 
  ackMessageAsync' :: AgentClient -> ACorrId -> ConnId -> AgentMsgId -> Maybe MsgReceiptInfo -> AM ()
@@ -197,7 +217,7 @@ Index: src/Simplex/Messaging/Agent.hs
    SomeConn cType _ <- withStore c (`getConn` connId)
    case cType of
      SCDuplex -> enqueueAck
-@@ -1011,16 +1060,20 @@ ackMessageAsync' c corrId connId msgId r
+@@ -1011,16 +1061,20 @@ ackMessageAsync' c corrId connId msgId r
      enqueueAck :: AM ()
      enqueueAck =
        withStore' c storeUserAck >>= \case
@@ -223,7 +243,7 @@ Index: src/Simplex/Messaging/Agent.hs
 
  deleteConnectionAsync' :: AgentClient -> Bool -> ConnId -> AM ()
  deleteConnectionAsync' c waitDelivery connId = deleteConnectionsAsync' c waitDelivery [connId]
-@@ -1647,7 +1700,7 @@ joinConnSrv' c nm userId connId enableNt
+@@ -1647,7 +1701,7 @@ joinConnSrv' c nm userId connId enableNt
            Nothing -> do
              let pqInitKeys = CR.joinContactInitialKeys pqSupport
              CCLink cReq _ <- case conn of
@@ -232,7 +252,7 @@ Index: src/Simplex/Messaging/Agent.hs
                RcvConnection _ rq -> mkJoinInvitation rq pqInitKeys
                _ -> throwE $ CMD PROHIBITED $ "joinConnSrv: bad connection " <> show cType
              pure AgentInvitation {agentVersion = v, connReq = cReq, connInfo = cInfo}
-@@ -1658,7 +1711,7 @@ joinConnSrv' c nm userId connId enableNt
+@@ -1658,7 +1712,7 @@ joinConnSrv' c nm userId connId enableNt
              rq <- case conn of
                NewConnection _ -> do
                  e2eKeys <- atomically $ C.generateKeyPair g
@@ -241,7 +261,7 @@ Index: src/Simplex/Messaging/Agent.hs
                RcvConnection _ rq -> pure rq
                _ -> throwE $ CMD PROHIBITED $ "joinConnSrv: bad connection " <> show cType
              let RcvQueue {smpClientVersion = rqV} = rq
-@@ -1734,11 +1787,18 @@ allowConnection' :: AgentClient -> Maybe
+@@ -1734,11 +1788,18 @@ allowConnection' :: AgentClient -> Maybe
  allowConnection' c cmdId_ connId confId ownConnInfo = withConnLock c connId "allowConnection" $ do
    withStore c (`getConn` connId) >>= \case
      SomeConn _ (RcvConnection _ RcvQueue {server, rcvId}) -> do
@@ -264,7 +284,7 @@ Index: src/Simplex/Messaging/Agent.hs
      _ -> throwE $ CMD PROHIBITED "allowConnection"
 
  -- | Accept contact (ACPT command) in Reader monad
-@@ -2305,7 +2365,9 @@ runCommandProcessing c@AgentClient {subQ
+@@ -2305,7 +2366,9 @@ runCommandProcessing c@AgentClient {subQ
                        if temporaryOrHostError e
                          then throwE e
                          else atomically $ void $ tryPutTMVar v $ Left e -- will not overwrite existing result
@@ -275,7 +295,7 @@ Index: src/Simplex/Messaging/Agent.hs
          ACK msgId rcptInfo_ -> withServer' . tryAtomicCommand $ ackMessage' c (Just cmdId) connId msgId rcptInfo_ >> notify OK
          SWCH ->
            noServer . tryAtomicWithLock "switchConnection" $
-@@ -2638,9 +2700,12 @@ runSmpQueueMsgDelivery c@AgentClient {su
+@@ -2638,9 +2701,12 @@ runSmpQueueMsgDelivery c@AgentClient {su
          atomically $ endAgentOperation c AOMsgDelivery -- this operation begins in submitPendingMsg
          let mId = unId msgId
              ri' = maybe id updateRetryInterval2 msgRetryState ri
@@ -291,7 +311,7 @@ Index: src/Simplex/Messaging/Agent.hs
            resp <- tryAllErrors $ case msgType of
              AM_CONN_INFO -> sendConfirmation c NRMBackground sq msgBody
              AM_CONN_INFO_REPLY -> sendConfirmation c NRMBackground sq msgBody
-@@ -2766,8 +2831,10 @@ runSmpQueueMsgDelivery c@AgentClient {su
+@@ -2766,8 +2832,10 @@ runSmpQueueMsgDelivery c@AgentClient {su
                              Nothing -> internalErr msgId "sent QTEST: queue not found in connection"
                              Just (sq', sq'' : sqs') -> do
                                checkSQSwchStatus sq' SSSendingQTEST

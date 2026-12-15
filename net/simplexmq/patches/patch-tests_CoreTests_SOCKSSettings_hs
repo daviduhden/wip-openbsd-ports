@@ -1,0 +1,23 @@
+Adapt GHC 9.14 data namespace specifiers and PatternSynonyms pragmas for
+GHC 9.10.
+
+Index: tests/CoreTests/SOCKSSettings.hs
+--- tests/CoreTests/SOCKSSettings.hs.orig
++++ tests/CoreTests/SOCKSSettings.hs
+@@ -4,6 +4,7 @@
+ {-# LANGUAGE OverloadedLists #-}
+ {-# LANGUAGE OverloadedStrings #-}
+ {-# LANGUAGE TypeApplications #-}
++{-# LANGUAGE PatternSynonyms #-}
+ {-# OPTIONS_GHC -fno-warn-ambiguous-fields #-}
+
+ module CoreTests.SOCKSSettings where
+@@ -13,7 +14,7 @@ import Simplex.Messaging.Agent.Client (i
+ import Simplex.Messaging.Client
+ import qualified Simplex.Messaging.Crypto as C
+ import Simplex.Messaging.Encoding.String
+-import Simplex.Messaging.Protocol (ErrorType, data SMPServer)
++import Simplex.Messaging.Protocol (ErrorType, pattern SMPServer)
+ import Simplex.Messaging.Transport.Client
+ import Test.Hspec hiding (fit, it)
+ import Util

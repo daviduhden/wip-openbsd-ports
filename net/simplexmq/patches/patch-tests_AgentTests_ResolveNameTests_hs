@@ -1,0 +1,23 @@
+Adapt GHC 9.14 data namespace specifiers and PatternSynonyms pragmas for
+GHC 9.10.
+
+Index: tests/AgentTests/ResolveNameTests.hs
+--- tests/AgentTests/ResolveNameTests.hs.orig
++++ tests/AgentTests/ResolveNameTests.hs
+@@ -8,6 +8,7 @@
+ {-# LANGUAGE OverloadedStrings #-}
+ {-# LANGUAGE ScopedTypeVariables #-}
+ {-# LANGUAGE TypeApplications #-}
++{-# LANGUAGE PatternSynonyms #-}
+ {-# OPTIONS_GHC -fno-warn-ambiguous-fields #-}
+
+ module AgentTests.ResolveNameTests (resolveNameTests) where
+@@ -26,7 +27,7 @@ import Simplex.Messaging.Agent (resolveS
+ import Simplex.Messaging.Agent.Client (AgentClient)
+ import Simplex.Messaging.Agent.Env.SQLite (InitialAgentServers (..), ServerCfg, ServerRoles (..), presetServerCfg)
+ import Simplex.Messaging.Agent.Protocol (AgentErrorType (..))
+-import Simplex.Messaging.Client (SMPProxyFallback (..), SMPProxyMode (..), data NRMInteractive)
++import Simplex.Messaging.Client (SMPProxyFallback (..), SMPProxyMode (..), pattern NRMInteractive)
+ import Simplex.Messaging.Protocol (SMPServer)
+ import qualified Simplex.Messaging.Protocol as SMP
+ import Simplex.Messaging.SimplexName (SimplexDomain (..), SimplexTLD (..))

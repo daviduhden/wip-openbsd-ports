@@ -3,10 +3,30 @@ portable default for notification-server TLS certificate generation;
 ED448 remains selectable when a compatible command-line implementation
 is installed.
 
+Adapt GHC 9.14 data namespace specifiers to pattern synonyms for GHC
+9.10.
+
 Index: src/Simplex/Messaging/Notifications/Server/Main.hs
 --- src/Simplex/Messaging/Notifications/Server/Main.hs.orig
 +++ src/Simplex/Messaging/Notifications/Server/Main.hs
-@@ -287,7 +287,7 @@ cliCommandP cfgPath logPath iniFile =
+@@ -6,6 +6,7 @@
+ {-# LANGUAGE NumericUnderscores #-}
+ {-# LANGUAGE OverloadedLists #-}
+ {-# LANGUAGE OverloadedStrings #-}
++{-# LANGUAGE PatternSynonyms #-}
+ {-# OPTIONS_GHC -fno-warn-ambiguous-fields #-}
+
+ module Simplex.Messaging.Notifications.Server.Main
+@@ -34,7 +35,7 @@ import Simplex.Messaging.Notifications.S
+ import Simplex.Messaging.Notifications.Server.Env (NtfServerConfig (..), defaultInactiveClientExpiration)
+ import Simplex.Messaging.Notifications.Server.Push.APNS (defaultAPNSPushClientConfig)
+ import Simplex.Messaging.Notifications.Transport (alpnSupportedNTFHandshakes, supportedServerNTFVRange)
+-import Simplex.Messaging.Protocol (ProtoServerWithAuth (..), data NtfServer)
++import Simplex.Messaging.Protocol (ProtoServerWithAuth (..), pattern NtfServer)
+ import Simplex.Messaging.Server.CLI
+ import Simplex.Messaging.Server.Env.STM (StartOptions (..))
+ import Simplex.Messaging.Server.Expiration
+@@ -287,7 +288,7 @@ cliCommandP cfgPath logPath iniFile =
            ( long "sign-algorithm"
                <> short 'a'
                <> help "Signature algorithm used for TLS certificates: ED25519, ED448"

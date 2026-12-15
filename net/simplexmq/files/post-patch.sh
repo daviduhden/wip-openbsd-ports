@@ -20,34 +20,9 @@ patch -d "$WRKDIR/direct-sqlcipher" -p0 \
 # shellcheck disable=SC2086
 sh "$FILESDIR/check-package-paths.sh" $SIMPLEXMQ_CABAL_PACKAGE_PATHS
 
-for patch_name in $AESON_PATCHES; do
-	patch -d "$WRKDIR/aeson" -p0 <"$FILESDIR/aeson/$patch_name"
-done
-
-for patch_name in $CRYPTOSTORE_PATCHES; do
-	directory="$WRKDIR/cryptostore-$CRYPTOSTORE_V"
-	if [ -d "$directory" ]; then
-		patch -d "$directory" -p0 <"$FILESDIR/cryptostore/$patch_name"
-	fi
-done
-
 for patch_name in $WARP_PATCHES; do
 	patch -d "$WRKDIR/simplex-wai/warp" -p0 \
 		<"$FILESDIR/warp/$patch_name"
-done
-
-for patch_name in $TLS_PATCHES; do
-	directory="$WRKDIR/tls-$TLS_V"
-	if [ -d "$directory" ]; then
-		patch -d "$directory" -p0 <"$FILESDIR/tls/$patch_name"
-	fi
-done
-
-for patch_name in $HTTP2_PATCHES; do
-	directory="$WRKDIR/http2-$HTTP2_V"
-	if [ -d "$directory" ]; then
-		patch -d "$directory" -p0 <"$FILESDIR/http2/$patch_name"
-	fi
 done
 
 network_directory="$WRKDIR/network-$NETWORK_V"

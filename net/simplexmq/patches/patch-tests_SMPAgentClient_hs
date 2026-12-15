@@ -1,0 +1,23 @@
+Adapt GHC 9.14 data namespace specifiers and PatternSynonyms pragmas for
+GHC 9.10.
+
+Index: tests/SMPAgentClient.hs
+--- tests/SMPAgentClient.hs.orig
++++ tests/SMPAgentClient.hs
+@@ -9,6 +9,7 @@
+ {-# LANGUAGE OverloadedStrings #-}
+ {-# LANGUAGE ScopedTypeVariables #-}
+ {-# LANGUAGE TypeApplications #-}
++{-# LANGUAGE PatternSynonyms #-}
+
+ module SMPAgentClient where
+
+@@ -22,7 +23,7 @@ import Simplex.Messaging.Agent.Protocol
+ import Simplex.Messaging.Agent.RetryInterval
+ import Simplex.Messaging.Client (NetworkTimeout (..), ProtocolClientConfig (..), SMPProxyFallback (..), SMPProxyMode (..), defaultNetworkConfig, defaultSMPClientConfig)
+ import Simplex.Messaging.Notifications.Client (defaultNTFClientConfig)
+-import Simplex.Messaging.Protocol (NtfServer, ProtoServerWithAuth (..), ProtocolServer, data NtfServer)
++import Simplex.Messaging.Protocol (NtfServer, ProtoServerWithAuth (..), ProtocolServer, pattern NtfServer)
+ import Simplex.Messaging.Transport
+ import Util
+ import XFTPClient (testXFTPServer)

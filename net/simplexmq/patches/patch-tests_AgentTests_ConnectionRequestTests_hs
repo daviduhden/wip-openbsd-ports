@@ -1,0 +1,23 @@
+Adapt GHC 9.14 data namespace specifiers and PatternSynonyms pragmas for
+GHC 9.10.
+
+Index: tests/AgentTests/ConnectionRequestTests.hs
+--- tests/AgentTests/ConnectionRequestTests.hs.orig
++++ tests/AgentTests/ConnectionRequestTests.hs
+@@ -6,6 +6,7 @@
+ {-# LANGUAGE OverloadedStrings #-}
+ {-# LANGUAGE ScopedTypeVariables #-}
+ {-# LANGUAGE TypeApplications #-}
++{-# LANGUAGE PatternSynonyms #-}
+ {-# OPTIONS_GHC -Wno-orphans #-}
+ {-# OPTIONS_GHC -fno-warn-ambiguous-fields #-}
+
+@@ -28,7 +29,7 @@ import qualified Simplex.Messaging.Crypt
+ import Simplex.Messaging.Crypto.Ratchet
+ import Simplex.Messaging.Encoding
+ import Simplex.Messaging.Encoding.String
+-import Simplex.Messaging.Protocol (EntityId (..), ProtocolServer (..), QueueMode (..), currentSMPClientVersion, supportedSMPClientVRange, data VersionSMPC)
++import Simplex.Messaging.Protocol (EntityId (..), ProtocolServer (..), QueueMode (..), currentSMPClientVersion, supportedSMPClientVRange, pattern VersionSMPC)
+ import Simplex.Messaging.ServiceScheme (ServiceScheme (..))
+ import Simplex.Messaging.Version
+ import Test.Hspec hiding (fit, it)

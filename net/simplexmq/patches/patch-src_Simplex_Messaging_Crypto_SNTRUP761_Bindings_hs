@@ -1,0 +1,17 @@
+Adapt GHC 9.14 data namespace specifiers and PatternSynonyms pragmas for
+GHC 9.10.
+
+Index: src/Simplex/Messaging/Crypto/SNTRUP761/Bindings.hs
+--- src/Simplex/Messaging/Crypto/SNTRUP761/Bindings.hs.orig
++++ src/Simplex/Messaging/Crypto/SNTRUP761/Bindings.hs
+@@ -8,8 +8,8 @@ module Simplex.Messaging.Crypto.SNTRUP76
+     KEMSecretKey,
+     KEMCiphertext,
+     KEMSharedKey,
+-    data KEMPublicKey,
+-    data KEMSharedKey,
++    pattern KEMPublicKey,
++    pattern KEMSharedKey,
+     KEMKeyPair,
+     sntrup761Keypair,
+     sntrup761Enc,

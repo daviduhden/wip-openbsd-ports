@@ -344,9 +344,10 @@ make do-test
 ```
 
 This runs the upstream test suite (`simplexmq-test`) using
-`cabal v2-test`. The test target uses `allow-newer: *` from the
-patched `cabal.project` to resolve dependency bounds. Network access
-is required on the first test run to download test-only dependencies.
+`cabal v2-test`. The standalone port relaxes the GHC boot-package bounds
+in `simplexmq.cabal` and does not use `allow-newer: *`; Chat still keeps
+its bound relaxation. Network access is required on the first test run to
+download test-only dependencies.
 
 Build time (reference): ~2 hours on amd64 with 4 jobs.
 
@@ -361,9 +362,12 @@ patched, vendored copy of the simplexmq library. It uses the
 The client port vendors the exact simplexmq commit selected by its
 upstream Cabal project through `DIST_TUPLE`. When the standalone port
 uses an independent snapshot, verify the two source identities and replay
-their patches separately. The terminal build enables `client_library`
-for the vendored library. The test plan disables it and uses the pinned
-Warp sources to exercise server APIs.
+their patches separately. The standalone port may carry its own dependency
+forks, versions, and patch set when its snapshot requires newer
+dependencies; the parity checker compares the components still shared.
+The terminal build enables `client_library` for the vendored library. The
+test plan disables it and uses the pinned Warp sources to exercise server
+APIs.
 
 ### sqlcipher
 
@@ -394,7 +398,7 @@ make do-test
 ```
 
 This runs the upstream test suite (`simplex-chat-test`) using
-`cabal v2-test` with the same `allow-newer: *` bound relaxation.
+`cabal v2-test` with `allow-newer: *` bound relaxation.
 
 The suite is run without the `CI` environment variable.  The examples that are
 inherently wall-clock sensitive or need an interactive terminal were made

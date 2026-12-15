@@ -1,0 +1,23 @@
+Adapt GHC 9.14 data namespace specifiers and PatternSynonyms pragmas for
+GHC 9.10.
+
+Index: src/Simplex/Messaging/Notifications/Client.hs
+--- src/Simplex/Messaging/Notifications/Client.hs.orig
++++ src/Simplex/Messaging/Notifications/Client.hs
+@@ -3,6 +3,7 @@
+ {-# LANGUAGE LambdaCase #-}
+ {-# LANGUAGE OverloadedStrings #-}
+ {-# LANGUAGE TypeApplications #-}
++{-# LANGUAGE PatternSynonyms #-}
+
+ module Simplex.Messaging.Notifications.Client
+   ( NtfClient,
+@@ -33,7 +34,7 @@ import Simplex.Messaging.Client
+ import qualified Simplex.Messaging.Crypto as C
+ import Simplex.Messaging.Notifications.Protocol
+ import Simplex.Messaging.Notifications.Transport (NTFVersion, supportedClientNTFVRange, alpnSupportedNTFHandshakes)
+-import Simplex.Messaging.Protocol (ErrorType, data NoEntity)
++import Simplex.Messaging.Protocol (ErrorType, pattern NoEntity)
+ import Simplex.Messaging.Transport (TLS, Transport (..))
+
+ type NtfClient = ProtocolClient NTFVersion ErrorType NtfResponse

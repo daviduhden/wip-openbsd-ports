@@ -107,4 +107,4 @@ Index: src/Simplex/Messaging/Client/Agent.hs
 +        Just (Right (_, smp)) -> closeProtocolClient smp `catchAll_` pure ()
          _ -> pure ()
 
- cancelActions :: Foldable f => TVar (f (Async ())) -> IO ()
+ withSMP :: SMPClientAgent p -> SMPServer -> (SMPClient -> ExceptT SMPClientError IO a) -> ExceptT SMPClientError IO a

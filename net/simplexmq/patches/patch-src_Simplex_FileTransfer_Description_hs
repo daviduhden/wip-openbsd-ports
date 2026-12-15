@@ -1,0 +1,15 @@
+Adapt GHC 9.14 data namespace specifiers and PatternSynonyms pragmas for
+GHC 9.10.
+
+Index: src/Simplex/FileTransfer/Description.hs
+--- src/Simplex/FileTransfer/Description.hs.orig
++++ src/Simplex/FileTransfer/Description.hs
+@@ -19,7 +19,7 @@ module Simplex.FileTransfer.Description
+     RedirectFileInfo (..),
+     AFileDescription (..),
+     ValidFileDescription, -- constructor is not exported, use pattern
+-    data ValidFileDescription,
++    pattern ValidFileDescription,
+     AValidFileDescription (..),
+     FileDigest (..),
+     FileChunk (..),

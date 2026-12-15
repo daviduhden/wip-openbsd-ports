@@ -1,0 +1,15 @@
+Adapt GHC 9.14 data namespace specifiers and PatternSynonyms pragmas for
+GHC 9.10.
+
+Index: tests/NtfServerTests.hs
+--- tests/NtfServerTests.hs.orig
++++ tests/NtfServerTests.hs
+@@ -40,7 +40,7 @@ import ServerTests
+     tPut1,
+     (#==),
+     _SEND',
+-    data Resp,
++    pattern Resp,
+   )
+ import qualified Simplex.Messaging.Agent.Protocol as AP
+ import Simplex.Messaging.Agent.RetryInterval (RetryInterval (..))

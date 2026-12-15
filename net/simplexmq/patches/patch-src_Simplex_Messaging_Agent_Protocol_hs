@@ -1,6 +1,9 @@
 Adapt GHC 9.14 data namespace specifiers and PatternSynonyms pragmas for
 GHC 9.10.
 
+Adapt GHC 9.14 data namespace specifiers to pattern synonyms for GHC
+9.10.
+
 Index: src/Simplex/Messaging/Agent/Protocol.hs
 --- src/Simplex/Messaging/Agent/Protocol.hs.orig
 +++ src/Simplex/Messaging/Agent/Protocol.hs
@@ -24,3 +27,25 @@ Index: src/Simplex/Messaging/Agent/Protocol.hs
      SMPServerWithAuth,
      SrvLoc (..),
      SMPQueue (..),
+@@ -247,8 +247,8 @@ import Simplex.Messaging.Crypto.Ratchet
+     RcvE2ERatchetParams,
+     RcvE2ERatchetParamsUri,
+     SndE2ERatchetParams,
+-    data PQSupportOff,
+-    data PQSupportOn,
++    pattern PQSupportOff,
++    pattern PQSupportOn,
+   )
+ import Simplex.Messaging.Encoding
+ import Simplex.Messaging.Encoding.String
+@@ -283,8 +283,8 @@ import Simplex.Messaging.Protocol
+     shortLinksSMPClientVersion,
+     sndAuthKeySMPClientVersion,
+     srvHostnamesSMPClientVersion,
+-    data ProtoServerWithAuth,
+-    data SMPServer,
++    pattern ProtoServerWithAuth,
++    pattern SMPServer,
+   )
+ import qualified Simplex.Messaging.Protocol as SMP
+ import Simplex.Messaging.ServiceScheme

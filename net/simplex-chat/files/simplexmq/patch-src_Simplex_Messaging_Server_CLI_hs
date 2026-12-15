@@ -10,13 +10,7 @@ service files in the sandboxed server start path.
 Index: src/Simplex/Messaging/Server/CLI.hs
 --- src/Simplex/Messaging/Server/CLI.hs.orig
 +++ src/Simplex/Messaging/Server/CLI.hs
-@@ -1,4 +1,5 @@
- {-# LANGUAGE ApplicativeDo #-}
-+{-# LANGUAGE CPP #-}
- {-# LANGUAGE DataKinds #-}
- {-# LANGUAGE DuplicateRecordFields #-}
- {-# LANGUAGE FlexibleContexts #-}
-@@ -51,6 +52,9 @@
+@@ -51,6 +51,9 @@
      printServiceInfo,
      clearDirIfExists,
      getEnvPath,
@@ -26,7 +20,7 @@ Index: src/Simplex/Messaging/Server/CLI.hs
    ) where
 
  import Control.Logger.Simple (LogLevel (..))
-@@ -58,9 +62,11 @@
+@@ -58,9 +61,11 @@
  import Data.ASN1.Types (asn1CharacterToString)
  import Data.ByteString.Char8 (ByteString)
  import qualified Data.ByteString.Char8 as B
@@ -39,7 +33,7 @@ Index: src/Simplex/Messaging/Server/CLI.hs
  import Data.Text (Text)
  import qualified Data.Text as T
  import Data.Text.Encoding (encodeUtf8)
-@@ -79,15 +85,25 @@
+@@ -79,15 +84,23 @@
  import Simplex.Messaging.Transport (ASrvTransport, ATransport (..), TLS, Transport (..), simplexMQVersion)
  import Simplex.Messaging.Transport.Server (AddHTTP, loadFileFingerprint)
  import Simplex.Messaging.Transport.WebSockets (WS)
@@ -56,19 +50,17 @@ Index: src/Simplex/Messaging/Server/CLI.hs
 +import System.Process (proc, readCreateProcess)
  import Text.Read (readMaybe)
 
-+#if defined(openbsd_HOST_OS)
 +import Foreign.C.Error (throwErrno)
 +import Foreign.C.String (CString, withCString)
-+import Foreign.C.Types (CInt)
++import Foreign.C.Types (CInt (..))
 +import Foreign.Ptr (nullPtr)
 +import System.Directory (canonicalizePath, makeAbsolute)
 +import System.IO.Error (tryIOError)
-+#endif
 +
  exitError :: String -> IO a
  exitError msg = putStrLn msg >> exitFailure
 
-@@ -117,7 +133,7 @@
+@@ -117,7 +130,7 @@
  defaultX509Config =
    X509Config
      { commonName = "127.0.0.1",
@@ -77,7 +69,7 @@ Index: src/Simplex/Messaging/Server/CLI.hs
        caKeyFile = "ca.key",
        caCrtFile = "ca.crt",
        serverKeyFile = "server.key",
-@@ -154,16 +170,28 @@
+@@ -154,16 +167,28 @@
    -- CA certificate (identity/offline)
    when createCA $ do
      createOpensslCaConf
@@ -112,7 +104,7 @@ Index: src/Simplex/Messaging/Server/CLI.hs
      c = combine cfgPath . ($ x509cfg)
      createOpensslCaConf =
        writeFile
-@@ -476,3 +504,292 @@
+@@ -476,3 +501,296 @@
 
  getEnvPath :: String -> FilePath -> IO FilePath
  getEnvPath name def = maybe def (\case "" -> def; f -> f) <$> lookupEnv name
@@ -134,24 +126,24 @@ Index: src/Simplex/Messaging/Server/CLI.hs
 +sandboxServer = sandboxServerWith []
 +
 +sandboxServerWith :: [String] -> [(FilePath, String)] -> IO ()
-+#if defined(openbsd_HOST_OS)
 +sandboxServerWith extraPromises paths = do
-+  unless (all (`elem` ["unix"]) extraPromises) $
++  unless (all (`elem` (["unix"] :: [String])) extraPromises) $
 +    ioError $ userError "Invalid sandbox promise"
 +  let extra = concatMap (" " ++) extraPromises
 +      finalPromises = "stdio rpath wpath cpath inet dns" ++ extra
 +      initialPromises = finalPromises ++ " unveil"
-+  merged <- mergeRules . concat <$> mapM resolve paths
++  merged <- mergeRules . concat =<< mapM resolve paths
 +  let rules = sortOn (negate . length . fst) $ filter (notCovered merged) merged
 +  setPledge initialPromises
 +  mapM_ (uncurry unveilPath) rules
 +  lockUnveil
 +  setPledge finalPromises
 +  where
++    resolve :: (FilePath, String) -> IO [(FilePath, String)]
 +    resolve (path, perms) = do
 +      when (null path) $ ioError $ userError "Empty sandbox path"
 +      when (null perms) $ ioError $ userError "Empty sandbox permissions"
-+      unless (all (`elem` "rwcx") perms) $
++      unless (all (`elem` ("rwcx" :: String)) perms) $
 +        ioError $ userError "Invalid sandbox permissions"
 +      absPath <- makeAbsolute path
 +      canonical <- tryIOError $ canonicalizePath absPath
@@ -162,26 +154,33 @@ Index: src/Simplex/Messaging/Server/CLI.hs
 +    -- Merge identical paths and drop paths already covered by a directory rule
 +    -- with at least the same permissions. unveil(2) does not allow increasing
 +    -- permissions by calling it again for the same path.
++    mergeRules :: [(FilePath, String)] -> IO [(FilePath, String)]
 +    mergeRules [] = pure []
 +    mergeRules ((path, perms) : rest) = do
 +      let (same, other) = partition ((== path) . fst) rest
 +          union = nub $ sort $ perms <> concatMap snd same
 +      ((path, union) :) <$> mergeRules other
++    notCovered :: [(FilePath, String)] -> (FilePath, String) -> Bool
 +    notCovered merged (path, perms) =
 +      not $ any (\(dir, dirPerms) -> isParent dir path && all (`elem` dirPerms) perms) merged
++    isParent :: FilePath -> FilePath -> Bool
 +    isParent dir path = dir /= path && (dir ++ "/") `isPrefixOf` path
++    setPledge :: String -> IO ()
 +    setPledge promises =
 +      withCString promises $ \cPromises -> do
 +        rc <- c_pledge cPromises nullPtr
 +        check rc ("pledge " ++ promises)
++    unveilPath :: FilePath -> String -> IO ()
 +    unveilPath path perms =
 +      withCString path $ \cPath ->
 +        withCString perms $ \cPerms -> do
 +          rc <- c_unveil cPath cPerms
 +          check rc ("unveil " ++ path)
++    lockUnveil :: IO ()
 +    lockUnveil = do
 +      rc <- c_unveil nullPtr nullPtr
 +      check rc "unveil lock"
++    check :: CInt -> String -> IO ()
 +    check rc action = when (rc /= 0) (throwErrno action)
 +
 +foreign import ccall unsafe "pledge"
@@ -189,9 +188,6 @@ Index: src/Simplex/Messaging/Server/CLI.hs
 +
 +foreign import ccall unsafe "unveil"
 +  c_unveil :: CString -> CString -> IO CInt
-+#else
-+sandboxServerWith _ _ = pure ()
-+#endif
 +
 +-- | Parse a PostgreSQL connection string or URI and return the OpenBSD
 +-- sandbox rules needed by libpq. Only paths explicitly configured in the

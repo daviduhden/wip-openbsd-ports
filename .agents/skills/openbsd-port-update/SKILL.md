@@ -431,6 +431,9 @@ release and current stable channel separately. A stable version below the
 port's current selection is a downgrade. Keep the explicit selection and
 its coupled dependency pins during an upgrade-only pass. Recheck the
 classification and select a newer stable release when it becomes available.
+Apply the same procedure to an explicitly selected development commit.
+Compare upstream manifest versions as well as published tags when the
+project uses different numbers for its releases and build manifests.
 If the publisher promotes the selected tag, record its fresh release status
 and re-resolve the tag to its peeled commit. A promotion can leave the
 publication date unchanged. When the commit and archive digest still match,

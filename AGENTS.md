@@ -65,7 +65,9 @@ update. The minimum policy is:
    skill's checks for tag identity and release status.
    If an earlier request explicitly selected a prerelease ahead of the
    stable channel, record that state and follow the update skill before
-   changing the version or its coupled dependencies.
+   changing the version or its coupled dependencies. Apply the same check
+   to an explicitly selected development commit whose manifest version is
+   ahead of the stable channel.
 3. Compare upstream, official and local sources file by file. Integrate the
    official maintainer fixes that remain valid, and keep local behavior that
    upstream or official changes do not make obsolete. Record every declined

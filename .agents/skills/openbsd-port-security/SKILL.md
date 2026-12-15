@@ -176,6 +176,18 @@ descriptor-passing call site exists; NeoMutt has none. Leave
 conditional unveil inheritance before considering external commands; the
 ban on new `exec` and `error` promises still applies.
 
+### SimpleXMQ server startup
+
+Review the SMP and XFTP start paths together when changing their shared
+sandbox helper. Check that the standalone and Chat-vendored copies match
+the behavior required by their respective source pins. Verify that
+configuration is read and directories exist before the path policy is
+locked. Trace the configured web certificates, name resolver trust
+store and file storage paths through the startup code. Review optional
+PostgreSQL Unix socket and credential paths separately from the default
+package build. Test unsupported connection settings and missing paths
+on OpenBSD as well as startup, restart, transfers and shutdown.
+
 ### Target-specific process inheritance
 
 Pin the target OpenBSD source revision as well as the ports revision. Read

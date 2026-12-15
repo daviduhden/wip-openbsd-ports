@@ -1,0 +1,75 @@
+Apply the OpenBSD pledge and unveil policy to the server start path.
+Create missing state and static directories before resolving the path
+list so unveil records them as directories. Add PostgreSQL database
+sandbox paths and promises when queue and message storage use the
+database backend.
+
+Index: src/Simplex/Messaging/Server/Main.hs
+--- src/Simplex/Messaging/Server/Main.hs.orig
++++ src/Simplex/Messaging/Server/Main.hs
+@@ -81,6 +81,7 @@
+ import Simplex.Messaging.Transport.Server (ServerCredentials (..), defaultCredentialCheckInterval, mkTransportServerConfig)
+ import Simplex.Messaging.Util (eitherToMaybe, safeDecodeUtf8)
+ import System.Directory (createDirectoryIfMissing, doesDirectoryExist, doesFileExist)
++import System.Environment (lookupEnv)
+ import System.Exit (exitFailure)
+ import System.FilePath (combine)
+ import System.IO (BufferMode (..), hSetBuffering, stderr, stdout)
+@@ -123,7 +124,12 @@
+         True -> exitError $ "Error: server is already initialized (" <> iniFile <> " exists).\nRun `" <> executableName <> " start`."
+         _ -> initializeServer opts
+     OnlineCert certOpts -> withIniFile $ \_ -> genOnline cfgPath certOpts
+-    Start opts -> withIniFile $ runServer opts
++    Start opts ->
++      withIniFile $ \ini -> do
++        (dbPromises, dbPaths) <- postgresSandboxPaths ini
++        serverPaths <- serverSandboxPaths ini
++        sandboxServerWith dbPromises (serverPaths <> dbPaths)
++        runServer opts ini
+     Delete -> do
+       confirmOrExit
+         "WARNING: deleting the server will make all queues inaccessible, because the server identity (certificate fingerprint) will change.\nTHIS CANNOT BE UNDONE!"
+@@ -267,6 +273,43 @@
+       doesFileExist iniFile >>= \case
+         True -> readIniFile iniFile >>= either exitError a
+         _ -> exitError $ "Error: server is not initialized (" <> iniFile <> " does not exist).\nRun `" <> executableName <> " init`."
++    serverSandboxPaths :: Ini -> IO [(FilePath, String)]
++    serverSandboxPaths ini = do
++      certOverride <- lookupEnv "SYSTEM_CERTIFICATE_PATH"
++      let textPath section key perms =
++            maybe [] (\p -> [(T.unpack p, perms)]) $ eitherToMaybe $ lookupValue section key ini
++          staticPaths = textPath "WEB" "static_path" "rwc"
++          namesEnabled = fromMaybe False $ iniOnOff "NAMES" "enable" ini
++          namesPaths =
++            if namesEnabled
++              then ("/etc/ssl/cert.pem", "r") : maybe [] (\p -> if null p then [] else [(p, "r")]) certOverride
++              else []
++      createDirectoryIfMissing True logPath
++      forM_ staticPaths $ \(path, _) -> createDirectoryIfMissing True path
++      pure $
++        [ (cfgPath, "r"),
++          (logPath, "rwc"),
++          ("/dev/random", "r"),
++          ("/dev/urandom", "r")
++        ]
++          <> staticPaths
++          <> textPath "WEB" "cert" "r"
++          <> textPath "WEB" "key" "r"
++          <> namesPaths
++    postgresSandboxPaths :: Ini -> IO ([String], [(FilePath, String)])
++#if defined(dbServerPostgres)
++    postgresSandboxPaths ini =
++      if storeQueues == "database" && storeMessages == "database"
++        then do
++          let DBOpts {connstr} = iniDBOptions ini defaultDBOpts
++          postgresSandbox connstr >>= either (exitError . ("PostgreSQL sandbox: " <>)) pure
++        else pure ([], [])
++      where
++        storeQueues = fromRight "memory" $ lookupValue "STORE_LOG" "store_queues" ini
++        storeMessages = fromRight "memory" $ lookupValue "STORE_LOG" "store_messages" ini
++#else
++    postgresSandboxPaths _ = pure ([], [])
++#endif
+ #if defined(dbServerPostgres)
+     getRequiredStoreLogFile ini = do
+       case enableStoreLog' ini $> storeLogFilePath of

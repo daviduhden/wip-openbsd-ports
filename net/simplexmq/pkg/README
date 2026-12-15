@@ -15,17 +15,32 @@ configuration, certificates, and state directories are created.
 Example:
 
 ```sh
+doas -u _simplexmq mkdir -m 700 /var/simplex/xftp-server/files
+doas -u _simplexmq /bin/ksh -c 'umask 077; exec /usr/local/bin/smp-server init -n smp.example.org'
+doas -u _simplexmq /bin/ksh -c 'umask 077; exec /usr/local/bin/xftp-server init -n xftp.example.org --path /var/simplex/xftp-server/files --quota 100gb'
+# Set [TRANSPORT] port = 5223 in smp-server.ini and port = 8443 in
+# file-server.ini before starting the services.
 doas rcctl enable smp_server xftp_server
-doas -u _simplexmq /usr/local/bin/smp-server init
-doas -u _simplexmq /usr/local/bin/xftp-server init \
-    --path /var/simplex/xftp-server/files \
-    --quota 100gb
-doas rcctl start smp_server
-doas rcctl start xftp_server
+doas rcctl start smp_server xftp_server
 ```
 
 The servers store configuration under `/etc/simplex/` and runtime data
-under `/var/simplex/`.
+under `/var/simplex/`. If external port 443 is required, redirect TCP to an
+unprivileged port using PF and keep SimpleX TLS termination on the server.
+
+The server `start` commands apply `pledge(2)` and `unveil(2)`. They allow
+only the configuration and state directories, the XFTP file store, configured
+web static and TLS paths, the random devices used by the cryptographic
+library, and the system CA file when the `[NAMES]` resolver is enabled. The
+path list is locked before listeners, credentials, and stores are opened,
+and the final promise set is `stdio rpath wpath cpath inet dns`; `exec`,
+`error`, `proc`, and `prot_exec` are not requested. Empty sandbox paths and
+invalid sandbox permissions reject startup instead of widening access.
+`init`, `cert`, and `delete` are not sandboxed because they create files or
+invoke `openssl`. Keep the configured XFTP file store path stable across
+restarts because the sandbox allows only that configured path. These
+restrictions have been validated statically and still need native OpenBSD
+startup, reload, transfer, and shutdown tests.
 
 `init` creates a CA private key (`ca.key`) that signs server certificates.
 Move `ca.key` to offline storage after initialization. Keep the CA
@@ -37,8 +52,9 @@ fingerprint printed by `init` through a channel independent of the server.
 
 Version 7.1.0 removes the journal message store. A server configured
 with store_messages=journal must export its messages with smp-server
-7.1.0.11 or earlier before upgrading, then select memory or database
-storage. See the upstream CHANGELOG for the migration commands.
+7.1.0.11 or earlier before upgrading, then select memory storage (this
+package is built without PostgreSQL storage support). See the upstream
+CHANGELOG for the migration commands.
 
 This standalone 7.2.0.0 package uses a pinned development snapshot.
 SimpleX Chat uses its own pinned SimpleXMQ library. The standalone
@@ -48,7 +64,7 @@ The OpenBSD port defaults XFTP certificate generation to ED25519 because
 LibreSSL does not provide ED448.  ED448 can still be selected explicitly
 when using a compatible openssl(1) implementation.
 
-Certificate initialization invokes openssl through PATH with separate
-arguments. Configuration paths are passed literally, without shell
-expansion. Run initialization with a trusted PATH; this helper is not
-confined by an application sandbox.
+Certificate initialization invokes the base-system /usr/bin/openssl with
+separate arguments. Configuration paths are passed literally, without
+shell expansion. The `init` and `cert` commands are not confined by an
+application sandbox.

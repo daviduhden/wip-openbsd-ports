@@ -1,19 +1,74 @@
-Use LibreSSL's Ed25519 default and avoid shell parsing of file paths.
-Pass certificate-generation arguments directly to the openssl process.
+Use LibreSSL's Ed25519 default and pass certificate arguments directly.
+Use the OpenBSD base openssl binary. Add the pledge(2) and unveil(2)
+policy for the server start path, locking a path allowlist before
+opening listeners, credentials, stores, or web files. Reject empty or
+invalid sandbox paths and permissions. Parse PostgreSQL connection
+strings and URIs so PostgreSQL server mode reveals only configured Unix
+socket, TLS, and password file paths and adds the unix promise. Reject
+service files in the sandboxed server start path.
 
 Index: src/Simplex/Messaging/Server/CLI.hs
 --- src/Simplex/Messaging/Server/CLI.hs.orig
 +++ src/Simplex/Messaging/Server/CLI.hs
-@@ -85,7 +85,7 @@ import System.Environment (lookupEnv)
+@@ -1,4 +1,5 @@
+ {-# LANGUAGE ApplicativeDo #-}
++{-# LANGUAGE CPP #-}
+ {-# LANGUAGE DataKinds #-}
+ {-# LANGUAGE DuplicateRecordFields #-}
+ {-# LANGUAGE FlexibleContexts #-}
+@@ -51,6 +52,9 @@
+     printServiceInfo,
+     clearDirIfExists,
+     getEnvPath,
++    sandboxServer,
++    sandboxServerWith,
++    postgresSandbox,
+   ) where
+
+ import Control.Logger.Simple (LogLevel (..))
+@@ -58,9 +62,11 @@
+ import Data.ASN1.Types (asn1CharacterToString)
+ import Data.ByteString.Char8 (ByteString)
+ import qualified Data.ByteString.Char8 as B
++import Data.Char (digitToInt, isAlphaNum, isHexDigit, isSpace, toLower)
+ import Data.Either (fromRight)
+ import Data.Ini (Ini, lookupValue)
+-import Data.List ((\\))
++import Data.List ((\\), intercalate, isPrefixOf, nub, partition, sort, sortOn)
++import Data.Maybe (fromMaybe)
+ import Data.Text (Text)
+ import qualified Data.Text as T
+ import Data.Text.Encoding (encodeUtf8)
+@@ -79,15 +85,25 @@
+ import Simplex.Messaging.Transport (ASrvTransport, ATransport (..), TLS, Transport (..), simplexMQVersion)
+ import Simplex.Messaging.Transport.Server (AddHTTP, loadFileFingerprint)
+ import Simplex.Messaging.Transport.WebSockets (WS)
+-import Simplex.Messaging.Util (eitherToMaybe, whenM)
++import Simplex.Messaging.Util (eitherToMaybe, safeDecodeUtf8, whenM)
+ import System.Directory (doesDirectoryExist, listDirectory, removeDirectoryRecursive, removePathForcibly)
+ import System.Environment (lookupEnv)
  import System.Exit (exitFailure)
- import System.FilePath (combine)
+-import System.FilePath (combine)
++import System.FilePath (combine, normalise)
  import System.IO (IOMode (..), hFlush, hGetLine, stdout, withFile)
 -import System.Process (readCreateProcess, shell)
++import System.Info (os)
 +import System.Process (proc, readCreateProcess)
  import Text.Read (readMaybe)
 
++#if defined(openbsd_HOST_OS)
++import Foreign.C.Error (throwErrno)
++import Foreign.C.String (CString, withCString)
++import Foreign.C.Types (CInt)
++import Foreign.Ptr (nullPtr)
++import System.Directory (canonicalizePath, makeAbsolute)
++import System.IO.Error (tryIOError)
++#endif
++
  exitError :: String -> IO a
-@@ -117,7 +117,7 @@ defaultX509Config :: X509Config
+ exitError msg = putStrLn msg >> exitFailure
+
+@@ -117,7 +133,7 @@
  defaultX509Config =
    X509Config
      { commonName = "127.0.0.1",
@@ -22,7 +77,7 @@ Index: src/Simplex/Messaging/Server/CLI.hs
        caKeyFile = "ca.key",
        caCrtFile = "ca.crt",
        serverKeyFile = "server.key",
-@@ -154,16 +154,27 @@ createServerX509_ createCA cfgPath x509c
+@@ -154,16 +170,28 @@
    -- CA certificate (identity/offline)
    when createCA $ do
      createOpensslCaConf
@@ -52,7 +107,301 @@ Index: src/Simplex/Messaging/Server/CLI.hs
    saveFingerprint
    where
 -    run cmd = void $ readCreateProcess (shell cmd) ""
-+    run args = void $ readCreateProcess (proc "openssl" args) ""
++    run args = void $ readCreateProcess (proc openssl args) ""
++    openssl = if os == "openbsd" then "/usr/bin/openssl" else "openssl"
      c = combine cfgPath . ($ x509cfg)
      createOpensslCaConf =
        writeFile
+@@ -476,3 +504,292 @@
+
+ getEnvPath :: String -> FilePath -> IO FilePath
+ getEnvPath name def = maybe def (\case "" -> def; f -> f) <$> lookupEnv name
++
++-- | Restrict a running server on OpenBSD using pledge(2) and unveil(2).
++--
++-- Call this in the @start@ path after reading and validating the configuration,
++-- before opening listeners, credentials, stores, or web pages. The temporary
++-- "unveil" promise is dropped after the path list is locked. The remaining
++-- promises cover the server's runtime: stdio for memory, timers, and threads
++-- (OpenBSD allows __tfork under stdio); rpath, wpath, and cpath for unlocked
++-- configuration, credentials, logs, web files, and XFTP storage; inet and dns
++-- for listeners, proxies, and outbound HTTPS resolution. No exec, error, proc,
++-- or prot_exec promise is used. PostgreSQL database mode additionally requests
++-- the unix promise and reveals only configured socket, TLS, and password file
++-- paths. The paths must be restricted to the daemon's configuration, writable
++-- state, storage, and entropy or trust files.
++sandboxServer :: [(FilePath, String)] -> IO ()
++sandboxServer = sandboxServerWith []
++
++sandboxServerWith :: [String] -> [(FilePath, String)] -> IO ()
++#if defined(openbsd_HOST_OS)
++sandboxServerWith extraPromises paths = do
++  unless (all (`elem` ["unix"]) extraPromises) $
++    ioError $ userError "Invalid sandbox promise"
++  let extra = concatMap (" " ++) extraPromises
++      finalPromises = "stdio rpath wpath cpath inet dns" ++ extra
++      initialPromises = finalPromises ++ " unveil"
++  merged <- mergeRules . concat <$> mapM resolve paths
++  let rules = sortOn (negate . length . fst) $ filter (notCovered merged) merged
++  setPledge initialPromises
++  mapM_ (uncurry unveilPath) rules
++  lockUnveil
++  setPledge finalPromises
++  where
++    resolve (path, perms) = do
++      when (null path) $ ioError $ userError "Empty sandbox path"
++      when (null perms) $ ioError $ userError "Empty sandbox permissions"
++      unless (all (`elem` "rwcx") perms) $
++        ioError $ userError "Invalid sandbox permissions"
++      absPath <- makeAbsolute path
++      canonical <- tryIOError $ canonicalizePath absPath
++      let resolved = case canonical of
++            Right p | p /= absPath -> [absPath, p]
++            _ -> [absPath]
++      pure [(normalise p, perms) | p <- resolved]
++    -- Merge identical paths and drop paths already covered by a directory rule
++    -- with at least the same permissions. unveil(2) does not allow increasing
++    -- permissions by calling it again for the same path.
++    mergeRules [] = pure []
++    mergeRules ((path, perms) : rest) = do
++      let (same, other) = partition ((== path) . fst) rest
++          union = nub $ sort $ perms <> concatMap snd same
++      ((path, union) :) <$> mergeRules other
++    notCovered merged (path, perms) =
++      not $ any (\(dir, dirPerms) -> isParent dir path && all (`elem` dirPerms) perms) merged
++    isParent dir path = dir /= path && (dir ++ "/") `isPrefixOf` path
++    setPledge promises =
++      withCString promises $ \cPromises -> do
++        rc <- c_pledge cPromises nullPtr
++        check rc ("pledge " ++ promises)
++    unveilPath path perms =
++      withCString path $ \cPath ->
++        withCString perms $ \cPerms -> do
++          rc <- c_unveil cPath cPerms
++          check rc ("unveil " ++ path)
++    lockUnveil = do
++      rc <- c_unveil nullPtr nullPtr
++      check rc "unveil lock"
++    check rc action = when (rc /= 0) (throwErrno action)
++
++foreign import ccall unsafe "pledge"
++  c_pledge :: CString -> CString -> IO CInt
++
++foreign import ccall unsafe "unveil"
++  c_unveil :: CString -> CString -> IO CInt
++#else
++sandboxServerWith _ _ = pure ()
++#endif
++
++-- | Parse a PostgreSQL connection string or URI and return the OpenBSD
++-- sandbox rules needed by libpq. Only paths explicitly configured in the
++-- connection string or libpq environment variables are returned. Service
++-- files are rejected because they can refer to further undisclosed files.
++postgresSandbox :: ByteString -> IO (Either String ([String], [(FilePath, String)]))
++postgresSandbox connstr = do
++  envVals <- mapM lookupEnv pgEnvNames
++  let envMap = [(k, v) | (k, Just v) <- zip pgEnvNames envVals, not (null v)]
++  pure $ do
++    fields <- parseConnInfo (B.unpack connstr)
++    buildPostgresSandbox fields envMap
++  where
++    pgEnvNames =
++      [ "PGHOST",
++        "PGHOSTADDR",
++        "PGPORT",
++        "PGSSLROOTCERT",
++        "PGSSLCERT",
++        "PGSSLKEY",
++        "PGSSLCRL",
++        "PGSSLCRLDIR",
++        "PGPASSFILE",
++        "PGSERVICE",
++        "SSL_CERT_FILE",
++        "SSL_CERT_DIR"
++      ]
++
++parseConnInfo :: String -> Either String [(String, String)]
++parseConnInfo s
++  | "postgresql://" `isPrefixOf` lower = parseUriConnInfo (drop 13 s)
++  | "postgres://" `isPrefixOf` lower = parseUriConnInfo (drop 11 s)
++  | otherwise = parseKeyValueConnInfo s
++  where
++    lower = map toLower s
++
++parseUriConnInfo :: String -> Either String [(String, String)]
++parseUriConnInfo body = do
++  let (beforeQuery, queryPart) = break (== '?') body
++      (authority0, _dbPart) = break (== '/') beforeQuery
++      authority = case break (== '@') authority0 of
++        (_, '@' : rest) -> rest
++        _ -> authority0
++  hostsPorts <- mapM parseHostPort (splitOn ',' authority)
++  queryFields <- parseQuery queryPart
++  let rawHosts = map fst hostsPorts
++      rawPorts = map snd hostsPorts
++      hostFields = [("host", intercalate "," rawHosts) | any (not . null) rawHosts]
++      portFields = [("port", intercalate "," rawPorts) | any (not . null) rawPorts]
++  pure (hostFields <> portFields <> queryFields)
++
++parseHostPort :: String -> Either String (String, String)
++parseHostPort hp = case hp of
++  ('[' : rest) ->
++    case break (== ']') rest of
++      (host, (']' : tailPart)) -> case tailPart of
++        "" -> Right (percentDecode host, "")
++        (':' : port) -> Right (percentDecode host, percentDecode port)
++        _ -> Left "Invalid PostgreSQL URI IPv6 host suffix"
++      _ -> Left "Unterminated PostgreSQL URI IPv6 host"
++  _ ->
++    case break (== ':') hp of
++      (host, "") -> Right (percentDecode host, "")
++      (host, (':' : port)) -> Right (percentDecode host, percentDecode port)
++      _ -> Left "Invalid PostgreSQL URI host"
++
++parseQuery :: String -> Either String [(String, String)]
++parseQuery queryPart =
++  mapM parseParam (filter (not . null) (splitOn '&' (dropQuestion queryPart)))
++  where
++    dropQuestion ('?' : rest) = rest
++    dropQuestion rest = rest
++    parseParam param =
++      let (key, valuePart) = break (== '=') param
++          value = case valuePart of
++            ('=' : rest) -> rest
++            _ -> ""
++          decodedKey = percentDecode key
++          decodedValue = percentDecode value
++       in if null decodedKey
++            then Left "Invalid PostgreSQL URI parameter"
++            else
++              if decodedKey == "ssl" && decodedValue == "true"
++                then Right ("sslmode", "require")
++                else Right (decodedKey, decodedValue)
++
++parseKeyValueConnInfo :: String -> Either String [(String, String)]
++parseKeyValueConnInfo = go . dropWhile isSpace
++  where
++    go s
++      | null s = Right []
++      | otherwise = do
++          let (key, afterKey0) = span (\c -> isAlphaNum c || c == '_') s
++          if null key
++            then Left "Invalid PostgreSQL connection string keyword"
++            else do
++              let afterKey = dropWhile isSpace afterKey0
++              rest1 <- case afterKey of
++                ('=' : rest) -> Right (dropWhile isSpace rest)
++                _ -> Left "Expected '=' in PostgreSQL connection string"
++              (value, rest2) <- parseValue rest1
++              more <- go (dropWhile isSpace rest2)
++              pure ((key, value) : more)
++    parseValue ('\'' : rest) = parseQuoted [] rest
++    parseValue rest =
++      let (value, remaining) = span (not . isSpace) rest
++       in Right (value, remaining)
++    parseQuoted _ [] = Left "Unterminated quoted PostgreSQL connection value"
++    parseQuoted acc ('\'' : rest) = Right (reverse acc, rest)
++    parseQuoted acc ('\\' : c : rest) = parseQuoted (c : acc) rest
++    parseQuoted _ ('\\' : []) = Left "Invalid escape in PostgreSQL connection value"
++    parseQuoted acc (c : rest) = parseQuoted (c : acc) rest
++
++splitOn :: Char -> String -> [String]
++splitOn delimiter s = case break (== delimiter) s of
++  (part, []) -> [part]
++  (part, _ : rest) -> part : splitOn delimiter rest
++
++percentDecode :: String -> String
++percentDecode [] = []
++percentDecode ('%' : a : b : rest)
++  | isHexDigit a && isHexDigit b =
++      toEnum (digitToInt a * 16 + digitToInt b) : percentDecode rest
++percentDecode (c : rest) = c : percentDecode rest
++
++buildPostgresSandbox ::
++  [(String, String)] ->
++  [(String, String)] ->
++  Either String ([String], [(FilePath, String)])
++buildPostgresSandbox fields env
++  | hasService =
++      Left
++        "PostgreSQL service files are not supported under the OpenBSD server sandbox; configure db_connection directly"
++  | otherwise =
++      Right (if null unixPaths then [] else ["unix"], paths)
++  where
++    fieldValue key = lookupField fields key
++    fieldOrEnv key envName = case fieldValue key of
++      Just value | not (null value) -> Just value
++      Just _ -> Nothing
++      Nothing -> lookup envName env
++    hasService = case fieldValue "service" of
++      Just value | not (null value) -> True
++      _ -> case lookup "PGSERVICE" env of
++        Just _ -> True
++        Nothing -> False
++    hostVal = case fieldValue "host" of
++      Just value | not (null value) -> value
++      Just _ -> "/tmp"
++      Nothing -> fromMaybe "/tmp" (lookup "PGHOST" env)
++    portVal = case fieldValue "port" of
++      Just value | not (null value) -> value
++      Just _ -> "5432"
++      Nothing -> fromMaybe "5432" (lookup "PGPORT" env)
++    hostAddrVal = case fieldValue "hostaddr" of
++      Just value | not (null value) -> value
++      Just _ -> ""
++      Nothing -> fromMaybe "" (lookup "PGHOSTADDR" env)
++    hosts = map (\host -> if null host then "/tmp" else host) (splitOn ',' hostVal)
++    ports = splitOn ',' portVal
++    hostAddrs = if null hostAddrVal then [] else splitOn ',' hostAddrVal
++    portAt index =
++      case drop (if length ports == 1 then 0 else index) ports of
++        port : _ | not (null port) -> port
++        _ -> "5432"
++    hostAddrAt index = maybe False (not . null) (listAt hostAddrs index)
++    unixPaths =
++      [ (normalise (combine host (".s.PGSQL." ++ portAt index)), "w")
++        | (index, host) <- zip [0 ..] hosts,
++          not (hostAddrAt index),
++          case host of
++            ('/' : _) -> True
++            _ -> False
++      ]
++    rootCertPaths = case fieldOrEnv "sslrootcert" "PGSSLROOTCERT" of
++      Just "system" ->
++        ("/etc/ssl/cert.pem", "r")
++          : ( maybe [] (\path -> [(path, "r")]) (lookup "SSL_CERT_FILE" env)
++                <> concatMap
++                  (\dir -> [(dir, "r") | not (null dir)])
++                  (maybe [] (splitOn ':') (lookup "SSL_CERT_DIR" env))
++            )
++      Just path | not (null path) -> [(path, "r")]
++      _ -> []
++    pathRule key envName perms = case fieldOrEnv key envName of
++      Just path | not (null path) -> [(path, perms)]
++      _ -> []
++    keyLogPaths = case fieldValue "sslkeylogfile" of
++      Just path | not (null path) -> [(path, "rwc")]
++      _ -> []
++    paths =
++      unixPaths
++        <> rootCertPaths
++        <> pathRule "sslcert" "PGSSLCERT" "r"
++        <> pathRule "sslkey" "PGSSLKEY" "r"
++        <> pathRule "sslcrl" "PGSSLCRL" "r"
++        <> pathRule "sslcrldir" "PGSSLCRLDIR" "r"
++        <> pathRule "passfile" "PGPASSFILE" "r"
++        <> keyLogPaths
++
++lookupField :: [(String, String)] -> String -> Maybe String
++lookupField fields key =
++  case [decodeBytes value | (name, value) <- reverse fields, name == key] of
++    value : _ -> Just value
++    [] -> Nothing
++
++decodeBytes :: String -> String
++decodeBytes = T.unpack . safeDecodeUtf8 . B.pack
++
++listAt :: [a] -> Int -> Maybe a
++listAt xs index = case drop index xs of
++  value : _ -> Just value
++  [] -> Nothing

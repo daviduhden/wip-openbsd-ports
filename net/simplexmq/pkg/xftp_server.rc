@@ -1,14 +1,28 @@
 #!/bin/ksh
+# shellcheck disable=SC2034,SC1091
+# SC2034: daemon_* variables are consumed by the sourced rc.subr.
+# SC1091: rc.subr is provided by the OpenBSD base system.
 
+# OpenBSD rc.d service definition for the XFTP file relay packaged by
+# net/simplexmq. Runs the foreground "start" command as the unprivileged
+# _simplexmq account, logs through syslog at daemon.info, and passes
+# --confirm-migrations up for forward-only PostgreSQL migrations if a
+# database-enabled build is used; back up the database before upgrading.
+# This port's default binary is built without PostgreSQL storage support, so
+# the option is a no-op there.
 daemon="${TRUEPREFIX}/bin/xftp-server"
-daemon_flags="start"
+daemon_flags="start --confirm-migrations up"
 daemon_user="_simplexmq"
 daemon_logger="daemon.info"
 
 . /etc/rc.d/rc.subr
 
+# rc_bg=YES lets rc.subr manage the foreground server process in the background.
+# The daemon has no reload action; restart the service after configuration edits.
+# umask 077 keeps state, logs, and any newly created files private to the account.
 rc_bg=YES
 rc_reload=NO
+umask 077
 
 # rc.subr(8) does not forward an rc_env variable and su(1) resets the
 # environment for the daemon user, so the configuration and log paths are

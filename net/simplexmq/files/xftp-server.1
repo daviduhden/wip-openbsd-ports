@@ -65,6 +65,35 @@ Reinitializing generates a different server identity.
 .El
 .Pp
 This package is built without PostgreSQL storage support.
+.Ss OpenBSD sandboxing
+The
+.Ox
+.Cm start
+command applies
+.Xr pledge 2
+and
+.Xr unveil 2 .
+It allows the configuration directory, the state directory, the configured
+file store path, the configured web static path and HTTPS certificate and
+key files, and the random devices used by the cryptographic library.
+Keep the configured file store path stable across restarts; stored paths
+outside it are not accessible under the sandbox.
+The path list is locked before listeners, credentials, and stores are
+opened, and the final promise set is
+.Dq stdio rpath wpath cpath inet dns .
+The
+.Dq exec ,
+.Dq error ,
+.Dq proc ,
+and
+.Dq prot_exec
+promises are not requested.
+The administrative
+.Cm init ,
+.Cm cert ,
+and
+.Cm delete
+commands are not sandboxed.
 .Ss Running as a service
 The package provides the
 .Cm xftp_server
@@ -72,6 +101,10 @@ service, which runs as
 .Sy _simplexmq .
 Initialize as that account before the first start.
 The file store must be writable by that account.
+Before starting the service, set the listener to an unprivileged port,
+for example
+.Li 8443 .
+If web serving is enabled, configure its listeners as well.
 After editing the configuration, restart the service with
 .Xr rcctl 8 .
 .Pp
@@ -81,11 +114,14 @@ The
 option defaults to
 .Cm ED25519
 in this package.
-Selecting
-.Cm ED448
-requires an
+The
+.Ox
+base
 .Xr openssl 1
-implementation that supports it.
+is used for key generation.
+Select
+.Cm ED25519
+for new installations.
 Keep the CA private key offline after initialization and retain the CA
 certificate and online server credentials on the host.
 .Sh ENVIRONMENT
@@ -111,9 +147,10 @@ in this directory.
 .Sh EXAMPLES
 Initialize a relay with a 100 GB quota and start the packaged service:
 .Bd -literal -offset indent
-doas -u _simplexmq xftp-server init -n xftp.example.org \
-    --path /var/simplex/xftp-server/files --quota 100gb
-doas -u _simplexmq mkdir -p /var/simplex/xftp-server/files
+doas -u _simplexmq mkdir -m 700 /var/simplex/xftp-server/files
+doas -u _simplexmq /bin/ksh -c 'umask 077; xftp-server init \
+    -n xftp.example.org --path /var/simplex/xftp-server/files --quota 100gb'
+# Set [TRANSPORT] port = 8443 in file-server.ini.
 doas rcctl enable xftp_server
 doas rcctl start xftp_server
 .Ed

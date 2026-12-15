@@ -56,12 +56,44 @@ Reinitializing generates a different server identity.
 .El
 .Pp
 This package is built without PostgreSQL storage support.
+.Ss OpenBSD sandboxing
+The
+.Ox
+.Cm start
+command applies
+.Xr pledge 2
+and
+.Xr unveil 2 .
+It allows the configuration directory, the state directory, the configured
+web static path and HTTPS certificate and key files, the random devices
+used by the cryptographic library, and the system CA file when the name
+resolver is enabled.
+The path list is locked before listeners, credentials, and stores are
+opened, and the final promise set is
+.Dq stdio rpath wpath cpath inet dns .
+The
+.Dq exec ,
+.Dq error ,
+.Dq proc ,
+and
+.Dq prot_exec
+promises are not requested.
+The administrative
+.Cm init ,
+.Cm cert ,
+and
+.Cm delete
+commands are not sandboxed.
 .Ss Running as a service
 The package provides the
 .Cm smp_server
 service, which runs as
 .Sy _simplexmq .
 Initialize as that account before the first start.
+Before starting the service, set the listener to an unprivileged port,
+for example
+.Li 5223 .
+If web serving is enabled, configure its listeners as well.
 After editing the configuration, restart the service with
 .Xr rcctl 8 .
 .Pp
@@ -98,7 +130,8 @@ Local state and log directory.
 .Sh EXAMPLES
 Initialize a relay and start the packaged service:
 .Bd -literal -offset indent
-doas -u _simplexmq smp-server init -n smp.example.org
+doas -u _simplexmq /bin/ksh -c 'umask 077; smp-server init -n smp.example.org'
+# Set [TRANSPORT] port = 5223 in smp-server.ini.
 doas rcctl enable smp_server
 doas rcctl start smp_server
 .Ed

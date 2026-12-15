@@ -9,9 +9,7 @@ Make the per-user chat-item TTL examples deterministic: use a large ttl
 while setting up and asserting, then drop it to 1 so the items expire
 synchronously instead of relying on the periodic cleanup and on how long
 the (loaded) builder takes. The timed-message example uses a ttl
-comfortably larger than the assertions. Give the aborted
-connection-switch examples a larger settle delay before reading the
-persisted chat items.
+comfortably larger than the assertions.
 
 The timeout-retry fixture checks Bob's confirmation and connected
 notifications in either order: they come from independent command and

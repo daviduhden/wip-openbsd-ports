@@ -1,23 +1,22 @@
-Replace fixed sleeps in front of asynchronous state with bounded polling
-and give the owner-signed roster and group-forwarding setup
-deterministic waits.
+Poll asynchronous roster state with a bounded wait instead of relying on
+fixed sleeps, and replace the group-forwarding settle sleep with
+synchronized consumption of the member-connected items that every
+member prints.
 
 Group forwarding: the host learns that two members are directly
 connected from their x.grp.mem.con messages; a late message overwrites
 the MRIntroduced relation the test forces and forwarding is disabled,
-making the example time out. Wait until both relations are already
-MRConnected before forcing.
+making the example time out. Drain the optional "<member>> connected"
+items printed on every member when those group connections are
+established, so later terminal assertions see the expected output.
 
 Promoted-members roster: the owner-signed roster snapshot and the owner
 intros arrive asynchronously and have no terminal event, so poll the
 database for the applied member role (checkMemberRowEventually) instead
 of relying on a fixed sleep. Negative checks stay immediate.
 
-Also give the group-link member role / blocked name checks and the group
-history disappearing-message TTL more time on a loaded builder.
-
-Keep the group-link host online until the offline invitee finishes
-joining.
+Give the group history disappearing-message TTL more time on a loaded
+builder.
 
 Before stopping the quota-test recipient, wait (bounded, at most ten
 seconds) for received setup messages to be broker-ACKed and removed from

@@ -5,8 +5,8 @@ restrictions that the OpenBSD backend cannot enforce.
 Index: codex-rs/core/src/config/resolved_permission_profile.rs
 --- codex-rs/core/src/config/resolved_permission_profile.rs.orig
 +++ codex-rs/core/src/config/resolved_permission_profile.rs
-@@ -11,6 +11,14 @@ pub(crate) struct PermissionProfileState
-     permission_profile: Constrained<PermissionProfileSnapshot>,
+@@ -12,6 +12,14 @@ pub(crate) struct PermissionProfileState
+     constrained_profile: Option<ActivePermissionProfile>,
  }
 
 +#[cfg(target_os = "openbsd")]
@@ -20,7 +20,7 @@ Index: codex-rs/core/src/config/resolved_permission_profile.rs
  impl PermissionProfileState {
      pub(crate) fn from_constrained_legacy(
          constrained_permission_profile: Constrained<PermissionProfile>,
-@@ -72,6 +80,8 @@ impl PermissionProfileState {
+@@ -87,6 +95,8 @@ impl PermissionProfileState {
          &self,
          permission_profile: &PermissionProfile,
      ) -> ConstraintResult<()> {
@@ -29,21 +29,12 @@ Index: codex-rs/core/src/config/resolved_permission_profile.rs
          let candidate = PermissionProfileSnapshot::legacy(permission_profile.clone());
          self.permission_profile.can_set(&candidate)
      }
-@@ -80,6 +90,8 @@ impl PermissionProfileState {
-         &mut self,
-         permission_profile: PermissionProfile,
-     ) -> ConstraintResult<()> {
-+        #[cfg(target_os = "openbsd")]
-+        reject_openbsd_managed(&permission_profile)?;
-         self.permission_profile
-             .set(PermissionProfileSnapshot::legacy(permission_profile))
-     }
-@@ -88,6 +100,8 @@ impl PermissionProfileState {
+@@ -102,6 +112,8 @@ impl PermissionProfileState {
          &mut self,
          snapshot: PermissionProfileSnapshot,
      ) -> ConstraintResult<()> {
 +        #[cfg(target_os = "openbsd")]
 +        reject_openbsd_managed(snapshot.permission_profile())?;
-         self.permission_profile.set(snapshot)
-     }
- }
+         self.permission_profile.set(snapshot)?;
+         self.constrained_profile = None;
+         Ok(())

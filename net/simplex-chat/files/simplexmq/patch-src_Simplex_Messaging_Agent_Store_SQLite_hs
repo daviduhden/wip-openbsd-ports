@@ -18,12 +18,12 @@ Index: src/Simplex/Messaging/Agent/Store/SQLite.hs
  import Simplex.Messaging.Agent.Store.SQLite.Util
  import Simplex.Messaging.Agent.Store.Shared (Migration (..), MigrationConfig (..), MigrationError (..))
  import qualified Simplex.Messaging.Crypto as C
--import Simplex.Messaging.Util (ifM, packZipWith, safeDecodeUtf8)
-+import Simplex.Messaging.Util (ifM, packZipWith, safeDecodeUtf8, unlessM)
+-import Simplex.Messaging.Util (ifM, packZipWith, safeDecodeUtf8, whenM)
++import Simplex.Messaging.Util (ifM, packZipWith, safeDecodeUtf8, unlessM, whenM)
  import System.Directory (copyFile, createDirectoryIfMissing, doesFileExist)
+ import System.Environment (lookupEnv, setEnv)
  import System.FilePath (takeDirectory, takeFileName, (</>))
-
-@@ -149,9 +149,9 @@ xorMd5Combine idsHash rId = packZipWith
+@@ -151,9 +151,9 @@ xorMd5Combine idsHash rId = packZipWith
  {-# INLINE xorMd5Combine #-}
 
  closeDBStore :: DBStore -> IO ()
@@ -36,7 +36,7 @@ Index: src/Simplex/Messaging/Agent/Store/SQLite.hs
        DB.close conn
        atomically $ writeTVar dbClosed True
 
-@@ -161,15 +161,15 @@ openSQLiteStore st@DBStore {dbClosed} ke
+@@ -163,15 +163,15 @@ openSQLiteStore st@DBStore {dbClosed} ke
 
  openSQLiteStore_ :: DBStore -> ScrubbedBytes -> Bool -> IO ()
  openSQLiteStore_ DBStore {dbConnection, dbFilePath, dbFunctions, dbKey, dbClosed} key keepKey =

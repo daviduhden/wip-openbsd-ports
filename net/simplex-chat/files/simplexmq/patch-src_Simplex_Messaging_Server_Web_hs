@@ -12,7 +12,7 @@ Index: src/Simplex/Messaging/Server/Web.hs
  {-# LANGUAGE LambdaCase #-}
  {-# LANGUAGE NamedFieldPuns #-}
  {-# LANGUAGE OverloadedStrings #-}
-@@ -19,6 +20,9 @@ module Simplex.Messaging.Server.Web
+@@ -20,6 +21,9 @@ module Simplex.Messaging.Server.Web
    ) where
 
  import qualified Codec.Compression.GZip as GZip
@@ -22,7 +22,7 @@ Index: src/Simplex/Messaging/Server/Web.hs
  import Control.Logger.Simple
  import Control.Monad
  import Data.ByteString (ByteString)
-@@ -99,7 +103,13 @@ attachStaticFiles path action = do
+@@ -116,7 +120,13 @@ attachStaticFiles path action = do
            WI.serveConnection conn ii th addr transport warpSettings app
    where
      -- from warp-tls

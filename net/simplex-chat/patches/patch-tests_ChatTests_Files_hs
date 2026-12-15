@@ -10,7 +10,7 @@ that has none. No assertion is dropped.
 Index: tests/ChatTests/Files.hs
 --- tests/ChatTests/Files.hs.orig
 +++ tests/ChatTests/Files.hs
-@@ -1262,9 +1262,13 @@ testXFTPCancelRcvRepeat =
+@@ -1528,9 +1528,13 @@ testXFTPCancelRcvRepeat =
        bob ##> "/fs 1"
        bob <## "receiving file 1 (testfile) not accepted yet, use /fr 1 to receive file"
 

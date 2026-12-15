@@ -10,34 +10,33 @@ cleanup.
 Index: tests/Test.hs
 --- tests/Test.hs.orig
 +++ tests/Test.hs
-@@ -18,8 +18,8 @@ import Bots.DirectoryTests
- import ChatClient
+@@ -43,6 +43,7 @@ import ChatClient
  import ChatTests
  import ChatTests.DBUtils
--import ChatTests.Utils (xdescribe'')
  import Control.Logger.Simple
 +import System.Environment (lookupEnv)
  import Data.Time.Clock.System
  import BadgeTests
  import ImageTests
-@@ -110,14 +110,14 @@ main = do
+@@ -189,7 +190,7 @@ main = do
            describe "Mobile API Tests" mobileTests
  #endif
            describe "SimpleX chat client" chatTests
--          xdescribe'' "SimpleX Broadcast bot" broadcastBotTests
+-          describe "SimpleX Broadcast bot" broadcastBotTests
 +          xdescribe "SimpleX Broadcast bot" broadcastBotTests
            describe "SimpleX Directory service bot" directoryServiceTests
-           describe "SimpleX badge service e2e" $ do
-             badgeServiceTests
-             describe "managed group" badgeGroupIntegrationTests
+           describe "SimpleX store service e2e" $ do
+             storeServiceTests
+@@ -201,7 +202,7 @@ main = do
+           namesProfilesChatTests
            describe "Remote session" remoteTests
  #if !defined(dbPostgres)
--          sequential $ xdescribe'' "Save query plans" saveQueryPlans
+-          sequential $ (if os == "linux" then describe else xdescribe) "Save query plans" saveQueryPlans
 +          sequential $ describe "Save query plans" saveQueryPlans
  #endif
    where
  #if defined(dbPostgres)
-@@ -133,8 +133,9 @@ main = do
+@@ -217,8 +218,9 @@ main = do
      withTestDB = id
      testBracket chatQueryStats agentQueryStats portBases test =
        tmpTestBracket chatQueryStats agentQueryStats portBases $ \ps -> withSmpServer ps $ test ps

@@ -5,7 +5,7 @@ store.
 Index: src/Simplex/Chat/Library/Internal.hs
 --- src/Simplex/Chat/Library/Internal.hs.orig
 +++ src/Simplex/Chat/Library/Internal.hs
-@@ -109,7 +109,8 @@ import Simplex.Messaging.Util
+@@ -110,7 +110,8 @@ import Simplex.Messaging.Util
  import Simplex.Messaging.Version
  import System.FilePath (takeFileName, (</>))
  import System.IO (Handle, IOMode (..), hFlush)
@@ -15,7 +15,7 @@ Index: src/Simplex/Chat/Library/Internal.hs
  import UnliftIO.Directory
  import UnliftIO.IO (hClose, openFile)
  import UnliftIO.STM
-@@ -1762,18 +1763,23 @@ startProximateTimedItemThread user itemR
+@@ -1817,18 +1818,23 @@ startProximateTimedItemThread user itemR
 
  startTimedItemThread :: User -> (ChatRef, ChatItemId) -> UTCTime -> CM ()
  startTimedItemThread user itemRef deleteAt = do

@@ -86,6 +86,19 @@ against the selected release and the port's generated include.
    pin against the available OpenBSD ports toolchain.
 5. Update `LIB_DEPENDS` for native libraries and `WANTLIB` for actual linkage; language source manifests do not replace either. Preserve compiler modules and justified bundled-library exceptions. Validate from a fresh work directory after generation; ordinary configure/build must use fetched, checksummed inputs without new network dependency resolution.
 
+### SimpleX Chat snapshot dependencies
+
+When selecting a Chat snapshot by its Cabal manifest version, reconcile
+every `source-repository-package` in the selected `cabal.project` with
+its local archive and package path. Include packages needed by the test
+plan even when the terminal build selects `+client_library`. Check the
+vendored MQ library's unconditional C sources for new gitlinks, including
+secp256k1. When a local fork replaces a Hackage package, confirm that
+the regenerated include does not also introduce the registry copy.
+Replay the downstream patches on those exact sources. Apply the same
+source and patch decisions in a standalone build checkout when the
+update covers both trees.
+
 ### Go compiler requirements
 
 Compare the selected source's `go` directive, including its patch component,

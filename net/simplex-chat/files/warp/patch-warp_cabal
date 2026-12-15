@@ -1,0 +1,83 @@
+Keep conditional fields within the test-suite and benchmark stanzas.
+
+Index: warp.cabal
+--- warp.cabal.orig
++++ warp.cabal
+@@ -215,24 +215,24 @@ Test-Suite spec
+                    , wai                       >= 3.2      && < 3.3
+                    , word8
+                    , unliftio
+-  if flag(x509)
+-      Build-Depends: crypton-x509
+-  if impl(ghc < 8)
+-      Build-Depends: semigroups
+-                   , transformers
++    if flag(x509)
++        Build-Depends: crypton-x509
++    if impl(ghc < 8)
++        Build-Depends: semigroups
++                     , transformers
+
+-  if (os(linux) || os(freebsd) || os(darwin)) && flag(allow-sendfilefd)
+-      Cpp-Options:   -DSENDFILEFD
+-  if os(windows)
+-      Cpp-Options:   -DWINDOWS
+-      Build-Depends: time
+-                 , unix-compat >= 0.2
+-  else
+-      Build-Depends: unix
+-      Other-modules: Network.Wai.Handler.Warp.MultiMap
+-  if impl(ghc >= 8)
+-      Default-Extensions:  Strict StrictData
+-  Default-Language:     Haskell2010
++    if (os(linux) || os(freebsd) || os(darwin)) && flag(allow-sendfilefd)
++        Cpp-Options:   -DSENDFILEFD
++    if os(windows)
++        Cpp-Options:   -DWINDOWS
++        Build-Depends: time
++                   , unix-compat >= 0.2
++    else
++        Build-Depends: unix
++        Other-modules: Network.Wai.Handler.Warp.MultiMap
++    if impl(ghc >= 8)
++        Default-Extensions:  Strict StrictData
++    Default-Language:     Haskell2010
+
+ Benchmark parser
+     Type:           exitcode-stdio-1.0
+@@ -258,21 +258,21 @@ Benchmark parser
+                   , recv
+                   , time-manager
+                   , unliftio
+-  if flag(x509)
+-      Build-Depends: crypton-x509
+-  if impl(ghc < 8)
+-      Build-Depends: semigroups
++    if flag(x509)
++        Build-Depends: crypton-x509
++    if impl(ghc < 8)
++        Build-Depends: semigroups
+
+-  if (os(linux) || os(freebsd) || os(darwin)) && flag(allow-sendfilefd)
+-    Cpp-Options:   -DSENDFILEFD
+-    Build-Depends: unix
+-  if os(windows)
+-    Cpp-Options:   -DWINDOWS
+-    Build-Depends: time
+-                 , unix-compat >= 0.2
+-  if impl(ghc >= 8)
+-      Default-Extensions:  Strict StrictData
+-  Default-Language:     Haskell2010
++    if (os(linux) || os(freebsd) || os(darwin)) && flag(allow-sendfilefd)
++      Cpp-Options:   -DSENDFILEFD
++      Build-Depends: unix
++    if os(windows)
++      Cpp-Options:   -DWINDOWS
++      Build-Depends: time
++                   , unix-compat >= 0.2
++    if impl(ghc >= 8)
++        Default-Extensions:  Strict StrictData
++    Default-Language:     Haskell2010
+
+ Source-Repository head
+   Type:     git

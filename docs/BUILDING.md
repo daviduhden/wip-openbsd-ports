@@ -358,10 +358,12 @@ patched, vendored copy of the simplexmq library. It uses the
 
 ### Relationship to simplexmq
 
-The client port vendors the same simplexmq commit through `DIST_TUPLE`
-and applies a subset of the same patches. The server-side patches
-(keepalive, warp, server mains, web embedding) are not needed for the
-client and are omitted.
+The client port vendors the exact simplexmq commit selected by its
+upstream Cabal project through `DIST_TUPLE`. When the standalone port
+uses an independent snapshot, verify the two source identities and replay
+their patches separately. The terminal build enables `client_library`
+for the vendored library. The test plan disables it and uses the pinned
+Warp sources to exercise server APIs.
 
 ### sqlcipher
 

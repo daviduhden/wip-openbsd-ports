@@ -40,6 +40,11 @@ for patch_name in $AESON_PATCHES; do
 	patch -d "$WRKDIR/aeson" -p0 <"$FILESDIR/aeson/$patch_name"
 done
 
+for patch_name in $WARP_PATCHES; do
+	patch -d "$WRKDIR/simplex-wai/warp" -p0 \
+		<"$FILESDIR/warp/$patch_name"
+done
+
 for patch_name in $CRYPTOSTORE_PATCHES; do
 	directory="$WRKDIR/cryptostore-$CRYPTOSTORE_V"
 	if [ -d "$directory" ]; then

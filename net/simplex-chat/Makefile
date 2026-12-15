@@ -4,20 +4,20 @@ DEBUG ?= 0
 
 GH_ACCOUNT = simplex-chat
 GH_PROJECT = simplex-chat
-GH_TAGNAME = v7.1.8
+# Development snapshot with Cabal manifest version 7.2.0.0.
+GH_COMMIT = eb6e7aeee4bb06a471410490864ae52cc9308e01
 
-V = 7.1.8
-REVISION = 0
+V = 7.2.0.0
 DISTNAME = ${GH_PROJECT}-${V}
 DISTFILES = ${GH_DISTFILE}
 SITES = ${SITES_GITHUB}
-WRKDIST = ${WRKDIR}/${GH_PROJECT}-${GH_TAGNAME:S/^v//}
+WRKDIST = ${WRKDIR}/${GH_PROJECT}-${GH_COMMIT}
 WRKSRC = ${WRKDIST}
 ONLY_FOR_ARCHS = amd64 arm64
 
 # Use Chat's exact upstream Cabal pin even when standalone MQ differs.
 DIST_TUPLE += github simplex-chat simplexmq \
-		30d3edf0e272c2da0af64f83dce9b7d53a5f1eb2 ../simplexmq
+		81da81c90c2c6889937968bcce7d90b324b7d2f8 ../simplexmq
 DIST_TUPLE += github supranational blst \
 		db3defd0d501cc2bb1cdd59cb955d1a421821441 ../simplexmq/cbits/blst
 DIST_TUPLE += github simplex-chat libbbs \
@@ -27,7 +27,7 @@ DIST_TUPLE += github simplex-chat hs-socks \
 DIST_TUPLE += github simplex-chat direct-sqlcipher \
 		2330df3dc8c4b660674d3c02d76bb86f66c2abee ../direct-sqlcipher
 DIST_TUPLE += github simplex-chat sqlcipher-simple \
-		a46bd361a19376c5211f1058908fc0ae6bf42446 ../sqlcipher-simple
+		6bf2796de625dca678c70e98560010c6ec7ed635 ../sqlcipher-simple
 DIST_TUPLE += github simplex-chat aeson \
 		aab7b5a14d6c5ea64c64dcaee418de1bb00dcc2b ../aeson
 DIST_TUPLE += github simplex-chat haskell-terminal \
@@ -52,6 +52,15 @@ DIST_TUPLE += github richgel999 miniz \
 DIST_TUPLE += github nothings stb \
 		1ee679ca2ef753a528db5ba6801e1067b40481b8 ../JuicyPixels-stbir/cbits/stb
 
+DIST_TUPLE += github simplex-chat wide-word \
+	ea975840f57f44d6bd376ce32aa4de2bd1b2ec31 ../wide-word
+DIST_TUPLE += github yesodweb wai \
+	ec5e017d896a78e787a5acea62b37a4e677dec2e ../yesod-wai
+DIST_TUPLE += github simplex-chat wai \
+	63667cb577d09c967ddcd945e42c324872dfeb7d ../simplex-wai
+DIST_TUPLE += github bitcoin-core secp256k1 \
+	6e2c8bc4ecdc6e71dbe7a368f360d8d453ce435d ../simplexmq/cbits/libsecp256k1
+
 CATEGORIES = net
 HOMEPAGE = https://simplex.chat/
 
@@ -64,7 +73,7 @@ WANTLIB = c crypto ffi gmp iconv m pthread sqlcipher util z zstd
 
 MODULES = devel/cabal
 MODCABAL_STEM = simplex-chat
-MODCABAL_VERSION = 7.1.6.0
+MODCABAL_VERSION = 7.2.0.0
 MODCABAL_EXECUTABLES = simplex-chat
 
 .if ${DEBUG} == 1
@@ -82,8 +91,8 @@ CABAL_INC_ENV = \
 	CABAL_INC_SKIP='${CABAL_INC_SKIP}' \
 	CABAL_INC_EXTRA='${CABAL_INC_EXTRA}' \
 	INSTALL_DATA_DIR="${INSTALL_DATA_DIR}"
-CABAL_INC_SKIP = simplexmq,aeson,socks,direct-sqlcipher,sqlcipher-simple,terminal,android-support,zip,jpeg-turbo,JuicyPixels-jpeg-turbo,JuicyPixels-spng,JuicyPixels-stbir
-CABAL_INC_EXTRA = yaml:0.11.11.2:0
+CABAL_INC_SKIP = simplexmq,aeson,socks,direct-sqlcipher,sqlcipher-simple,terminal,android-support,zip,jpeg-turbo,JuicyPixels-jpeg-turbo,JuicyPixels-spng,JuicyPixels-stbir,wide-word,warp-tls,warp
+CABAL_INC_EXTRA = wai-app-static:3.2.1:0,wai-extra:3.1.18:0,yaml:0.11.11.2:0
 NETWORK_V = 3.2.9.0
 HTTP2_V = 5.4.4
 HTTP2_PATCHES = \
@@ -118,6 +127,9 @@ CHAT_CABAL_PACKAGES = \
 	'packages: ${WRKDIR}/direct-sqlcipher/direct-sqlcipher.cabal' \
 	'packages: ${WRKDIR}/sqlcipher-simple/sqlcipher-simple.cabal' \
 	'packages: ${WRKDIR}/aeson/aeson.cabal' \
+	'packages: ${WRKDIR}/simplex-wai/warp/warp.cabal' \
+	'packages: ${WRKDIR}/yesod-wai/warp-tls/warp-tls.cabal' \
+	'packages: ${WRKDIR}/wide-word/wide-word.cabal' \
 	'packages: ${WRKDIR}/witherable-${WITHERABLE_V}/witherable.cabal' \
 	'packages: ${WRKDIR}/haskell-terminal/terminal.cabal' \
 	'packages: ${WRKDIR}/android-support/android-support.cabal' \
@@ -132,6 +144,9 @@ CHAT_CABAL_PACKAGE_PATHS = \
 	${WRKDIR}/direct-sqlcipher/direct-sqlcipher.cabal \
 	${WRKDIR}/sqlcipher-simple/sqlcipher-simple.cabal \
 	${WRKDIR}/aeson/aeson.cabal \
+	${WRKDIR}/simplex-wai/warp/warp.cabal \
+	${WRKDIR}/yesod-wai/warp-tls/warp-tls.cabal \
+	${WRKDIR}/wide-word/wide-word.cabal \
 	${WRKDIR}/witherable-${WITHERABLE_V}/witherable.cabal \
 	${WRKDIR}/haskell-terminal/terminal.cabal \
 	${WRKDIR}/android-support/android-support.cabal \
@@ -166,6 +181,10 @@ AESON_PATCHES = \
 	patch-aeson_cabal \
 	patch-src_Data_Aeson_Types_FromJSON_hs \
 	patch-src_Data_Aeson_KeyMap_hs
+WARP_PATCHES = \
+	patch-warp_cabal \
+	patch-Network_Wai_Handler_Warp_FileInfoCache_hs \
+	patch-Network_Wai_Handler_Warp_HTTP2_hs
 CRYPTOSTORE_PATCHES = \
 	patch-src_Crypto_Store_CMS_Algorithms_hs
 SIMPLEXMQ_PATCHES = \
@@ -227,6 +246,7 @@ post-patch:
 		CHAT_CABAL_PACKAGE_PATHS='${CHAT_CABAL_PACKAGE_PATHS}' \
 		SIMPLEXMQ_PATCHES='${SIMPLEXMQ_PATCHES}' \
 		AESON_PATCHES='${AESON_PATCHES}' \
+		WARP_PATCHES='${WARP_PATCHES}' \
 		CRYPTOSTORE_PATCHES='${CRYPTOSTORE_PATCHES}' \
 		CRYPTOSTORE_V=${CRYPTOSTORE_V} \
 		TLS_PATCHES='${TLS_PATCHES}' TLS_V=${TLS_V} \

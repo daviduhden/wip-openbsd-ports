@@ -11,24 +11,15 @@ backend.
 Index: src/Simplex/FileTransfer/Server/Main.hs
 --- src/Simplex/FileTransfer/Server/Main.hs.orig
 +++ src/Simplex/FileTransfer/Server/Main.hs
-@@ -1,4 +1,5 @@
- {-# LANGUAGE ApplicativeDo #-}
-+{-# LANGUAGE CPP #-}
- {-# LANGUAGE DuplicateRecordFields #-}
- {-# LANGUAGE LambdaCase #-}
- {-# LANGUAGE NamedFieldPuns #-}
-@@ -39,6 +40,10 @@
+@@ -39,6 +39,7 @@
  import Simplex.Messaging.Encoding.String
  import Simplex.Messaging.Protocol (ProtoServerWithAuth (..), pattern XFTPServer)
  import Simplex.Messaging.Agent.Store.Shared (MigrationConfirmation (..))
-+#if defined(dbServerPostgres)
-+import Simplex.FileTransfer.Server.Store.Postgres.Config (defaultXFTPDBOpts)
 +import Simplex.Messaging.Agent.Store.Postgres.Options (DBOpts (..))
-+#endif
  import Simplex.Messaging.Server.CLI
  import Simplex.Messaging.Server.Expiration
  import Simplex.Messaging.Server.Information (ServerPublicInfo (..))
-@@ -75,7 +80,12 @@
+@@ -75,7 +76,12 @@
          _ -> exitError $ "Error: server is not initialized (" <> iniFile <> " does not exist).\nRun `" <> executableName <> " init`."
      Start opts ->
        doesFileExist iniFile >>= \case
@@ -42,7 +33,7 @@ Index: src/Simplex/FileTransfer/Server/Main.hs
          _ -> exitError $ "Error: server is not initialized (" <> iniFile <> " does not exist).\nRun `" <> executableName <> " init`."
      Database cmd ->
        doesFileExist iniFile >>= \case
-@@ -91,6 +101,36 @@
+@@ -91,6 +97,39 @@
    where
      iniFile = combine cfgPath "file-server.ini"
      serverVersion = "SimpleX XFTP server v" <> simplexmqVersionCommit
@@ -66,20 +57,23 @@ Index: src/Simplex/FileTransfer/Server/Main.hs
 +          <> textPath "WEB" "cert" "r"
 +          <> textPath "WEB" "key" "r"
 +    postgresSandboxPaths :: Ini -> IO ([String], [(FilePath, String)])
-+#if defined(dbServerPostgres)
 +    postgresSandboxPaths ini =
 +      if fromRight "memory" (lookupValue "STORE_LOG" "store_files" ini) == "database"
 +        then do
-+          let DBOpts {connstr} = iniDBOptions ini defaultXFTPDBOpts
++          let DBOpts {connstr} =
++                iniDBOptions ini
++                  DBOpts
++                    { connstr = "postgresql://xftp@/xftp_server_store",
++                      schema = "xftp_server",
++                      poolSize = 10,
++                      createSchema = False
++                    }
 +          postgresSandbox connstr >>= either (exitError . ("PostgreSQL sandbox: " <>)) pure
 +        else pure ([], [])
-+#else
-+    postgresSandboxPaths _ = pure ([], [])
-+#endif
      defaultServerPort = "443"
      executableName = "file-server"
      storeLogFilePath = combine logPath "file-server-store.log"
-@@ -391,7 +431,7 @@
+@@ -391,7 +430,7 @@
            ( long "sign-algorithm"
                <> short 'a'
                <> help "Signature algorithm used for TLS certificates: ED25519, ED448"

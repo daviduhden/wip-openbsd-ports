@@ -1,4 +1,4 @@
-.Dd December 14, 2026
+.Dd December 15, 2026
 .Dt XFTP-SERVER 1
 .Os
 .Sh NAME
@@ -53,6 +53,13 @@ supplies the certificate name and defaults to 127.0.0.1.
 The generated configuration listens on port 443.
 .It Cm start
 Read the configuration and run the server in the foreground.
+The packaged
+.Cm xftp_server
+service passes
+.Fl -confirm-migrations Ar up
+so forward PostgreSQL migrations need no console confirmation.
+This package is built without PostgreSQL storage support, so the option has
+no effect.
 .It Cm cert
 Generate replacement online TLS server credentials using the server CA.
 .It Cm delete

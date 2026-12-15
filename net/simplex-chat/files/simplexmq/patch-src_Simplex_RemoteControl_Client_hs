@@ -8,7 +8,7 @@ Do not wait indefinitely for confirmation acknowledgement after the XRCP
 connection worker has terminated. Session errors remain in the original
 result TMVar, and waitSTM propagates worker exceptions. Repeated
 shutdown requests must not block on a full endSession TMVar. These are
-platform- independent lifecycle fixes; native and regression testing
+platform-independent lifecycle fixes; native and regression testing
 remain required.
 
 Index: src/Simplex/RemoteControl/Client.hs

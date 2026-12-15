@@ -1,4 +1,4 @@
-Adapt ECH to HPKE 0.4 and keep the existing HPKE error handling.
+Require the HPKE 0.4 API used by the ECH compatibility patches.
 
 Index: tls.cabal
 --- tls.cabal.orig

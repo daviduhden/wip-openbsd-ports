@@ -1,4 +1,5 @@
-Adapt ECH to HPKE 0.4 and keep the existing HPKE error handling.
+Adapt ECH to HPKE 0.4, where nEnc returns Maybe: report a missing KEM
+encoding with the existing Unsupported error before setting up HPKE.
 
 Index: Network/TLS/Handshake/Server/ClientHello.hs
 --- Network/TLS/Handshake/Server/ClientHello.hs.orig

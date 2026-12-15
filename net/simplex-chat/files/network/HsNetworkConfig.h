@@ -1,3 +1,14 @@
+/*
+ * Static replacement for network's configure-generated include/HsNetworkConfig.h
+ * on OpenBSD. patch-network_cabal changes network.cabal from Configure to
+ * Simple, and the port's post-patch script installs this file into the
+ * extracted package tree.
+ *
+ * HAVE_* entries describe available headers/functions/struct members and
+ * HAVE_DECL_* entries indicate whether the named declaration is usable (0 when
+ * absent or disabled for this port). Keep the chat and mq copies identical and
+ * re-audit these values when updating the pinned network release or OpenBSD.
+ */
 #ifndef HSNETWORKCONFIG_H
 #define HSNETWORKCONFIG_H
 #define HAVE_NETINET_IN_H 1

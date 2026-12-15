@@ -1,10 +1,37 @@
 Reject TLS version policies that the SSL backend cannot apply.
 Release the client SSL context before returning policy failures.
+Use LibreSSL defaults when no signature algorithm list is requested.
+Reject explicit lists because LibreSSL lacks SSL_CTX_set1_sigalgs_list.
 
 Index: src/core/tsi/ssl_transport_security.cc
 --- src/core/tsi/ssl_transport_security.cc.orig
 +++ src/core/tsi/ssl_transport_security.cc
-@@ -2037,14 +2037,20 @@ static tsi_result tsi_set_min_and_max_tl
+@@ -610,7 +610,7 @@ tsi_result SetSignatureAlgorithms(
+       }
+       algorithm_names.push_back(*algorithm_name);
+     }
+-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
++#if OPENSSL_VERSION_NUMBER >= 0x10101000L && !defined(LIBRESSL_VERSION_NUMBER)
+     std::string sigalg_list_str = absl::StrJoin(algorithm_names, ":");
+     if (!SSL_CTX_set1_sigalgs_list(context, sigalg_list_str.c_str())) {
+       LOG(ERROR) << "Could not set signature algorithms: " << sigalg_list_str;
+@@ -618,12 +618,12 @@ tsi_result SetSignatureAlgorithms(
+     }
+ #else
+     LOG(ERROR) << "Setting TLS signature algorithms is not supported when "
+-                  "building against OpenSSL versions < 1.1.1.";
++                  "building against this TLS library.";
+     return TSI_FAILED_PRECONDITION;
+-#endif  // OPENSSL_VERSION_NUMBER >= 0x10101000
++#endif
+   } else {
+ // Use defaults
+-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
++#if OPENSSL_VERSION_NUMBER >= 0x10101000L && !defined(LIBRESSL_VERSION_NUMBER)
+     if (!SSL_CTX_set1_sigalgs_list(context, kDefaultSignatureAlgorithms)) {
+       LOG(ERROR) << "Could not set default signature algorithms.";
+       return TSI_INTERNAL_ERROR;
+@@ -2103,14 +2103,20 @@ static tsi_result tsi_set_min_and_max_tl
    // only exist in this version range.
    switch (min_tls_version) {
      case tsi_tls_version::TSI_TLS1_2:
@@ -27,7 +54,7 @@ Index: src/core/tsi/ssl_transport_security.cc
        break;
  #endif
      default:
-@@ -2055,15 +2061,24 @@ static tsi_result tsi_set_min_and_max_tl
+@@ -2121,15 +2127,24 @@ static tsi_result tsi_set_min_and_max_tl
    // Set the max TLS version of the SSL context.
    switch (max_tls_version) {
      case tsi_tls_version::TSI_TLS1_2:
@@ -55,7 +82,7 @@ Index: src/core/tsi/ssl_transport_security.cc
  #endif
        break;
      default:
-@@ -3433,7 +3448,10 @@ tsi_result tsi_create_ssl_client_handsha
+@@ -3499,7 +3514,10 @@ tsi_result tsi_create_ssl_client_handsha
 
    result = tsi_set_min_and_max_tls_versions(
        ssl_context, options->min_tls_version, options->max_tls_version);

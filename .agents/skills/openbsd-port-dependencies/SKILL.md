@@ -136,6 +136,13 @@ already generated or omitted.
 
 ### Strict LibreSSL version metadata
 
+When upstream adds a TLS policy setter behind an OpenSSL version check,
+verify the function in the target LibreSSL headers and trace callers
+that request an explicit policy. If the setter is unavailable, reject
+explicit requests before the handshake. Confirm that the default path
+preserves the prior backend policy and certificate verification, and
+record both behaviors for native tests.
+
 Inspect the exact cargo module and `openssl-sys` build script before relying
 on its unknown-LibreSSL fallback. When the base release is unsupported by the
 crate's version table, add only that verified release's metadata mapping and

@@ -56,8 +56,8 @@ with store_messages=journal must export its messages with smp-server
 package is built without PostgreSQL storage support). See the upstream
 CHANGELOG for the migration commands.
 
-This standalone 7.2.0.0 package uses a pinned development snapshot.
-SimpleX Chat uses its own pinned SimpleXMQ library. The standalone
+This standalone 7.2.0.0 package and SimpleX Chat use the same pinned
+development snapshot. Chat builds its own vendored copy; the standalone
 snapshot builds its secp256k1 code from the upstream pinned submodule.
 The port applies GHC 9.10 compatibility and OpenBSD patches to build
 this snapshot with the packaged GHC.

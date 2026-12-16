@@ -1,10 +1,9 @@
-Keep TLS shutdown interruptible. tls-2.4's bye waits for a bounded TLS
-1.3 final flight using System.Timeout; wrapping it in
-uninterruptibleMask_ prevents that timeout from being delivered and can
-leave test and runtime shutdown blocked forever when the peer has
-already gone away. mask_ still protects the socket cleanup while
-allowing interruptible TLS I/O (and bye's timeout) to finish the
-bracket.
+Keep TLS shutdown interruptible. tls's bye waits for a bounded TLS 1.3
+final flight using System.Timeout; wrapping it in uninterruptibleMask_
+prevents that timeout from being delivered and can leave test and
+runtime shutdown blocked forever when the peer has already gone away.
+mask_ still protects the socket cleanup while allowing interruptible TLS
+I/O (and bye's timeout) to finish the bracket.
 
 Use base bracket for network cleanup: UnliftIO.bracket disables
 TLS.bye's internal timeout.
@@ -29,9 +28,9 @@ Index: src/Simplex/Messaging/Transport/Client.hs
 +  -- finalizer under uninterruptibleMask_, disabling that deadline.
 +  CE.bracket (set CHSocket $ connectTCP port) (\_ -> closeConn h) $ \sock -> do
      mapM_ (setSocketKeepAlive sock) tcpKeepAlive `catchOwn` \e -> logError ("Error setting TCP keep-alive " <> tshow e)
+     when (isJust clientCredentials) $ setSocketOption sock NoDelay 1
      let tCfg = clientTransportConfig cfg
-     -- No TLS timeout to avoid failing connections via SOCKS
-@@ -183,7 +186,7 @@ runTLSTransportClient tlsParams caStore_
+@@ -184,7 +187,7 @@ runTLSTransportClient tlsParams caStore_
      sent <- readIORef clientCredsSent
      client =<< set CHTransport (getTransportConnection tCfg sent chain tls)
    where

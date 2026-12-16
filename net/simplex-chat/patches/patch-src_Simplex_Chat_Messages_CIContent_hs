@@ -1,0 +1,19 @@
+Use constructor namespaces supported by GHC 9.10 and later.
+
+Index: src/Simplex/Chat/Messages/CIContent.hs
+--- src/Simplex/Chat/Messages/CIContent.hs.orig
++++ src/Simplex/Chat/Messages/CIContent.hs
+@@ -1,3 +1,4 @@
++{-# LANGUAGE PatternSynonyms #-}
+ {-# LANGUAGE DataKinds #-}
+ {-# LANGUAGE DeriveAnyClass #-}
+ {-# LANGUAGE DuplicateRecordFields #-}
+@@ -32,7 +33,7 @@ import Simplex.Chat.Types
+ import Simplex.Chat.Types.Preferences
+ import Simplex.Chat.Types.Shared
+ import Simplex.Messaging.Agent.Protocol (MsgErrorType (..), RatchetSyncState (..), SwitchPhase (..))
+-import Simplex.Messaging.Crypto.Ratchet (PQEncryption, data PQEncOff, data PQEncOn)
++import Simplex.Messaging.Crypto.Ratchet (PQEncryption, pattern PQEncOff, pattern PQEncOn)
+ import Simplex.Messaging.Encoding.String
+ import Simplex.Messaging.Parsers (defaultJSON, dropPrefix, enumJSON, fstToLower, singleFieldJSON, sumTypeJSON)
+ import Simplex.Messaging.Util (encodeJSON, safeDecodeUtf8, tshow, (<$?>))

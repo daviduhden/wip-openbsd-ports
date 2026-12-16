@@ -14,9 +14,9 @@ Index: src/Simplex/Chat/Messages.hs
  import Data.Type.Equality
  import Data.Typeable (Typeable)
 +#if __GLASGOW_HASKELL__ >= 914
-+import GHC.TypeLits (ErrorMessage (ShowType, (:<>:)), TypeError)
+ import GHC.TypeLits (ErrorMessage (ShowType, (:<>:)), TypeError)
 +#else
- import GHC.TypeLits (ErrorMessage (ShowType, type (:<>:)), TypeError)
++import GHC.TypeLits (ErrorMessage (ShowType, type (:<>:)), TypeError)
 +#endif
  import qualified GHC.TypeLits as Type
  import Simplex.Chat.Markdown

@@ -8,7 +8,34 @@ response in any order.
 Index: tests/ChatTests/Profiles.hs
 --- tests/ChatTests/Profiles.hs.orig
 +++ tests/ChatTests/Profiles.hs
-@@ -3877,41 +3877,41 @@ testEnableTimedMessagesContact =
+@@ -1,3 +1,4 @@
++{-# LANGUAGE PatternSynonyms #-}
+ {-# LANGUAGE CPP #-}
+ {-# LANGUAGE DataKinds #-}
+ {-# LANGUAGE DuplicateRecordFields #-}
+@@ -35,10 +36,10 @@ import Simplex.Chat.Options (ChatOpts (.
+ import Simplex.Chat.Protocol (ChatBinding (..), ChatMsgEvent (XContact, XInfo, XOk), ContactShortLinkData (ContactShortLinkData), GroupShortLinkData (GroupShortLinkData), LinkOwnerSig, MsgChatLink (..), MsgContent (..), encodeChatBinding)
+ import Simplex.Chat.Store.Groups (getGroupMembers)
+ import Simplex.Chat.Store.Shared (createContact, getGroupInfoKeys)
+-import Simplex.Chat.Types (AgentConnId (..), B64UrlByteString (..), ChatPeerType (..), ConnStatus (..), GroupId, GroupInfo (..), GroupInfoKeys (..), GroupMember (..), GroupProfile (publicGroup), GroupType (..), ImageData (..), Profile (..), PublicGroupProfile (PublicGroupProfile), GroupRejectionReason (..), ShortLinkContact, User (..), aUserId, fromLocalProfile, profileFromName, userProfileDirect, data VersionChat)
++import Simplex.Chat.Types (AgentConnId (..), B64UrlByteString (..), ChatPeerType (..), ConnStatus (..), GroupId, GroupInfo (..), GroupInfoKeys (..), GroupMember (..), GroupProfile (publicGroup), GroupType (..), ImageData (..), Profile (..), PublicGroupProfile (PublicGroupProfile), GroupRejectionReason (..), ShortLinkContact, User (..), aUserId, fromLocalProfile, profileFromName, userProfileDirect, pattern VersionChat)
+ import qualified Simplex.Messaging.Crypto as C
+ import Simplex.Messaging.Crypto.BBS (BBSPublicKey, BBSSecretKey, bbsKeyGen)
+-import Simplex.Messaging.Crypto.Ratchet (data PQSupportOff)
++import Simplex.Messaging.Crypto.Ratchet (pattern PQSupportOff)
+ import Simplex.Chat.Types.Shared (GroupMemberRole (..))
+ import Simplex.Chat.Types.UITheme
+ import Simplex.Messaging.Agent (joinConnection, prepareConnectionToJoin, setConnShortLink)
+@@ -46,7 +47,7 @@ import Simplex.Messaging.Agent.Env.SQLit
+ import Simplex.Messaging.Agent.Protocol (SConnectionMode (..), UserConnLinkData (..), UserContactData (..), UserLinkData (..))
+ import Simplex.Messaging.Agent.RetryInterval
+ import qualified Simplex.Messaging.Agent.Store.DB as DB
+-import Simplex.Messaging.Client (data NRMInteractive)
++import Simplex.Messaging.Client (pattern NRMInteractive)
+ import Simplex.Messaging.Encoding.String (StrEncoding (..))
+ import Simplex.Messaging.Protocol (SubscriptionMode (..))
+ import Simplex.Messaging.Server.Env.STM hiding (subscriptions)
+@@ -3877,41 +3878,41 @@ testEnableTimedMessagesContact =
    testChat2 aliceProfile bobProfile $
      \alice bob -> do
        connectUsers alice bob
@@ -64,7 +91,7 @@ Index: tests/ChatTests/Profiles.hs
        alice <## "bob updated preferences for you:"
        alice <## "Disappearing messages: enabled (you allow: yes (1 week), contact allows: yes (1 week))"
 
-@@ -3972,20 +3972,20 @@ testTimedMessagesEnabledGlobally =
+@@ -3972,20 +3973,20 @@ testTimedMessagesEnabledGlobally =
        alice ##> "/set disappear yes"
        alice <## "user profile did not change"
        connectUsers alice bob
@@ -93,7 +120,7 @@ Index: tests/ChatTests/Profiles.hs
 
  testUpdateMultipleUserPrefs :: HasCallStack => TestParams -> IO ()
  testUpdateMultipleUserPrefs = testChat3 aliceProfile bobProfile cathProfile $
-@@ -4942,7 +4942,7 @@ testShortLinkAddressConnectRetry ps =
+@@ -4942,7 +4943,7 @@ testShortLinkAddressConnectRetry ps =
        bob <##. "smp agent error: BROKER"
        withSmpServer' serverCfg' $ do
          alice <## "subscribed 1 connections on server localhost"
@@ -102,7 +129,7 @@ Index: tests/ChatTests/Profiles.hs
          bob ##> ("/_connect plan 1 " <> shortLink)
          bob <## "contact address: known prepared contact alice"
          bob ##> "/_connect contact @2 text hello"
-@@ -4998,7 +4998,7 @@ testShortLinkAddressConnectRetryIncognit
+@@ -4998,7 +4999,7 @@ testShortLinkAddressConnectRetryIncognit
        bob <##. "smp agent error: BROKER"
        withSmpServer' serverCfg' $ do
          alice <## "subscribed 1 connections on server localhost"
@@ -111,7 +138,7 @@ Index: tests/ChatTests/Profiles.hs
          bob ##> ("/_connect plan 1 " <> shortLink)
          bob <## "contact address: known prepared contact alice"
          bob ##> "/_connect contact @2 incognito=on text hello"
-@@ -5974,6 +5974,9 @@ testShortLinkGroupChangeProfileReceived
+@@ -5974,6 +5975,9 @@ testShortLinkGroupChangeProfileReceived
        cath <## "changed to #club"
        alice <## "cath updated group #team: (signed)"
        alice <## "changed to #club"
@@ -121,7 +148,7 @@ Index: tests/ChatTests/Profiles.hs
 
        let planGroupLinkData = do
              bob ##> ("/_connect plan 1 " <> shortLink)
-@@ -6075,2 +6078,5 @@ setClientService ps onOff =
+@@ -6075,2 +6079,5 @@ setClientService ps onOff =
 -    service ##> ("/set client service 1:service_user " <> onOff)
 -    service <## "ok"
 +    let cmd = "/set client service 1:service_user " <> onOff

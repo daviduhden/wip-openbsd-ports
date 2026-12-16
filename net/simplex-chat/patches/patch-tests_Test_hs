@@ -10,7 +10,7 @@ cleanup.
 Index: tests/Test.hs
 --- tests/Test.hs.orig
 +++ tests/Test.hs
-@@ -43,6 +43,7 @@ import ChatClient
+@@ -44,6 +44,7 @@ import ChatClient
  import ChatTests
  import ChatTests.DBUtils
  import Control.Logger.Simple
@@ -18,7 +18,7 @@ Index: tests/Test.hs
  import Data.Time.Clock.System
  import BadgeTests
  import ImageTests
-@@ -189,7 +190,7 @@ main = do
+@@ -186,7 +187,7 @@ main = do
            describe "Mobile API Tests" mobileTests
  #endif
            describe "SimpleX chat client" chatTests
@@ -27,7 +27,7 @@ Index: tests/Test.hs
            describe "SimpleX Directory service bot" directoryServiceTests
            describe "SimpleX store service e2e" $ do
              storeServiceTests
-@@ -201,7 +202,7 @@ main = do
+@@ -198,7 +199,7 @@ main = do
            namesProfilesChatTests
            describe "Remote session" remoteTests
  #if !defined(dbPostgres)
@@ -36,7 +36,7 @@ Index: tests/Test.hs
  #endif
    where
  #if defined(dbPostgres)
-@@ -217,8 +218,9 @@ main = do
+@@ -214,8 +215,9 @@ main = do
      withTestDB = id
      testBracket chatQueryStats agentQueryStats portBases test =
        tmpTestBracket chatQueryStats agentQueryStats portBases $ \ps -> withSmpServer ps $ test ps

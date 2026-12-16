@@ -2,10 +2,92 @@ LibreSSL's openssl(1) does not implement ED448. Use ED25519 as the
 portable default for XFTP TLS certificate generation; ED448 remains
 selectable when a compatible command-line implementation is installed.
 
+Apply the OpenBSD pledge and unveil policy to the server start path and
+create missing state, storage, and static directories before resolving
+the path list so unveil records them as directories. Add PostgreSQL
+database sandbox paths and promises when file storage uses the database
+backend.
+
+Adapt GHC 9.14 data namespace specifiers to pattern synonyms for GHC
+9.10.
+
 Index: src/Simplex/FileTransfer/Server/Main.hs
 --- src/Simplex/FileTransfer/Server/Main.hs.orig
 +++ src/Simplex/FileTransfer/Server/Main.hs
-@@ -391,7 +391,7 @@ cliCommandP cfgPath logPath iniFile =
+@@ -8,6 +8,7 @@
+ {-# LANGUAGE RankNTypes #-}
+ {-# LANGUAGE TupleSections #-}
+ {-# LANGUAGE TypeApplications #-}
++{-# LANGUAGE PatternSynonyms #-}
+
+ module Simplex.FileTransfer.Server.Main
+   ( xftpServerCLI,
+@@ -37,8 +38,9 @@ import Simplex.FileTransfer.Transport (a
+ import qualified Simplex.Messaging.Crypto as C
+ import Simplex.Messaging.Crypto.Entitlement (entitlementIssuerKeys)
+ import Simplex.Messaging.Encoding.String
+-import Simplex.Messaging.Protocol (ProtoServerWithAuth (..), data XFTPServer)
++import Simplex.Messaging.Protocol (ProtoServerWithAuth (..), pattern XFTPServer)
+ import Simplex.Messaging.Agent.Store.Shared (MigrationConfirmation (..))
++import Simplex.Messaging.Agent.Store.Postgres.Options (DBOpts (..))
+ import Simplex.Messaging.Server.CLI
+ import Simplex.Messaging.Server.Expiration
+ import Simplex.Messaging.Server.Information (ServerPublicInfo (..))
+@@ -75,7 +77,12 @@ xftpServerCLI_ generateSite serveStaticF
+         _ -> exitError $ "Error: server is not initialized (" <> iniFile <> " does not exist).\nRun `" <> executableName <> " init`."
+     Start opts ->
+       doesFileExist iniFile >>= \case
+-        True -> readIniFile iniFile >>= either exitError (runServer opts)
++        True ->
++          readIniFile iniFile >>= either exitError (\ini -> do
++            (dbPromises, dbPaths) <- postgresSandboxPaths ini
++            serverPaths <- serverSandboxPaths ini
++            sandboxServerWith dbPromises (serverPaths <> dbPaths)
++            runServer opts ini)
+         _ -> exitError $ "Error: server is not initialized (" <> iniFile <> " does not exist).\nRun `" <> executableName <> " init`."
+     Database cmd ->
+       doesFileExist iniFile >>= \case
+@@ -91,6 +98,39 @@ xftpServerCLI_ generateSite serveStaticF
+   where
+     iniFile = combine cfgPath "file-server.ini"
+     serverVersion = "SimpleX XFTP server v" <> simplexmqVersionCommit
++    serverSandboxPaths :: Ini -> IO [(FilePath, String)]
++    serverSandboxPaths ini = do
++      let textPath section key perms =
++            maybe [] (\p -> [(T.unpack p, perms)]) $ eitherToMaybe $ lookupValue section key ini
++          staticPaths = textPath "WEB" "static_path" "rwc"
++          fileStorePath = T.unpack $ strictIni "FILES" "path" ini
++      createDirectoryIfMissing True logPath
++      createDirectoryIfMissing True fileStorePath
++      forM_ staticPaths $ \(path, _) -> createDirectoryIfMissing True path
++      pure $
++        [ (cfgPath, "r"),
++          (logPath, "rwc"),
++          (fileStorePath, "rwc"),
++          ("/dev/random", "r"),
++          ("/dev/urandom", "r")
++        ]
++          <> staticPaths
++          <> textPath "WEB" "cert" "r"
++          <> textPath "WEB" "key" "r"
++    postgresSandboxPaths :: Ini -> IO ([String], [(FilePath, String)])
++    postgresSandboxPaths ini =
++      if fromRight "memory" (lookupValue "STORE_LOG" "store_files" ini) == "database"
++        then do
++          let DBOpts {connstr} =
++                iniDBOptions ini
++                  DBOpts
++                    { connstr = "postgresql://xftp@/xftp_server_store",
++                      schema = "xftp_server",
++                      poolSize = 10,
++                      createSchema = False
++                    }
++          postgresSandbox connstr >>= either (exitError . ("PostgreSQL sandbox: " <>)) pure
++        else pure ([], [])
+     defaultServerPort = "443"
+     executableName = "file-server"
+     storeLogFilePath = combine logPath "file-server-store.log"
+@@ -391,7 +431,7 @@ cliCommandP cfgPath logPath iniFile =
            ( long "sign-algorithm"
                <> short 'a'
                <> help "Signature algorithm used for TLS certificates: ED25519, ED448"

@@ -266,10 +266,9 @@ Examples: `devel/fourmolu`, `net/simplexmq` and `net/simplex-chat`.
 `perl tools/check-simplex-parity.pl`, from the overlay root, compares
 the shared source pins, patch targets and hunks, and Cabal helper behavior
 before either SimpleX port is copied to the official tree. It allows the
-Perl::Tidy end-of-block comments in the merge helper. Chat-only client
-patches and MQ-only server patches, including the Warp patch directory,
-are outside that shared comparison. The test also leaves each port's
-generation script and build/test targets independent.
+Perl::Tidy end-of-block comments in the merge helper. The parity tool
+checks shared Warp patches when both ports use the same source. Each
+port can carry additional patches for its own applications and tests.
 
 When regenerating the SimpleX manifests on OpenBSD, record the exact
 GHC and cabal-install versions used and the effective Hackage index-state
@@ -299,11 +298,10 @@ Bump the following before regenerating:
 - `MODCABAL_STEM` and `MODCABAL_VERSION` for the package version on
   Hackage. It can differ from the upstream release version.
 - `MODCABAL_EXECUTABLES` if the executable set changed.
-- The pinned dependency versions used by the project options and the
-  patches. Chat carries `NETWORK_V`, `HTTP2_V`, `TLS_V`, `UNIX_TIME_V`,
-  `CRYPTOSTORE_V`, `ENTROPY_V`, and `WITHERABLE_V`; the independent
-  standalone MQ port keeps the patched dependency versions it actually
-  uses, currently `NETWORK_V`, `UNIX_TIME_V`, and `ENTROPY_V`.
+- Both ports carry `NETWORK_V`, `UNIX_TIME_V`, and `ENTROPY_V` for their
+  version-specific patches. Chat also carries `WITHERABLE_V` for its
+  locally extracted package. Check that the selected HTTP/2 and TLS
+  versions satisfy the new manifests before regenerating Cabal metadata.
 - The `DIST_TUPLE` commit hashes for the vendored GitHub dependencies.
   When upstream adds a `source-repository-package` fork, pin it with
   `DIST_TUPLE` and add its package path instead of allowing a build-time

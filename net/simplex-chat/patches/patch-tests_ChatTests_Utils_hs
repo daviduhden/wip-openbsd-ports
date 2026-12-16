@@ -15,7 +15,21 @@ member-connected group items without weakening their assertions.
 Index: tests/ChatTests/Utils.hs
 --- tests/ChatTests/Utils.hs.orig
 +++ tests/ChatTests/Utils.hs
-@@ -109,7 +109,7 @@ it :: HasCallStack => String -> (ps -> E
+@@ -1,3 +1,4 @@
++{-# LANGUAGE PatternSynonyms #-}
+ {-# LANGUAGE CPP #-}
+ {-# LANGUAGE DuplicateRecordFields #-}
+ {-# LANGUAGE ExplicitNamespaces #-}
+@@ -52,7 +53,7 @@ import Simplex.Messaging.Agent.Store.Age
+ import qualified Simplex.Messaging.Agent.Store.DB as DB
+ import qualified Simplex.Messaging.Crypto as C
+ import Simplex.Messaging.Crypto.BBS (BBSPresHeader (..))
+-import Simplex.Messaging.Crypto.Ratchet (PQEncryption (..), PQSupport, data PQEncOff, data PQEncOn, data PQSupportOff)
++import Simplex.Messaging.Crypto.Ratchet (PQEncryption (..), PQSupport, pattern PQEncOff, pattern PQEncOn, pattern PQSupportOff)
+ import Simplex.Messaging.Encoding.String
+ import Simplex.Messaging.Version
+ import System.Directory (doesFileExist)
+@@ -109,7 +110,7 @@ it :: HasCallStack => String -> (ps -> E
  it name test =
    Hspec.it name $ \tmp -> timeout t (test tmp) >>= maybe (error "test timed out") pure
    where
@@ -24,7 +38,7 @@ Index: tests/ChatTests/Utils.hs
 
  xitMacCI :: HasCallStack => String -> (ps -> Expectation) -> SpecWith (Arg (ps -> Expectation))
  xitMacCI = ifCI (if os == "darwin" then xit else it) it
-@@ -477,6 +477,27 @@ getInAnyOrder f cc ls = do
+@@ -477,6 +478,27 @@ getInAnyOrder f cc ls = do
  (<##?) :: HasCallStack => TestCC -> [ConsoleResponse] -> Expectation
  (<##?) = getInAnyOrder dropTime
 
@@ -52,7 +66,7 @@ Index: tests/ChatTests/Utils.hs
  (<#) :: HasCallStack => TestCC -> String -> Expectation
  cc <# line = (dropTime <$> getTermLine' (Just line) cc) `shouldReturn` line
 
-@@ -709,9 +730,23 @@ shouldEventuallyReturn action expected =
+@@ -709,9 +731,23 @@ shouldEventuallyReturn action expected =
          else threadDelay 100000 >> go (n - 1)
 
  getProfilePictureByName :: TestCC -> String -> IO (Maybe String)

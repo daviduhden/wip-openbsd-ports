@@ -1,0 +1,14 @@
+Use constructor namespaces supported by GHC 9.10 and later.
+
+Index: src/Simplex/Chat/Remote/Protocol.hs
+--- src/Simplex/Chat/Remote/Protocol.hs.orig
++++ src/Simplex/Chat/Remote/Protocol.hs
+@@ -47,7 +47,7 @@ import qualified Simplex.Messaging.Crypt
+ import Simplex.Messaging.Crypto.File (CryptoFile (..))
+ import Simplex.Messaging.Crypto.Lazy (LazyByteString)
+ import Simplex.Messaging.Encoding
+-import Simplex.Messaging.Parsers (defaultJSON, dropPrefix, taggedObjectJSON, data SingleFieldJSONTag, data TaggedObjectJSONData, data TaggedObjectJSONTag)
++import Simplex.Messaging.Parsers (defaultJSON, dropPrefix, taggedObjectJSON, pattern SingleFieldJSONTag, pattern TaggedObjectJSONData, pattern TaggedObjectJSONTag)
+ import qualified Simplex.Messaging.TMap as TM
+ import Simplex.Messaging.Transport (TSbChainKeys)
+ import Simplex.Messaging.Transport.Buffer (getBuffered)

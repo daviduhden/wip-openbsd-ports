@@ -98,6 +98,7 @@ for my $var (sort keys %patched_dependencies) {
     my $dep = $patched_dependencies{$var};
     my ( $chat_version, $mq_version ) =
       map { assignment( $_, $var ) } ( $chat_make, $mq_make );
+    next if !defined($chat_version) && !defined($mq_version);
     if ($independent_mq) {
         for my $port (
             [ 'simplex-chat', $chat_version, $chat_manifest ],
@@ -134,11 +135,12 @@ sub patch_body ($path) {
 }
 
 for my $dep (
-    qw(aeson cryptostore direct-sqlcipher entropy http2 network tls unix-time))
+    qw(aeson cryptostore direct-sqlcipher entropy http2 network tls unix-time warp))
 {
-    if ( $independent_mq && !-d "$mq/files/$dep" ) {
+    if ( $independent_mq && ( $dep eq 'warp' || !-d "$mq/files/$dep" ) ) {
         next;
     }
+    next if !-d "$chat/files/$dep" && !-d "$mq/files/$dep";
     my %patches;
     for my $port ( $chat, $mq ) {
         for my $path ( bsd_glob "$port/files/$dep/patch-*" ) {

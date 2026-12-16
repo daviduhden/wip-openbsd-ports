@@ -4,10 +4,11 @@ DEBUG ?= 0
 
 GH_ACCOUNT = simplex-chat
 GH_PROJECT = simplex-chat
-# Development snapshot with Cabal manifest version 7.2.0.0.
-GH_COMMIT = eb6e7aeee4bb06a471410490864ae52cc9308e01
+# Upstream master snapshot.
+GH_COMMIT = f596a3cacd06cc4a4dd2e66973d0d368e9fcad65
 
 V = 7.2.0.0
+REVISION = 0
 DISTNAME = ${GH_PROJECT}-${V}
 DISTFILES = ${GH_DISTFILE}
 SITES = ${SITES_GITHUB}
@@ -15,27 +16,23 @@ WRKDIST = ${WRKDIR}/${GH_PROJECT}-${GH_COMMIT}
 WRKSRC = ${WRKDIST}
 ONLY_FOR_ARCHS = amd64 arm64
 
-# Use Chat's exact upstream Cabal pin even when standalone MQ differs.
+# Use Chat's exact upstream Cabal pin, also used by standalone MQ.
 DIST_TUPLE += github simplex-chat simplexmq \
-		81da81c90c2c6889937968bcce7d90b324b7d2f8 ../simplexmq
+		ab2e289de9d02ca229c26c05df2660c3075819e6 ../simplexmq
 DIST_TUPLE += github supranational blst \
 		db3defd0d501cc2bb1cdd59cb955d1a421821441 ../simplexmq/cbits/blst
 DIST_TUPLE += github simplex-chat libbbs \
 		5a51a4307e7983d76165e654f34507def5ed409f ../simplexmq/cbits/libbbs
 DIST_TUPLE += github simplex-chat hs-socks \
-		a30cc7a79a08d8108316094f8f2f82a0c5e1ac51 ../hs-socks
+		d57ec13063c7542d46eaeb85be40d05989a2155b ../hs-socks
 DIST_TUPLE += github simplex-chat direct-sqlcipher \
 		2330df3dc8c4b660674d3c02d76bb86f66c2abee ../direct-sqlcipher
 DIST_TUPLE += github simplex-chat sqlcipher-simple \
 		6bf2796de625dca678c70e98560010c6ec7ed635 ../sqlcipher-simple
 DIST_TUPLE += github simplex-chat aeson \
-		aab7b5a14d6c5ea64c64dcaee418de1bb00dcc2b ../aeson
+		ffd6c0d89ab02b06991d8157724ba95885a72b34 ../aeson
 DIST_TUPLE += github simplex-chat haskell-terminal \
 		f708b00009b54890172068f168bf98508ffcd495 ../haskell-terminal
-DIST_TUPLE += github simplex-chat android-support \
-		9aa09f148089d6752ce563b14c2df1895718d806 ../android-support
-DIST_TUPLE += github simplex-chat zip \
-		2eff156c3aac389e35d38bf10a52733d7061640a ../zip
 DIST_TUPLE += github simplex-chat hs-jpeg-turbo \
 		d0a4d954038ee5bcb5c4dc9372a6fb0b05fed77c ../hs-jpeg-turbo
 DIST_TUPLE += github simplex-chat JuicyPixels-stbir \
@@ -54,10 +51,10 @@ DIST_TUPLE += github nothings stb \
 
 DIST_TUPLE += github simplex-chat wide-word \
 	ea975840f57f44d6bd376ce32aa4de2bd1b2ec31 ../wide-word
-DIST_TUPLE += github yesodweb wai \
-	ec5e017d896a78e787a5acea62b37a4e677dec2e ../yesod-wai
 DIST_TUPLE += github simplex-chat wai \
-	63667cb577d09c967ddcd945e42c324872dfeb7d ../simplex-wai
+	5642f69c9ac59b48af8828c5c48ebf800cb07f72 ../simplex-wai
+DIST_TUPLE += github well-typed cborg \
+	60b6b2fe5a0277d03cf48c0d18fc8dcc09c3fb72 ../cborg
 DIST_TUPLE += github bitcoin-core secp256k1 \
 	6e2c8bc4ecdc6e71dbe7a368f360d8d453ce435d ../simplexmq/cbits/libsecp256k1
 
@@ -91,31 +88,10 @@ CABAL_INC_ENV = \
 	CABAL_INC_SKIP='${CABAL_INC_SKIP}' \
 	CABAL_INC_EXTRA='${CABAL_INC_EXTRA}' \
 	INSTALL_DATA_DIR="${INSTALL_DATA_DIR}"
-CABAL_INC_SKIP = simplexmq,aeson,socks,direct-sqlcipher,sqlcipher-simple,terminal,android-support,zip,jpeg-turbo,JuicyPixels-jpeg-turbo,JuicyPixels-spng,JuicyPixels-stbir,wide-word,warp-tls,warp
-CABAL_INC_EXTRA = wai-app-static:3.2.1:0,wai-extra:3.1.18:0,yaml:0.11.11.2:0
-NETWORK_V = 3.2.9.0
-HTTP2_V = 5.4.4
-HTTP2_PATCHES = \
-	patch-http2_Network_HTTP2_Client_Run_hs \
-	patch-http2_Network_HTTP2_H2_Context_hs \
-	patch-http2_Network_HTTP2_H2_Receiver_hs \
-	patch-http2_Network_HTTP2_H2_Stream_hs \
-	patch-http2_Network_HTTP2_H2_Window_hs \
-	patch-http2_Network_HTTP2_Server_Worker_hs \
-	patch-http2_http2_cabal
-TLS_V = 2.4.3
-TLS_PATCHES = \
-	patch-tls_Network_TLS_Context_hs \
-	patch-tls_Network_TLS_Context_Internal_hs \
-	patch-tls_Network_TLS_Core_hs \
-	patch-tls_Network_TLS_Extra_Cipher_hs \
-	patch-tls_Network_TLS_Handshake_Client_ClientHello_hs \
-	patch-tls_Network_TLS_Handshake_Server_ClientHello_hs \
-	patch-tls_test_HandshakeSpec_hs \
-	patch-tls_test_Run_hs \
-	patch-tls_tls_cabal
+CABAL_INC_SKIP = simplexmq,aeson,socks,direct-sqlcipher,sqlcipher-simple,terminal,jpeg-turbo,JuicyPixels-jpeg-turbo,JuicyPixels-spng,JuicyPixels-stbir,wide-word,warp,cborg,serialise,witherable
+CABAL_INC_EXTRA = wai-app-static:3.1.9.1:0,wai-extra:3.1.18:0,yaml:0.11.11.2:0
+NETWORK_V = 3.2.16.0
 UNIX_TIME_V = 0.6.0
-CRYPTOSTORE_V = 0.6.0.0
 ENTROPY_V = 0.4.1.11
 WITHERABLE_V = 0.5
 WITHERABLE_TARBALL = ${DISTDIR}/hackage/witherable-${WITHERABLE_V}.tar.gz
@@ -128,12 +104,11 @@ CHAT_CABAL_PACKAGES = \
 	'packages: ${WRKDIR}/sqlcipher-simple/sqlcipher-simple.cabal' \
 	'packages: ${WRKDIR}/aeson/aeson.cabal' \
 	'packages: ${WRKDIR}/simplex-wai/warp/warp.cabal' \
-	'packages: ${WRKDIR}/yesod-wai/warp-tls/warp-tls.cabal' \
+	'packages: ${WRKDIR}/cborg/cborg/cborg.cabal' \
+	'packages: ${WRKDIR}/cborg/serialise/serialise.cabal' \
 	'packages: ${WRKDIR}/wide-word/wide-word.cabal' \
 	'packages: ${WRKDIR}/witherable-${WITHERABLE_V}/witherable.cabal' \
 	'packages: ${WRKDIR}/haskell-terminal/terminal.cabal' \
-	'packages: ${WRKDIR}/android-support/android-support.cabal' \
-	'packages: ${WRKDIR}/zip/zip.cabal' \
 	'packages: ${WRKDIR}/hs-jpeg-turbo/JuicyPixels-jpeg-turbo/JuicyPixels-jpeg-turbo.cabal' \
 	'packages: ${WRKDIR}/hs-jpeg-turbo/JuicyPixels-spng/JuicyPixels-spng.cabal' \
 	'packages: ${WRKDIR}/hs-jpeg-turbo/jpeg-turbo/jpeg-turbo.cabal' \
@@ -145,22 +120,22 @@ CHAT_CABAL_PACKAGE_PATHS = \
 	${WRKDIR}/sqlcipher-simple/sqlcipher-simple.cabal \
 	${WRKDIR}/aeson/aeson.cabal \
 	${WRKDIR}/simplex-wai/warp/warp.cabal \
-	${WRKDIR}/yesod-wai/warp-tls/warp-tls.cabal \
+	${WRKDIR}/cborg/cborg/cborg.cabal \
+	${WRKDIR}/cborg/serialise/serialise.cabal \
 	${WRKDIR}/wide-word/wide-word.cabal \
 	${WRKDIR}/witherable-${WITHERABLE_V}/witherable.cabal \
 	${WRKDIR}/haskell-terminal/terminal.cabal \
-	${WRKDIR}/android-support/android-support.cabal \
-	${WRKDIR}/zip/zip.cabal \
 	${WRKDIR}/hs-jpeg-turbo/JuicyPixels-jpeg-turbo/JuicyPixels-jpeg-turbo.cabal \
 	${WRKDIR}/hs-jpeg-turbo/JuicyPixels-spng/JuicyPixels-spng.cabal \
 	${WRKDIR}/hs-jpeg-turbo/jpeg-turbo/jpeg-turbo.cabal \
 	${WRKDIR}/JuicyPixels-stbir/JuicyPixels-stbir.cabal
 CHAT_CABAL_COMMON_OPTIONS = \
-	'constraints: network ==${NETWORK_V}, http2 ==${HTTP2_V}, tls ==${TLS_V}' \
+	'constraints: network ==${NETWORK_V}, http2 ==4.2.2' \
+	'constraints: tls >=2.6.4 && <2.7, warp-tls ==3.4.19, time-manager ==0.0.*' \
 	'package simplex-chat' \
 	'    flags: -swift -client_postgres -client_library' \
 	'package simplexmq' \
-	'    flags: +use_crypton -swift -client_postgres -server_postgres' \
+	'    flags: -swift -client_postgres -server_postgres' \
 	'package direct-sqlcipher' \
 	'    flags: +systemlib' \
 	'package zstd' \
@@ -177,44 +152,50 @@ CHAT_CABAL_TEST_OPTIONS = \
 	'    tests: False' \
 	'package simplex-chat' \
 	'    tests: True'
-AESON_PATCHES = \
-	patch-aeson_cabal \
-	patch-src_Data_Aeson_Types_FromJSON_hs \
-	patch-src_Data_Aeson_KeyMap_hs
-WARP_PATCHES = \
-	patch-warp_cabal \
-	patch-Network_Wai_Handler_Warp_FileInfoCache_hs \
-	patch-Network_Wai_Handler_Warp_HTTP2_hs
-CRYPTOSTORE_PATCHES = \
-	patch-src_Crypto_Store_CMS_Algorithms_hs
+WARP_PATCHES = patch-warp_cabal
 SIMPLEXMQ_PATCHES = \
+	patch-apps_common_Web_Embedded_hs \
+	patch-apps_smp-server_Main_hs \
+	patch-apps_xftp-server_Main_hs \
+	patch-apps_xftp-server_XFTPWeb_hs \
 	patch-simplexmq_cabal \
 	patch-src_Simplex_FileTransfer_Agent_hs \
+	patch-src_Simplex_FileTransfer_Client_hs \
+	patch-src_Simplex_FileTransfer_Description_hs \
+	patch-src_Simplex_FileTransfer_Server_hs \
 	patch-src_Simplex_FileTransfer_Server_Main_hs \
 	patch-src_Simplex_FileTransfer_Transport_hs \
-	patch-src_Simplex_Messaging_Agent_hs \
 	patch-src_Simplex_Messaging_Agent_Client_hs \
 	patch-src_Simplex_Messaging_Agent_Env_SQLite_hs \
+	patch-src_Simplex_Messaging_Agent_hs \
+	patch-src_Simplex_Messaging_Agent_Protocol_hs \
 	patch-src_Simplex_Messaging_Agent_Store_AgentStore_hs \
-	patch-src_Simplex_Messaging_Agent_Store_SQLite_hs \
 	patch-src_Simplex_Messaging_Agent_Store_SQLite_Common_hs \
+	patch-src_Simplex_Messaging_Agent_Store_SQLite_hs \
 	patch-src_Simplex_Messaging_Agent_Store_SQLite_Migrations_agent_schema_sql \
-	patch-src_Simplex_Messaging_Client_hs \
 	patch-src_Simplex_Messaging_Client_Agent_hs \
+	patch-src_Simplex_Messaging_Client_hs \
 	patch-src_Simplex_Messaging_Crypto_hs \
 	patch-src_Simplex_Messaging_Crypto_Lazy_hs \
-	patch-src_Simplex_Messaging_Notifications_Server_Main_hs \
+	patch-src_Simplex_Messaging_Crypto_Ratchet_hs \
+	patch-src_Simplex_Messaging_Crypto_SNTRUP761_Bindings_hs \
+	patch-src_Simplex_Messaging_Notifications_Client_hs \
 	patch-src_Simplex_Messaging_Notifications_Server_hs \
+	patch-src_Simplex_Messaging_Notifications_Server_Main_hs \
+	patch-src_Simplex_Messaging_Notifications_Server_Store_Postgres_hs \
+	patch-src_Simplex_Messaging_Notifications_Transport_hs \
+	patch-src_Simplex_Messaging_Parsers_hs \
+	patch-src_Simplex_Messaging_Protocol_hs \
 	patch-src_Simplex_Messaging_Server_CLI_hs \
-	patch-src_Simplex_Messaging_Server_Web_hs \
-	patch-src_Simplex_Messaging_Transport_hs \
+	patch-src_Simplex_Messaging_Server_Main_hs \
+	patch-src_Simplex_Messaging_Server_Stats_hs \
 	patch-src_Simplex_Messaging_Transport_Client_hs \
-	patch-src_Simplex_Messaging_Transport_HTTP2_hs \
 	patch-src_Simplex_Messaging_Transport_HTTP2_Client_hs \
-	patch-src_Simplex_Messaging_Transport_HTTP2_Server_hs \
+	patch-src_Simplex_Messaging_Transport_hs \
 	patch-src_Simplex_Messaging_Transport_KeepAlive_hs \
 	patch-src_Simplex_Messaging_Transport_Server_hs \
 	patch-src_Simplex_Messaging_Util_hs \
+	patch-src_Simplex_Messaging_Version_hs \
 	patch-src_Simplex_RemoteControl_Client_hs \
 	patch-src_Simplex_RemoteControl_Discovery_hs \
 	patch-src_Simplex_RemoteControl_Discovery_Multicast_hsc
@@ -231,7 +212,7 @@ LIB_DEPENDS = archivers/zstd \
 BUILD_DEPENDS = converters/dos2unix \
 		devel/cabal-bundler \
 		devel/cabal-install>=3.12.0.0 \
-		lang/ghc>=9.8.3
+		lang/ghc>=9.10.3
 TEST_DEPENDS = databases/sqlite3
 
 # Hspec selection and diagnostic options for targeted ports test runs.
@@ -245,12 +226,7 @@ post-patch:
 		INSTALL_DATA_DIR="${INSTALL_DATA_DIR}" \
 		CHAT_CABAL_PACKAGE_PATHS='${CHAT_CABAL_PACKAGE_PATHS}' \
 		SIMPLEXMQ_PATCHES='${SIMPLEXMQ_PATCHES}' \
-		AESON_PATCHES='${AESON_PATCHES}' \
 		WARP_PATCHES='${WARP_PATCHES}' \
-		CRYPTOSTORE_PATCHES='${CRYPTOSTORE_PATCHES}' \
-		CRYPTOSTORE_V=${CRYPTOSTORE_V} \
-		TLS_PATCHES='${TLS_PATCHES}' TLS_V=${TLS_V} \
-		HTTP2_PATCHES='${HTTP2_PATCHES}' HTTP2_V=${HTTP2_V} \
 		NETWORK_V=${NETWORK_V} UNIX_TIME_V=${UNIX_TIME_V} \
 		ENTROPY_V=${ENTROPY_V} \
 		WITHERABLE_DIR=${WITHERABLE_DIR} \

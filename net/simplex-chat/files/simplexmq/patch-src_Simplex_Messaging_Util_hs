@@ -6,7 +6,7 @@ Preserve cancellation in catchAll and catchAll_ as in tryAllErrors.
 Index: src/Simplex/Messaging/Util.hs
 --- src/Simplex/Messaging/Util.hs.orig
 +++ src/Simplex/Messaging/Util.hs
-@@ -10,6 +10,7 @@ module Simplex.Messaging.Util
+@@ -8,6 +8,7 @@ module Simplex.Messaging.Util
      (<$$),
      (<$$>),
      raceAny_,
@@ -14,7 +14,7 @@ Index: src/Simplex/Messaging/Util.hs
      bshow,
      tshow,
      maybeWord,
-@@ -69,6 +70,7 @@ module Simplex.Messaging.Util
+@@ -65,6 +66,7 @@ module Simplex.Messaging.Util
      writeFileAtomic,
    ) where
 
@@ -22,7 +22,7 @@ Index: src/Simplex/Messaging/Util.hs
  import Control.Exception (AllocationLimitExceeded (..), AsyncException (..))
  import qualified Control.Exception as E
  import Control.Monad
-@@ -105,6 +107,12 @@ import System.Directory (renameFile)
+@@ -95,6 +97,12 @@ import System.Directory (renameFile)
  import UnliftIO hiding (atomicModifyIORef')
  import qualified UnliftIO.Exception as UE
 
@@ -35,7 +35,7 @@ Index: src/Simplex/Messaging/Util.hs
  raceAny_ :: MonadUnliftIO m => [m a] -> m ()
  raceAny_ = r []
    where
-@@ -273,7 +281,7 @@ stateTVar' var f = do
+@@ -192,7 +200,7 @@ stateTVar' var f = do
  {-# INLINE stateTVar' #-}
 
  catchAll :: IO a -> (E.SomeException -> IO a) -> IO a

@@ -30,11 +30,7 @@ Index: tests/ChatClient.hs
  #endif
 
  #if defined(dbPostgres)
-@@ -412,17 +413,21 @@ startTestChat_ ps@TestParams {tmpPath, p
-
- stopTestChat :: TestParams -> TestCC -> IO ()
- stopTestChat ps TestCC {chatController = cc@ChatController {smpAgent, chatStore}, chatAsync} = do
-+  -- Bound the shutdown so a stuck controller or agent cannot hang the suite.
+@@ -419,14 +420,14 @@ stopTestChat ps TestCC {chatController =
    stopped <- async $ do
      stopChatController cc
      cancel chatAsync
@@ -42,20 +38,17 @@ Index: tests/ChatClient.hs
    r <- timeout 60000000 $ wait stopped
  #if !defined(dbPostgres)
 -  chatStats <- withConnection chatStore $ readTVarIO . DB.slow
-+  -- Archive/key-change tests may have closed the stores already. Read only
-+  -- the Haskell query counters under their locks, never the closed C handles.
 +  chatStats <- withMVar (dbConnection chatStore) $ readTVarIO . DB.slow
    atomically $ modifyTVar' (chatQueryStats ps) $ M.unionWith combineStats chatStats
 -  agentStats <- withConnection (agentClientStore smpAgent) $ readTVarIO . DB.slow
 +  agentStats <- withMVar (dbConnection $ agentClientStore smpAgent) $ readTVarIO . DB.slow
    atomically $ modifyTVar' (agentQueryStats ps) $ M.unionWith combineStats agentStats
  #endif
-+  -- dispose only after the counters are read: the agent store may be closed
 +  disposeAgentClient smpAgent
    case r of
      Just () -> closeDBStore chatStore
      Nothing -> putStrLn "stopTestChat: chat did not stop in 60 seconds"
-@@ -435,7 +440,7 @@ stopTestChat ps TestCC {chatController =
+@@ -439,7 +440,7 @@ stopTestChat ps TestCC {chatController =
          DB.SlowQueryStats
            { count = count + count',
              timeMax = max timeMax timeMax',
@@ -64,7 +57,7 @@ Index: tests/ChatClient.hs
              errs = M.unionWith (+) errs errs'
            }
  #endif
-@@ -544,7 +549,7 @@ getTermLine = getTermLine' Nothing
+@@ -548,7 +549,7 @@ getTermLine = getTermLine' Nothing
 
  getTermLine' :: HasCallStack => Maybe String -> TestCC -> IO String
  getTermLine' expected cc@TestCC {printOutput} =
@@ -73,7 +66,7 @@ Index: tests/ChatClient.hs
      Just s -> do
        -- remove condition to always echo virtual terminal
        -- when True $ do
-@@ -557,7 +562,7 @@ getTermLine' expected cc@TestCC {printOu
+@@ -561,7 +562,7 @@ getTermLine' expected cc@TestCC {printOu
        let expectedMsg = case expected of
              Just e -> ", expected: " <> show e
              Nothing -> ""
@@ -82,7 +75,7 @@ Index: tests/ChatClient.hs
 
  userName :: TestCC -> IO [Char]
  userName TestCC {chatController = ChatController {currentUser}} =
-@@ -768,6 +773,6 @@ serverBracket server f = do
+@@ -772,6 +773,6 @@ serverBracket server f = do
      (\_ -> waitFor started "start" >> f)
    where
      waitFor started s =

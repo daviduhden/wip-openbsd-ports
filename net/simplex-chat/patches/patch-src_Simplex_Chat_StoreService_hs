@@ -1,0 +1,14 @@
+Use constructor namespaces supported by GHC 9.10 and later.
+
+Index: src/Simplex/Chat/StoreService.hs
+--- src/Simplex/Chat/StoreService.hs.orig
++++ src/Simplex/Chat/StoreService.hs
+@@ -12,7 +12,7 @@ module Simplex.Chat.StoreService
+     StoreServiceVersion,
+     VersionStoreService,
+     VersionRangeStoreService,
+-    data VersionStoreService,
++    pattern VersionStoreService,
+     initialStoreServiceVersion,
+     currentStoreServiceVersion,
+     supportedStoreServiceVRange,

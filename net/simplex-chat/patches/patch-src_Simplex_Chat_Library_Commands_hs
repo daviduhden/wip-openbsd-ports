@@ -7,7 +7,12 @@ callers.
 Index: src/Simplex/Chat/Library/Commands.hs
 --- src/Simplex/Chat/Library/Commands.hs.orig
 +++ src/Simplex/Chat/Library/Commands.hs
-@@ -109,7 +109,7 @@ import qualified Simplex.Chat.Util as U
+@@ -1,3 +1,4 @@
++{-# LANGUAGE PatternSynonyms #-}
+ {-# LANGUAGE CPP #-}
+ {-# LANGUAGE DataKinds #-}
+ {-# LANGUAGE DuplicateRecordFields #-}
+@@ -109,7 +110,7 @@ import qualified Simplex.Chat.Util as U
  import Simplex.Chat.Web (webPreviewWorker)
  import Simplex.FileTransfer.Description (FileDescriptionURI (..), maxFileSizeHard)
  import Simplex.Messaging.Agent
@@ -16,7 +21,22 @@ Index: src/Simplex/Chat/Library/Commands.hs
  import Simplex.Messaging.Agent.Env.SQLite (ServerCfg (..), ServerRoles (..), Worker (..), allRoles)
  import Simplex.Messaging.Agent.Protocol
  import Simplex.Messaging.Agent.RetryInterval (RetryInterval (..), nextRetryDelay, withRetryInterval, withRetryIntervalCount)
-@@ -140,11 +140,10 @@ import Simplex.RemoteControl.Types (RCCt
+@@ -118,12 +119,12 @@ import Simplex.Messaging.Agent.Store.Int
+ import Simplex.Messaging.Agent.Store.Shared (upMigration)
+ import qualified Simplex.Messaging.Agent.Store.DB as DB
+ import Simplex.Messaging.Agent.Store.Interface (getCurrentMigrations)
+-import Simplex.Messaging.Client (NetworkConfig (..), NetworkRequestMode (..), NetworkTimeout (..), SMPWebPortServers (..), SocksMode (SMAlways), data NRMInteractive, textToHostMode)
++import Simplex.Messaging.Client (NetworkConfig (..), NetworkRequestMode (..), NetworkTimeout (..), SMPWebPortServers (..), SocksMode (SMAlways), pattern NRMInteractive, textToHostMode)
+ import qualified Simplex.Messaging.Crypto as C
+ import qualified Simplex.Messaging.Crypto.ShortLink as SL
+ import Simplex.Messaging.Crypto.File (CryptoFile (..), CryptoFileArgs (..))
+ import qualified Simplex.Messaging.Crypto.File as CF
+-import Simplex.Messaging.Crypto.Ratchet (E2ERatchetParamsUri (..), InitialKeys (..), PQEncryption (..), PQSupport (..), data IKPQOff, data IKPQOn, data PQSupportOff, data PQSupportOn)
++import Simplex.Messaging.Crypto.Ratchet (E2ERatchetParamsUri (..), InitialKeys (..), PQEncryption (..), PQSupport (..), pattern IKPQOff, pattern IKPQOn, pattern PQSupportOff, pattern PQSupportOn)
+ import Simplex.Messaging.Encoding
+ import Simplex.Messaging.Encoding.String
+ import Simplex.Messaging.Parsers (base64P)
+@@ -140,11 +141,10 @@ import Simplex.RemoteControl.Types (RCCt
  import System.Exit (ExitCode, exitSuccess)
  import System.FilePath (takeExtension, takeFileName, (</>))
  import System.IO (Handle, IOMode (..))
@@ -29,7 +49,7 @@ Index: src/Simplex/Chat/Library/Commands.hs
  import UnliftIO.Directory
  import qualified UnliftIO.Exception as E
  import UnliftIO.IO (hClose)
-@@ -248,7 +247,7 @@ videoFilePrefix = "video_"
+@@ -249,7 +249,7 @@ videoFilePrefix = "video_"
 
  -- enableSndFiles has no effect when mainApp is True
  startChatController :: Bool -> Bool -> Bool -> CM' (Async ())
@@ -38,7 +58,7 @@ Index: src/Simplex/Chat/Library/Commands.hs
    asks smpAgent >>= liftIO . resumeAgentClient
    chatWriteVar' processServiceRequests serviceRequests
    unless mainApp $ chatWriteVar' subscriptionMode SMOnlyCreate
-@@ -267,23 +266,23 @@ startChatController mainApp enableSndFil
+@@ -268,23 +268,23 @@ startChatController mainApp enableSndFil
          (userDiff, connDiff) <- withAgent (\a -> syncConnections a aUserIds connIds)
          withFastStore' setConnectionsSyncTs
          toView $ CEvtConnectionsDiff (AgentUserId <$> userDiff) (AgentConnId <$> connDiff)
@@ -67,7 +87,7 @@ Index: src/Simplex/Chat/Library/Commands.hs
            startRelayChecks users
            startWebPreview users
          else when enableSndFiles $ startXFTP xftpStartSndWorkers
-@@ -309,7 +308,7 @@ startChatController mainApp enableSndFil
+@@ -310,7 +310,7 @@ startChatController mainApp enableSndFil
        cleanupAsync <- asks cleanupManagerAsync
        readTVarIO cleanupAsync >>= \case
          Nothing -> do
@@ -76,7 +96,7 @@ Index: src/Simplex/Chat/Library/Commands.hs
            atomically $ writeTVar cleanupAsync a
          _ -> pure ()
      startRelayChecks users = do
-@@ -318,7 +317,7 @@ startChatController mainApp enableSndFil
+@@ -319,7 +319,7 @@ startChatController mainApp enableSndFil
          relayAsync <- asks relayGroupLinkChecksAsync
          readTVarIO relayAsync >>= \case
            Nothing -> do
@@ -85,7 +105,7 @@ Index: src/Simplex/Chat/Library/Commands.hs
              atomically $ writeTVar relayAsync a
            _ -> pure ()
      startWebPreview users = do
-@@ -331,7 +330,7 @@ startChatController mainApp enableSndFil
+@@ -332,7 +332,7 @@ startChatController mainApp enableSndFil
              readTVarIO webPreviewWorkerAsync >>= \case
                Nothing -> do
                  cc <- ask
@@ -94,7 +114,7 @@ Index: src/Simplex/Chat/Library/Commands.hs
                  atomically $ writeTVar webPreviewWorkerAsync a
                _ -> pure ()
          _ -> pure ()
-@@ -384,38 +383,59 @@ restoreCalls = do
+@@ -385,38 +385,59 @@ restoreCalls = do
    calls <- asks currentCalls
    atomically $ writeTVar calls callsMap
 
@@ -183,7 +203,7 @@ Index: src/Simplex/Chat/Library/Commands.hs
 
  updateNetworkConfig :: NetworkConfig -> SimpleNetCfg -> NetworkConfig
  updateNetworkConfig cfg SimpleNetCfg {socksProxy, socksMode, hostMode, requiredHostMode, smpProxyMode_, smpProxyFallback_, smpWebPortServers, tcpTimeout_, logTLSErrors} =
-@@ -628,8 +648,8 @@ processChatCommand cxt nm = \case
+@@ -629,8 +650,8 @@ processChatCommand cxt nm = \case
      when restoreChat $ do
        users <- withFastStore' getUsers
        lift $ do
@@ -194,7 +214,7 @@ Index: src/Simplex/Chat/Library/Commands.hs
          setAllExpireCIFlags True
          mapM_ startBadgeWork users
        mapM_ startStoreReceiptWork users
-@@ -6601,13 +6621,21 @@ assertDirectAllowed user dir ct event =
+@@ -6602,13 +6623,21 @@ assertDirectAllowed user dir ct event =
        _ -> True
 
  startExpireCIThread :: User -> CM' ()

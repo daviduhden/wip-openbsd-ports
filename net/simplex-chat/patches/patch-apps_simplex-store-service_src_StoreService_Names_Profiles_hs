@@ -1,0 +1,19 @@
+Use constructor namespaces supported by GHC 9.10 and later.
+
+Index: apps/simplex-store-service/src/StoreService/Names/Profiles.hs
+--- apps/simplex-store-service/src/StoreService/Names/Profiles.hs.orig
++++ apps/simplex-store-service/src/StoreService/Names/Profiles.hs
+@@ -1,3 +1,4 @@
++{-# LANGUAGE PatternSynonyms #-}
+ {-# LANGUAGE DataKinds #-}
+ {-# LANGUAGE DuplicateRecordFields #-}
+ {-# LANGUAGE ExplicitNamespaces #-}
+@@ -67,7 +68,7 @@ import Simplex.Chat.Protocol (ContactSho
+ import Simplex.Chat.Types (ChatPeerType (..), GroupProfile (..), ImageData (..), Profile (..), User)
+ import Simplex.Messaging.Agent.Client (temporaryOrHostError)
+ import Simplex.Messaging.Agent.Protocol (ConnShortLink (..), ConnectionMode (..), simplexShortLink)
+-import Simplex.Messaging.Client (data NRMInteractive)
++import Simplex.Messaging.Client (pattern NRMInteractive)
+ import Simplex.Messaging.Encoding.String (strEncode)
+ import Simplex.Messaging.Parsers (defaultJSON, dropPrefix, enumJSON, taggedObjectJSON)
+ import Simplex.Messaging.Protocol (ProtocolServer (..))

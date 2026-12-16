@@ -1,0 +1,43 @@
+Adapt GHC 9.14 data namespace specifiers and PatternSynonyms pragmas for
+GHC 9.10.
+
+Index: src/Simplex/Messaging/Protocol.hs
+--- src/Simplex/Messaging/Protocol.hs.orig
++++ src/Simplex/Messaging/Protocol.hs
+@@ -53,7 +53,7 @@ module Simplex.Messaging.Protocol
+     SMPClientVersion,
+     VersionSMPC,
+     VersionRangeSMPC,
+-    data VersionSMPC,
++    pattern VersionSMPC,
+     ProtocolEncoding (..),
+     Command (..),
+     SubscriptionMode (..),
+@@ -112,22 +112,22 @@ module Simplex.Messaging.Protocol
+     ProtocolServer (..),
+     ProtoServer,
+     SMPServer,
+-    data SMPServer,
++    pattern SMPServer,
+     SMPServerWithAuth,
+     NtfServer,
+-    data NtfServer,
++    pattern NtfServer,
+     NtfServerWithAuth,
+     XFTPServer,
+-    data XFTPServer,
++    pattern XFTPServer,
+     XFTPServerWithAuth,
+     ProtoServerWithAuth (..),
+     AProtoServerWithAuth (..),
+     BasicAuth (..),
+     SrvLoc (..),
+     CorrId (..),
+-    data NoCorrId,
++    pattern NoCorrId,
+     EntityId (..),
+-    data NoEntity,
++    pattern NoEntity,
+     QueueId,
+     RecipientId,
+     SenderId,

@@ -4,20 +4,27 @@ SomeException inside it turned its timeout into FILE_IO and swallowed
 ThreadKilled too. HTTP2Error still maps to TIMEOUT, and IOException
 still maps to FILE_IO.
 
+Adapt GHC 9.14 data namespace specifiers to pattern synonyms for GHC
+9.10.
+
 Index: src/Simplex/FileTransfer/Transport.hs
 --- src/Simplex/FileTransfer/Transport.hs.orig
 +++ src/Simplex/FileTransfer/Transport.hs
-@@ -65,7 +65,7 @@ import Simplex.Messaging.Parsers
- import Simplex.Messaging.Protocol (BlockingInfo, CommandError)
+@@ -28,5 +28,5 @@ module Simplex.FileTransfer.Transport
+     VersionRangeXFTP,
+     XFTPVersion,
+-    data VersionXFTP,
++    pattern VersionXFTP,
+     XFTPErrorType (..),
+     XFTPRcvChunkSpec (..),
+@@ -66,5 +66,5 @@ import Simplex.Messaging.Protocol (Block
  import Simplex.Messaging.Transport (ALPN, CertChainPubKey, ServiceCredentials, SessionId, THandle (..), THandleParams (..), TransportError (..), TransportPeer (..))
  import Simplex.Messaging.Transport.HTTP2.File
 -import Simplex.Messaging.Util (bshow, isAsyncCancellation, tshow, (<$?>), (<$$>))
 +import Simplex.Messaging.Util (bshow, tshow, (<$?>), (<$$>))
  import Simplex.Messaging.Version
  import Simplex.Messaging.Version.Internal
- #if __GLASGOW_HASKELL__ == 810
-@@ -204,7 +204,9 @@ receiveFile getBody chunk = ExceptT $ ru
-     receive h sz = hReceiveFile getBody h sz >>= \sz' -> pure $ if sz' == 0 then Right () else Left SIZE
+@@ -200,5 +200,7 @@ receiveFile getBody chunk = ExceptT $ ru
      handlers =
        [ E.Handler $ \(e :: HTTP2Error) -> logWarn (err e) $> Left TIMEOUT,
 -        E.Handler $ \(e :: E.SomeException) -> if isAsyncCancellation e then E.throwIO e else logError (err e) $> Left FILE_IO
@@ -26,4 +33,3 @@ Index: src/Simplex/FileTransfer/Transport.hs
 +        E.Handler $ \(e :: E.IOException) -> logError (err e) $> Left FILE_IO
        ]
      err e = "receiveFile error: " <> tshow e
-

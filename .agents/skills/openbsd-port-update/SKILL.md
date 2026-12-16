@@ -326,6 +326,11 @@ cap a major version even when the dependency itself has moved on.
   Remove the marker when realigning the ports. Set the SimpleXMQ version from
   `simplexmq.cabal` at that commit. If both sources already match, record
   the verified no-op without changing the version or package revision.
+  When asked for both master tips, resolve each branch independently and
+  compare the resulting MQ tip with Chat's Cabal pin. If Chat already pins
+  that tip, reuse the reviewed MQ compatibility patches for its vendored
+  library and check the remaining Chat-specific patches separately. If the
+  pins differ, keep Chat at its Cabal pin and mark standalone MQ independent.
   When either SimpleXMQ pin changes, compare its pinned submodule object
   IDs with the corresponding port's `DIST_TUPLE` entries. With independent
   pins, check each project's resolver constraints and fork revisions before

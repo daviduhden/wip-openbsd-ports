@@ -1,0 +1,17 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+This package installs standalone uutils applets. On OpenBSD the who and
+pinky applets fail explicitly because the utmpx interface is unavailable;
+they do not print an empty successful result. uutils options are not a
+complete drop-in replacement for every GNU coreutils option, so verify
+scripts before relying on them.
+
+uu-stdbuf sets LD_PRELOAD to the packaged libexec/uutils-coreutils
+libstdbuf shared object for child commands. Keep that library root-owned
+and not writable by other users; native OpenBSD loader behavior remains
+to be tested. The package has no pledge/unveil policy because applets
+perform arbitrary user-selected file and process operations. Only static
+review has been performed; native build, test-suite, filesystem and
+preload checks remain outstanding.

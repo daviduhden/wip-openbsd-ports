@@ -1,0 +1,23 @@
+Report failure when pinky cannot run on OpenBSD.
+Do not return success for the unsupported utmpx implementation.
+
+Index: src/uu/pinky/src/platform/openbsd.rs
+--- src/uu/pinky/src/platform/openbsd.rs.orig
++++ src/uu/pinky/src/platform/openbsd.rs
+@@ -7,14 +7,10 @@
+ 
+ use crate::uu_app;
+ 
+-use uucore::error::UResult;
++use uucore::error::{UResult, USimpleError};
+ use uucore::translate;
+ 
+-use std::io;
+-use std::io::prelude::*;
+-
+ pub fn uumain(args: impl uucore::Args) -> UResult<()> {
+     let _matches = uucore::clap_localization::handle_clap_result(uu_app(), args)?;
+-    writeln!(io::stdout(), "{}", translate!("pinky-unsupported-openbsd"))?;
+-    Ok(())
++    Err(USimpleError::new(1, translate!("pinky-unsupported-openbsd")))
+ }

@@ -1,22 +1,32 @@
 Use owner/group/world write bits to audit an already open file on
 OpenBSD, where the descriptor-based faccessat path is unavailable. Keep
 the faccessat implementation for other production targets.
+Reset the effective group to the real group before irrevocably dropping
+root, matching the UID reset.
 
 Index: src/system/audit.rs
 --- src/system/audit.rs.orig
 +++ src/system/audit.rs
-@@ -347,6 +347,7 @@ fn open_at(parent: BorrowedFd, file_name
+@@ -137,6 +137,7 @@ pub fn irrevocably_drop_privileges() {
+         // this extra check is here to punish programming mistakes due to sloppiness.
+         assert_eq!(effective_uid, UserId::ROOT.inner(), "setuid violation");
+ 
++        cerr(libc::setgid(libc::getgid())).expect("setgid violation");
+         cerr(libc::setuid(real_uid)).expect("setuid violation");
      }
  }
-
+@@ -347,6 +348,7 @@ fn open_at(parent: BorrowedFd, file_name
+     }
+ }
+ 
 +#[cfg(not(any(test, target_os = "openbsd")))]
  fn faccess_at(parent: BorrowedFd, path: &CStr, mode: c_int, flags: c_int) -> io::Result<()> {
      // SAFETY: by design, a correct CStr pointer is passed to faccessat
      cerr(unsafe { libc::faccessat(parent.as_raw_fd(), path.as_ptr(), mode, flags) }).map(|_| ())
-@@ -413,16 +414,20 @@ fn traversed_secure_open(
+@@ -413,16 +415,20 @@ fn traversed_secure_open(
              ));
          }
-
+ 
 -        let user_has_write_perms = if cfg!(test) {
 -            // During testing we do a less comprehensive check as we don't have
 -            // permission to set the real user id to arbitrary users, but faccessat

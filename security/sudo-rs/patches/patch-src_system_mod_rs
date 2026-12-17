@@ -1,6 +1,7 @@
 Set FD_CLOEXEC instead of calling closefrom(2) before exec.
 Callers still use descriptors above stderr until exec succeeds: closing
 them early hid exec errors and broke the askpass pipe used by sudo -A.
+Use the OpenBSD KERN_PROC_PID sysctl MIB with all six elements.
 
 Index: src/system/mod.rs
 --- src/system/mod.rs.orig
@@ -14,19 +15,19 @@ Index: src/system/mod.rs
 +use libc::CLOSE_RANGE_CLOEXEC;
 +use libc::{EINVAL, ENOSYS, STDERR_FILENO};
  use time::ProcessCreateTime;
-
+ 
  use self::signal::SignalNumber;
 @@ -37,9 +39,6 @@ pub mod term;
-
+ 
  pub mod wait;
-
+ 
 -#[cfg(not(any(target_os = "freebsd", target_os = "linux")))]
 -compile_error!("sudo-rs only works on Linux and FreeBSD");
 -
  pub(crate) fn _exit(status: c_int) -> ! {
      // SAFETY: this function is safe to call
      unsafe { libc::_exit(status) }
-@@ -54,7 +53,37 @@ pub(crate) fn mark_fds_as_cloexec() -> i
+@@ -54,7 +53,49 @@ pub(crate) fn mark_fds_as_cloexec() -> i
      #[allow(clippy::diverging_sub_expression)]
      let res = unsafe {
          'a: {
@@ -37,11 +38,23 @@ Index: src/system/mod.rs
 +            // and closing them early would hide exec failures or break -A.
 +            #[cfg(target_os = "openbsd")]
 +            {
-+                let maxfd = libc::sysconf(libc::_SC_OPEN_MAX);
-+                // Clamp so an unlimited or absurd _SC_OPEN_MAX neither
-+                // truncates to a negative value nor loops without bound.
-+                let limit = if maxfd > 0 {
-+                    maxfd.min(1_048_576) as c_int
++                let mut rlim = libc::rlimit {
++                    rlim_cur: 0,
++                    rlim_max: 0,
++                };
++                if libc::getrlimit(libc::RLIMIT_NOFILE, &mut rlim) == -1 {
++                    break 'a Err(io::Error::last_os_error());
++                }
++                // A descriptor may have been opened before the soft limit
++                // was lowered. Inspect up to the hard limit (falling back to
++                // _SC_OPEN_MAX if unlimited), clamping only at c_int::MAX.
++                let raw_limit: c_long = if rlim.rlim_max == libc::RLIM_INFINITY {
++                    libc::sysconf(libc::_SC_OPEN_MAX)
++                } else {
++                    rlim.rlim_max as c_long
++                };
++                let limit = if raw_limit > 0 {
++                    raw_limit.min(c_int::MAX as c_long) as c_int
 +                } else {
 +                    1024
 +                };
@@ -65,7 +78,7 @@ Index: src/system/mod.rs
              break 'a cerr(libc::close_range(
                  lowfd as c_uint,
                  c_uint::MAX,
-@@ -828,6 +857,71 @@ impl Process {
+@@ -828,6 +869,80 @@ impl Process {
              i64::from(ki_start.tv_usec) * 1000,
          ))
      }
@@ -80,7 +93,16 @@ Index: src/system/mod.rs
 +            WithProcess::Other(pid) => pid.inner(),
 +        };
 +
-+        let mib = [libc::CTL_KERN, libc::KERN_PROC, libc::KERN_PROC_PID, pid];
++        // OpenBSD KERN_PROC_PID requires the fifth and sixth elements
++        // (struct size and element count) as in the sysctl(2) API.
++        let mib = [
++            libc::CTL_KERN,
++            libc::KERN_PROC,
++            libc::KERN_PROC_PID,
++            pid,
++            size_of::<libc::kinfo_proc>() as i32,
++            1,
++        ];
 +
 +        let mut ki_proc = MaybeUninit::<libc::kinfo_proc>::uninit();
 +        let mut size = size_of::<libc::kinfo_proc>();
@@ -135,5 +157,5 @@ Index: src/system/mod.rs
 +        ))
 +    }
  }
-
+ 
  /// Read the n-th field (with 0-based indexing) from `/proc/<pid>/self`.

@@ -35,3 +35,25 @@ prefer the packages already used on the target system.
 The default descriptor policy marks inherited descriptors close-on-exec;
 it does not close descriptors that the exec error pipe or an askpass
 helper still needs before exec succeeds.
+
+OpenBSD implementation notes
+============================
+
+OpenBSD lacks close_range(2), so inherited descriptors above stderr are
+marked close-on-exec individually up to the RLIMIT_NOFILE hard limit,
+covering descriptors inherited above a lowered soft limit, while leaving
+the exec error pipe and askpass descriptors usable until exec.
+openpty(3) is linked from the base libutil library.
+
+Process start time and terminal device identity come from the OpenBSD
+KERN_PROC_PID sysctl using its six-element MIB and p_ustart/p_tdev
+fields. The comparison uses CLOCK_REALTIME on OpenBSD. Irrevocable
+privilege drop resets the effective group to the real group before
+resetting the UID. The invoking user's normal supplementary groups are
+not cleared because askpass and sudoedit children need the invoking
+user's group access; verify natively that no root supplementary group is
+present in the target environment.
+
+Do not enable the upstream unstable-remote-sudoers Cargo feature on
+OpenBSD: its peer credential path uses Linux SO_PEERCRED and struct
+ucred. Only static review has been performed for this port.

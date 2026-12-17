@@ -13,7 +13,7 @@ HOMEPAGE =		https://github.com/trifectatechfoundation/sudo-rs/
 # Apache 2.0 OR MIT
 PERMIT_PACKAGE =	Yes
 
-WANTLIB +=		${MODCARGO_WANTLIB} pam
+WANTLIB +=		${MODCARGO_WANTLIB} pam util
 
 MODULES =		devel/cargo
 CONFIGURE_STYLE =	cargo
@@ -27,12 +27,12 @@ LIB_DEPENDS =		security/openpam
 # Upstream only supports Linux and FreeBSD.  The patches under patches/
 # add the OpenBSD bits: the platform guard, the PAM bindings selection,
 # closing inherited descriptors instead of close_range(2),
-# sysctl(2)-based process information, POLLRDHUP and the AT_EMPTY_PATH
-# permission check.
+# sysctl(2)-based process information using the OpenBSD kinfo_proc
+# MIB, POLLRDHUP, the AT_EMPTY_PATH permission check and libutil openpty.
 # The result is a first porting attempt and needs to be built and tested
 # on OpenBSD; see pkg/DESCR.
 MODCARGO_INSTALL =	No
-MODCARGO_RUSTFLAGS +=	-C link-arg=-L${LOCALBASE}/lib
+MODCARGO_RUSTFLAGS +=	-C link-arg=-L${LOCALBASE}/lib -C link-arg=-lutil
 
 do-install:
 	${INSTALL_PROGRAM} ${MODCARGO_TARGET_DIR}/release/sudo ${PREFIX}/bin/sudo

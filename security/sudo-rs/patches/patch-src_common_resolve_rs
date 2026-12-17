@@ -1,0 +1,18 @@
+Adapt the canonicalization test to OpenBSD's filesystem layout.
+OpenBSD has no /usr/bin layout assumptions; test only root resolution
+and empty-path rejection.
+
+Index: src/common/resolve.rs
+--- src/common/resolve.rs.orig
++++ src/common/resolve.rs
+@@ -366,6 +366,10 @@ mod test {
+                 Path::new("/usr/bin/pkill")
+             );
+             assert_eq!(canonicalize("/bin/pkill").unwrap(), Path::new("/bin/pkill"));
++        } else if cfg!(target_os = "openbsd") {
++            // OpenBSD has no /bin -> /usr/bin layout assumption here.
++            assert_eq!(canonicalize("/").unwrap(), Path::new("/"));
++            assert!(canonicalize("").is_err());
+         } else {
+             panic!(
+                 "canonicalization test not yet adapted for {}",

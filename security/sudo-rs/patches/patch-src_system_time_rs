@@ -1,0 +1,15 @@
+Compare OpenBSD wall-clock process start times with CLOCK_REALTIME.
+The OpenBSD sysctl start time is absolute; match clocks in tests.
+
+Index: src/system/time.rs
+--- src/system/time.rs.orig
++++ src/system/time.rs
+@@ -132,7 +132,7 @@ impl ProcessCreateTime {
+         // SAFETY: valid pointer is passed to clock_gettime
+         crate::cutils::cerr(unsafe {
+             libc::clock_gettime(
+-                if cfg!(target_os = "freebsd") {
++                if cfg!(any(target_os = "freebsd", target_os = "openbsd")) {
+                     libc::CLOCK_REALTIME
+                 } else {
+                     libc::CLOCK_BOOTTIME

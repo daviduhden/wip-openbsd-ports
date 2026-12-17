@@ -1,0 +1,14 @@
+Fail when an explicitly configured TLS cipher list is rejected.
+
+Index: src/base/net/tls/TlsContext.cpp
+--- src/base/net/tls/TlsContext.cpp.orig
++++ src/base/net/tls/TlsContext.cpp
+@@ -170,7 +170,7 @@ bool xmrig::TlsContext::setCiphers(const
+ 
+     LOG_ERR("SSL_CTX_set_cipher_list(\"%s\") failed.", ciphers);
+ 
+-    return true;
++    return false;
+ }
+ 
+ 

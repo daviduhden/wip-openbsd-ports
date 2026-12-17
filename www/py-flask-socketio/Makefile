@@ -1,6 +1,6 @@
 COMMENT =	Socket.IO integration for Flask
 
-MODPY_DISTV =	5.7.2
+MODPY_DISTV =	5.7.3
 DISTNAME =	flask_socketio-${MODPY_DISTV}
 PKGNAME =	py-flask-socketio-${MODPY_DISTV}
 

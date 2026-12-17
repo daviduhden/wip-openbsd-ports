@@ -1,10 +1,14 @@
 Identify supported family signing curves on both OpenSSL and LibreSSL,
-and reject invalid or oversized family names.
+reject invalid or oversized family names, and fail closed when a family
+signature is missing, malformed or fails verification.
 
 Index: libi2pd/Family.cpp
 --- libi2pd/Family.cpp.orig
 +++ libi2pd/Family.cpp
-@@ -20,0 +21,14 @@ namespace data
+@@ -18,6 +18,20 @@ namespace i2p
+ {
+ namespace data
+ {
 +	static int GetFamilyKeyCurve (EVP_PKEY * pkey)
 +	{
 +		if (!pkey || EVP_PKEY_base_id (pkey) != EVP_PKEY_EC) return -1;
@@ -19,7 +23,13 @@ Index: libi2pd/Family.cpp
 +#endif
 +	}
 +
-@@ -54,9 +68,2 @@ namespace data
+ 	Families::Families ()
+ 	{
+ 	}
+@@ -51,15 +65,8 @@ namespace data
+ 					auto pkey = X509_get_pubkey (cert);
+ 					if (pkey)
+ 					{	
 -						int curve = 0;
 -#if (OPENSSL_VERSION_NUMBER >= 0x030000000) // since 3.0.0
 -						char groupName[20];
@@ -31,12 +41,67 @@ Index: libi2pd/Family.cpp
 -						if (!curve || curve == NID_X9_62_prime256v1)
 +						int curve = GetFamilyKeyCurve (pkey);
 +						if (curve == NID_X9_62_prime256v1)
-@@ -70,0 +78,2 @@ namespace data
+ 						{	
+ 							if (!m_SigningKeys.emplace (cn, std::make_pair(pkey, (int)m_SigningKeys.size () + 1)).second)
+ 							{
+@@ -68,7 +75,10 @@ namespace data
+ 							}
+ 						}
+ 						else
 +						{
 +							EVP_PKEY_free (pkey);
-@@ -71,0 +81 @@ namespace data
+ 							LogPrint (eLogWarning, "Family: elliptic curve ", curve, " is not supported");
 +						}
-@@ -159,9 +169,2 @@ namespace data
+ 					}	
+ 				}
+ 			}
+@@ -121,21 +131,34 @@ namespace data
+ 			auto signatureBufLen = Base64ToByteStream (signature, signatureBuf, 64);
+ 			if (signatureBufLen == 64)
+ 			{
+-				ECDSA_SIG * sig = ECDSA_SIG_new();
+-				ECDSA_SIG_set0 (sig, BN_bin2bn (signatureBuf, 32, NULL), BN_bin2bn (signatureBuf + 32, 32, NULL));
++				ECDSA_SIG * sig = ECDSA_SIG_new ();
++				BIGNUM * r = BN_bin2bn (signatureBuf, 32, nullptr);
++				BIGNUM * s = BN_bin2bn (signatureBuf + 32, 32, nullptr);
++				if (!sig || !r || !s || ECDSA_SIG_set0 (sig, r, s) != 1)
++				{
++					BN_free (r);
++					BN_free (s);
++					if (sig) ECDSA_SIG_free (sig);
++					return false;
++				}
+ 				uint8_t sign[72];
+-				uint8_t * s = sign;
+-				auto l = i2d_ECDSA_SIG (sig, &s);
+-				ECDSA_SIG_free(sig);
++				uint8_t * out = sign;
++				auto l = i2d_ECDSA_SIG (sig, &out);
++				ECDSA_SIG_free (sig);
++				if (l <= 0) return false;
+ 				EVP_MD_CTX * ctx = EVP_MD_CTX_create ();
+-				EVP_DigestVerifyInit (ctx, NULL, EVP_sha256(), NULL, it->second.first);
++				if (!ctx) return false;
++				if (EVP_DigestVerifyInit (ctx, nullptr, EVP_sha256(), nullptr, it->second.first) != 1)
++				{
++					EVP_MD_CTX_destroy (ctx);
++					return false;
++				}
+ 				auto ret = EVP_DigestVerify (ctx, sign, l, buf, len) == 1;
+ 				EVP_MD_CTX_destroy (ctx);
+ 				return ret;
+ 			}	
+ 		}	
+-		// TODO: process key
+-		return true;
++		return false;
+ 	}
+ 
+ 	FamilyID Families::GetFamilyID (const std::string& family) const
+@@ -156,15 +179,8 @@ namespace data
+ 		{
+ 			SSL * ssl = SSL_new (ctx);
+ 			EVP_PKEY * pkey = SSL_get_privatekey (ssl);
 -			int curve = 0;
 -#if (OPENSSL_VERSION_NUMBER >= 0x030000000) // since 3.0.0
 -			char groupName[20];
@@ -48,3 +113,6 @@ Index: libi2pd/Family.cpp
 -			if ((!curve || curve == NID_X9_62_prime256v1) && family.length () + 32 <= 100)
 +			int curve = GetFamilyKeyCurve (pkey);
 +			if (curve == NID_X9_62_prime256v1 && family.length () + 32 <= 100)
+ 			{
+ 				uint8_t buf[100], sign[72], signature[64];
+ 				size_t len = family.length ();

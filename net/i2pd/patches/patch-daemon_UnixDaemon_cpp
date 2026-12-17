@@ -1,4 +1,5 @@
-Reject forbidden promises and embedded NUL bytes in custom policies.
+Reject forbidden promises, NUL bytes and root paths in sandbox policies.
+Initialize OpenBSD sandbox option booleans to their documented defaults.
 
 Index: daemon/UnixDaemon.cpp
 --- daemon/UnixDaemon.cpp.orig
@@ -6,7 +7,7 @@ Index: daemon/UnixDaemon.cpp
 @@ -19,6 +19,19 @@
  #include <sys/stat.h>
  #include <sys/resource.h>
-
+ 
 +#ifdef __OpenBSD__
 +#include <fstream>
 +#include <sstream>
@@ -26,7 +27,7 @@ Index: daemon/UnixDaemon.cpp
 @@ -33,6 +46,18 @@ const int GRACEFUL_SHUTDOWN_INTERVAL = 1
  // a handler may only touch volatile sig_atomic_t, everything else is done by the daemon loop
  static volatile sig_atomic_t g_PendingSignals[NSIG] = {};
-
+ 
 +#ifdef __OpenBSD__
 +// Blocked before service threads are created; consumed only by run().
 +static sigset_t daemonSignals;
@@ -44,11 +45,11 @@ Index: daemon/UnixDaemon.cpp
  	int savedErrno = errno;
 @@ -210,8 +235,29 @@ namespace i2p
  			gracefulShutdownInterval = 0; // not specified
-
+ 
  			// handle signal TSTP
 -			bool handleTSTP; i2p::config::GetOption("unix.handle_sigtstp", handleTSTP);
 +			bool handleTSTP = false; i2p::config::GetOption("unix.handle_sigtstp", handleTSTP);
-
+ 
 +#ifdef __OpenBSD__
 +			// ReloadConfig() can stop and join destination threads. Never run
 +			// it from an asynchronous handler on an arbitrary service thread.
@@ -73,20 +74,20 @@ Index: daemon/UnixDaemon.cpp
  			// Signal handler
  			struct sigaction sa;
  			sa.sa_handler = handle_signal;
-@@ -229,13 +275,148 @@ namespace i2p
+@@ -229,13 +275,161 @@ namespace i2p
  				sigaction(SIGCONT, &sa, 0);
  			}
-
+ 
 +#endif
 +
 +#ifdef __OpenBSD__
 +			// Resolve/read sandbox policy before the first unveil hides it.
-+			bool useUnveil, usePledge;
++			bool useUnveil = true, usePledge = true;
 +			i2p::config::GetOption ("openbsd.unveil_enabled", useUnveil);
 +			i2p::config::GetOption ("openbsd.pledge_enabled", usePledge);
 +			// CreatePrivateFile() uses chmod when saving router and destination keys.
 +			std::string promises = "stdio rpath wpath cpath fattr inet dns unix flock";
-+			bool upnp; i2p::config::GetOption ("upnp.enabled", upnp);
++			bool upnp = false; i2p::config::GetOption ("upnp.enabled", upnp);
 +			if (upnp) promises += " mcast";
 +			std::vector<std::string> extraPaths;
 +			auto fail = [](const std::string& message) {
@@ -105,7 +106,11 @@ Index: daemon/UnixDaemon.cpp
 +				}
 +				std::string line;
 +				while (std::getline (f, line))
++				{
++					if (line.find ('\0') != std::string::npos)
++						return fail (std::string ("Daemon: NUL byte in ") + option);
 +					if (!line.empty ()) lines.push_back (line);
++				}
 +				if (f.bad ())
 +				{
 +					return fail (std::string ("Daemon: Can't read ") + option + ": " + path);
@@ -138,9 +143,18 @@ Index: daemon/UnixDaemon.cpp
 +				std::map<std::string, std::string> rules;
 +				auto allow = [&rules, &fail](std::string path, const char * permissions) {
 +					if (path.empty ()) return true;
++					if (path.find ('\0') != std::string::npos)
++						return fail ("Daemon: NUL byte in unveil path");
 +					while (path.size () > 1 && path.back () == '/') path.pop_back ();
++					if (path == "/")
++						return fail ("Daemon: refusing unveil path /");
 +					char resolved[PATH_MAX];
-+					if (realpath (path.c_str (), resolved)) path = resolved;
++					if (realpath (path.c_str (), resolved))
++					{
++						path = resolved;
++						if (path == "/")
++							return fail ("Daemon: refusing resolved unveil path /");
++					}
 +					else
 +					{
 +						if (errno != ENOENT)
@@ -174,7 +188,7 @@ Index: daemon/UnixDaemon.cpp
 +					std::string path; i2p::config::GetOption (option, path);
 +					if (!allow (path, "rwc")) return false;
 +				}
-+				bool control; i2p::config::GetOption ("i2pcontrol.enabled", control);
++				bool control = false; i2p::config::GetOption ("i2pcontrol.enabled", control);
 +				if (control)
 +				{
 +					for (const char * option : {"i2pcontrol.cert", "i2pcontrol.key"})
@@ -206,7 +220,7 @@ Index: daemon/UnixDaemon.cpp
 +
  			return Daemon_Singleton::start();
  		}
-
+ 
  		bool DaemonUnix::stop()
  		{
 +#ifdef __OpenBSD__
@@ -220,9 +234,9 @@ Index: daemon/UnixDaemon.cpp
  			return Daemon_Singleton::stop();
 +#endif
  		}
-
+ 
  		void DaemonUnix::run ()
-@@ -244,6 +425,36 @@ namespace i2p
+@@ -244,6 +438,36 @@ namespace i2p
  			while (running)
  			{
  				std::this_thread::sleep_for (std::chrono::seconds(1));

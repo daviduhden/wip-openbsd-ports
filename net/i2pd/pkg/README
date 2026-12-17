@@ -170,3 +170,11 @@ This is a single-process policy. It does not confine data processed by
 i2pd and it has not replaced the daemon's own protocol validation.
 Native pledge and unveil behaviour still requires validation on the
 target OpenBSD release.
+
+A custom openbsd.pledge_file replaces the packaged policy; when it is set,
+the early startup pledge is skipped until the policy is read later in
+daemon startup. Treat a custom policy file as trusted administrator
+input. Custom unveil paths reject NUL bytes and canonical root "/";
+each listed path still receives read, write and create permissions.
+A reseed.file URL value is not supported as a filesystem path under the
+sandbox profile.

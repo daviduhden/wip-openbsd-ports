@@ -1,15 +1,17 @@
 Validate HTTPS certificates before sending index data or API keys.
-Use the configured native trust store instead of accepting every
-certificate, including for remote or redirected endpoints.
+Require a trusted native CA or an explicit certificate in all clients,
+including loopback nodes; do not accept self-signed certificates.
 
 Index: engine/crates/xerj-autoindex/src/esclient.rs
 --- engine/crates/xerj-autoindex/src/esclient.rs.orig
 +++ engine/crates/xerj-autoindex/src/esclient.rs
-@@ -1344,7 +1344,6 @@ impl Es {
-         // URL keeps them, including NO_PROXY. Same rule as `xerj mcp`.
-         let http = node_blocking_builder(url)
-             .timeout(Duration::from_secs(300))
--            .danger_accept_invalid_certs(true)
-             .build()
-             .context("build http client")?;
-         Ok(Es {
+@@ -1339,7 +1339,8 @@ pub(crate) fn node_blocking_builder(url:
+ /// (and every indexed document) to a man in the middle. Same host set as
+ /// `node_blocking_builder`, so a userinfo spoof is judged by its real host.
+ pub(crate) fn node_tls_bypass_allowed(url: &str) -> bool {
+-    xerj_common::localauth::url_is_loopback(url)
++    let _ = url;
++    false
+ }
+
+ /// The `XERJ_CA_CERT` fallback for every node client that has no explicit

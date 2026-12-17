@@ -3,12 +3,12 @@ COMMENT =		local search engine and MCP server for AI agents
 # Upstream CI and release artifacts cover x86_64 and aarch64 only.
 ONLY_FOR_ARCHS =	amd64 aarch64
 
-V =			1.0.0-rc.105
+V =			1.0.0-rc.107
 GH_ACCOUNT =		xerj-org
 GH_PROJECT =		xerj
 GH_TAGNAME =		v${V}
 # The upstream tag contains a hyphen; pkg(8) versions do not.
-PKGNAME =		xerj-1.0.0rc105
+PKGNAME =		xerj-1.0.0rc107
 
 CATEGORIES =		devel
 
@@ -27,7 +27,8 @@ SEPARATE_BUILD =	Yes
 
 # Only the server package provides the installed `xerj` binary.  Keep
 # upstream's default features (neural and decide-local); the neural model
-# is only downloaded when the administrator selects it at runtime.
+# is downloaded on first use by a new semantic_text index unless embedding
+# is restricted with --embed-mode lexical or XERJ_AUTO_NEURAL=0.
 WRKSRC =		${WRKDIST}/engine
 MODCARGO_CARGOTOML =	${WRKSRC}/Cargo.toml
 MODCARGO_CARGOLOCK =	${WRKSRC}/Cargo.lock

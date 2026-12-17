@@ -33,10 +33,11 @@ TLS-terminating proxy.  A self-signed certificate is generated only when
 TLS is enabled without certificate paths; supply a real certificate for
 any non-local service.
 
-The autoindex and corpus clients validate HTTPS certificates before sending
-index data or API keys. Self-signed servers require their certificate
-authority to be trusted by the client; an untrusted certificate is rejected
-even on loopback. The port removes upstream's implicit certificate bypass.
+The autoindex, corpus, and node clients validate HTTPS certificates before
+sending index data or API keys. Self-signed servers require an explicitly
+trusted certificate supplied with --ca-cert or XERJ_CA_CERT; an untrusted
+certificate is rejected even on loopback. The port disables upstream's
+loopback-only implicit certificate bypass.
 
 Live PostgreSQL sources (`xerj connect`) verify the database certificate
 and host name against the public Mozilla root set. A private database CA
@@ -52,11 +53,21 @@ The data directory is supplied by the administrator and should be
 writable only by the account running XERJ.  It contains the admin key,
 session material and index contents, so treat backups as sensitive.
 
-The default `neural` and `decide-local` features are built in, but the
-default embedding mode is lexical and nothing is downloaded at startup.
-A neural model (about 90 MB) is fetched only when `--embed-mode neural`
-is selected or configured.  Pre-download it or use a local model
-directory when the service has no outbound network.
+The default `neural` and `decide-local` features are built in.  With the
+default `embedding.mode = "auto"`, a new index with a `semantic_text`
+field downloads the built-in MiniLM model (about 90 MB) on first use and
+embeds with it; the creating request can wait for the download and load.
+If the model cannot load while offline, new indexes fall back to lexical
+embedding with a warning.  Existing corpora keep the embedder they
+recorded.  Set `XERJ_AUTO_NEURAL=0` or `--embed-mode lexical` to keep new
+indexes lexical; an index already built with the neural embedder does
+not open under lexical mode or after rollback to rc.105.  Do not copy
+vectors between indexes with different embedders using `_reindex`;
+re-ingest the source instead.
+
+The default compression level is `best` (zstd level 6); existing segments
+keep their compression until merged.  Flush admission and completion
+timeouts default to 300 and 600 seconds.
 
 OpenBSD has no RLIMIT_AS, so isolated PDF and spreadsheet workers cannot
 apply their upstream address-space cap. The spreadsheet CPU limit and
@@ -65,18 +76,26 @@ This is not a memory sandbox. Automatic total/available RAM and RSS probes
 are also unavailable on OpenBSD. Set memory and worker budgets explicitly
 rather than assuming that a memory-derived limit is enforced.
 
-The package version follows the upstream rc.105 tag, and the Cargo
-workspace declares the same version, so --version reports 1.0.0-rc.105.
+The package version follows the upstream rc.107 tag, and the Cargo
+workspace declares the same version, so --version reports 1.0.0-rc.107.
 The port preserves upstream's source metadata.
 
+`xerj search`, `xerj def`, `xerj prefetch`, and the default MCP
+`xerj_search` / `xerj_def` output use the LEANE Wire format.  Scripts
+parsing the older plain-text format should pass `--text` or `--prose`
+(`--json` for JSON), or use `verbose: true` for MCP.  `xerj init` on a
+loopback Unix node installs grep-rewriting hooks by default; pass
+`--no-hooks` to write only MCP and rule files.
+
 This package builds the public source tree and uses index format 3.
-Upstream's rc.105 binary release uses private components and format 4 or 5;
+Upstream's rc.107 binary release uses private components and format 4 or 5;
 this source build rejects those data directories. Keep separate data
 directories and backups when moving between the two distributions.
 
-New rc.105 segments use a different BM25 field-length encoding. The new
-reader accepts old segments, but rc.104 rejects the new encoding. Before
-upgrading, take a backup; downgrade requires restoring it or reindexing.
+New segments use a different BM25 field-length encoding than rc.104. The
+new reader accepts old segments, but rc.104 rejects the new encoding.
+Before upgrading, take a backup; downgrade requires restoring it or
+reindexing.
 
 Clients can automatically restart a local node from its recorded launch
 configuration. On OpenBSD, a missing or invalid record requires starting

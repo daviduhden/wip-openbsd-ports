@@ -1,0 +1,23 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+The rc.d(8) script runs Tor as the _tor service user with
+/etc/tor/torrc and /var/tor as state and configuration paths.
+
+Sandbox profile
+===============
+
+When Sandbox 1 is enabled, the OpenBSD port unveils only the packaged
+configuration and data paths, the resolver and time files, the packaged
+GeoIP files under /usr/local/share/tor, /dev/urandom and /dev/log. The
+final pledge policy is exec-free and does not grant error, exec or proc.
+Managed pluggable transports that require Tor to launch helper programs
+are therefore unavailable.
+
+Custom DataDirectory, %include or hidden-service paths outside that fixed
+list are denied. Keep custom layouts outside Sandbox, accepting the loss
+of process confinement, or adjust the port patch with a reviewed policy.
+Do not add exec or error to the pledge policy. Verify the syslog socket,
+reload, hidden-service creation and GeoIP loading on a native OpenBSD
+host before relying on the sandbox.

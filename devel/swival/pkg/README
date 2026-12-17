@@ -32,3 +32,9 @@ are not trusted. These checks do not resolve DNS or enable unsupported
 binds. Other configured hostname aliases retain the administrator's
 remote-bind policy even if name service resolves them to loopback.
 Configure a bearer token for those aliases.
+
+The A2A server refuses to start when bound to a non-loopback address
+without --serve-auth-token. Command middleware remains fail-open by
+upstream design: parse errors, missing executables, timeouts and nonzero
+exits allow the original command. Do not use it as the only security
+boundary. Only static review has been performed for this port.

@@ -1,6 +1,7 @@
-Default the tool-capable A2A server to loopback.
+Default the tool-capable A2A server to loopback and reject remote binds
+without an authentication token.
 Check browser requests for local bind spellings without resolving DNS;
-trust only legacy loopback hosts and the configured local authority.
+trust only exact localhost names and the configured local authority.
 
 Index: swival/a2a_server.py
 --- swival/a2a_server.py.orig
@@ -18,7 +19,7 @@ Index: swival/a2a_server.py
  from dataclasses import dataclass, field
  from typing import Any
 +from urllib.parse import urlsplit
-
+ 
  from starlette.applications import Starlette
  from starlette.requests import Request
 @@ -281,7 +283,7 @@ class A2aServer:
@@ -30,10 +31,22 @@ Index: swival/a2a_server.py
          port: int = 8080,
          auth_token: str | None = None,
          ttl: int = DEFAULT_TTL,
-@@ -514,6 +516,68 @@ class A2aServer:
+@@ -298,6 +300,11 @@ class A2aServer:
+         self.host = host
+         self.port = port
+         self.auth_token = auth_token
++        if not self._is_loopback_host(host) and not auth_token:
++            raise ValueError(
++                "A2A server requires an authentication token when bound "
++                "to a non-loopback address"
++            )
+         self.ttl = ttl
+         self.max_sessions = max_sessions
+         self.heartbeat_interval = heartbeat_interval
+@@ -514,6 +521,66 @@ class A2aServer:
      # Auth
      # ------------------------------------------------------------------
-
+ 
 +    @staticmethod
 +    def _is_loopback_host(host: str | None) -> bool:
 +        """Classify local names and address literals without resolving DNS."""
@@ -41,9 +54,7 @@ Index: swival/a2a_server.py
 +            return False
 +        host = host.lower()
 +        # OpenBSD resolves these reserved names locally, without DNS.
-+        if host in ("localhost", "localhost.") or host.endswith(
-+            (".localhost", ".localhost.")
-+        ):
++        if host in ("localhost", "localhost."):
 +            return True
 +        try:
 +            address = ipaddress.ip_address(host)
@@ -99,7 +110,7 @@ Index: swival/a2a_server.py
      def _check_auth(self, request: Request) -> str | None:
          """Check bearer auth if configured. Returns error message or None."""
          if not self.auth_token:
-@@ -1005,6 +1069,12 @@ class A2aServer:
+@@ -1005,6 +1072,12 @@ class A2aServer:
          self, request: Request
      ) -> JSONResponse | StreamingResponse:
          """Handle JSON-RPC 2.0 requests at POST /."""

@@ -1,5 +1,7 @@
 COMMENT =		coding agent for AI models
 
+# Newer 1.9.x releases pin litellm 1.112.2 (anyio>=4.14), which the
+# official py-anyio 4.10.0 does not satisfy.
 MODPY_DISTV =		1.9.4
 GH_ACCOUNT =		swival
 GH_PROJECT =		swival
@@ -17,10 +19,10 @@ MODPY_PYBUILD =		hatchling
 
 BUILD_DEPENDS =		devel/py-hatchling>=1.33.0
 
-# Upstream pins litellm 1.108.4; 1.108.31 is the packaged LTS bugfix.
+# Upstream pins litellm 1.108.4; 1.108.32 is the packaged LTS bugfix.
 RUN_DEPENDS =		converters/py-html-to-markdown>=3.22.0,<4 \
 			devel/py-google-cloud-aiplatform>=2.7.0,<3 \
-			devel/py-litellm=1.108.31 \
+			devel/py-litellm=1.108.32 \
 			devel/py-mcp>=2.3.0,<3 \
 			devel/py-prompt_toolkit>=3.0.53 \
 			devel/py-rich>=15.0.0 \

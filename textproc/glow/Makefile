@@ -1,5 +1,6 @@
 COMMENT =		render markdown on the command line
 
+# 3.1.0 requires Go >=1.27.4; the official lang/go is 1.27.3.
 MODGO_MODNAME =		charm.land/glow/v3
 MODGO_VERSION =		v3.0.0
 

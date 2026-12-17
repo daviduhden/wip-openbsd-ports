@@ -2,6 +2,8 @@ COMMENT =	tokenizers with a focus on performance
 
 MODPY_DISTV =	0.23.3
 REVISION =       0
+# LiteLLM requires tokenizers <1.0.
+PORTROACH =	limit:^0\.
 DISTNAME =	tokenizers-${MODPY_DISTV}
 PKGNAME =	py-${DISTNAME}
 

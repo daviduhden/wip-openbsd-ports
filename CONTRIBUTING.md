@@ -10,44 +10,71 @@ Contributors are responsible for ensuring that their changes work as intended an
 
 ## Plan the change
 
-Read [AGENTS.md](AGENTS.md), [SKILLS.md](SKILLS.md) and
-[SECURITY.md](SECURITY.md). See the [architecture decisions](docs/consolidation.md)
-for the boundaries between the controller, operator socket and public commands.
-Describe the existing behavior, the intended result and any compatibility
-or recovery implications. Keep unrelated changes separate.
+Read [AGENTS.md](AGENTS.md), [README.md](README.md),
+[docs/BUILDING.md](docs/BUILDING.md), [docs/UPDATE.md](docs/UPDATE.md), and
+[docs/agent-knowledge-validation.md](docs/agent-knowledge-validation.md).
+Load the narrowest relevant skill under `.agents/skills/*/SKILL.md` before
+working on a port.
 
-For static-only work, report what you inspected and which checks remain
-pending. Obtain explicit authorization before invoking GHC or Cabal, running
-project or dependency code, starting services or changing the host. A
-static review alone cannot qualify a build for deployment.
+Use `./fetch-ports.ksh --list` as the authoritative inventory. Ports use
+`category/port` paths, with nested `category/group/port` subports where
+appropriate; distinguish directory subports from `MULTI_PACKAGES` ports. Do
+not rely on a hard-coded port list.
 
-## Choose regression coverage
+For an update, follow the integral procedure in
+`.agents/skills/openbsd-port-update/SKILL.md` and
+[docs/UPDATE.md](docs/UPDATE.md): review local, upstream, and official-port
+sources; keep or retire patches with a recorded reason; bump version carriers
+only after source review; and regenerate dependency metadata with the matching
+OpenBSD module. Every patch must target one file, have a relative `Index:`
+header and a rationale wrapped to 72 columns, and apply with zero fuzz. Check
+patch style with
+`.agents/skills/openbsd-port-patches/scripts/check-patch-style.ksh`.
 
-| Change | Review and verification |
-|---|---|
-| Configuration or credentials | Compare both TOML examples, CLI validation, daemon startup checks and the installed service profile. Include refused inputs and permission failures. |
-| Socket or CLI | Check UTF-8 byte lengths, wrong versions, truncated requests, stale IDs, lost acknowledgements and text and JSON output. Update the manual. |
-| Contact, group or public command | Exercise admission limits, delayed or invalidated messages, the selected chat, loss of role and an uncertain send after reservation. Review the integration fixture and read-only SQL against the prepared schemas. |
-| Persistence | Check both stores together, registry and markers, interrupted operations and stopped-service restore. Document any migration, permission or backup change. |
-| Transport or dependencies | Review both selected master commits, native gitlinks and patches. Test issuance and peer-selected relays independently. Recheck network behavior under proxy loss. |
-| Packaging | Run the staged install test and review the service, AppArmor, nftables and OpenBSD paths on their targets. |
+Do not hand-edit generated `distinfo`, `pkg/PLIST*`, `crates.inc`,
+`modules.inc`, or `cabal.inc` files. Regenerate them in a matching OpenBSD
+tree or record them as deferred with the required validation. Keep unrelated
+ports and overlay files unchanged.
 
-Use the [build instructions](INSTALL.md) and [manual validation matrix](docs/validation.md)
-for authorized checks. Each preparation resolves both upstream branches
-again. Retain the source record with the solver plan and identify which
-inputs each result covers. The hosted workflows are manual only. A hosted
-integration build still requires a separate private-relay run.
+## Validate changes
 
-## Prepare review evidence
+Static preflight is available with:
 
-Update one maintenance guide with a concrete decision or review technique.
-After authorization, use `python3 scripts/validate-agent-knowledge.py --scope worktree`
-or the [range procedure](SKILLS.md#reviewing-knowledge-changes) for a series
-of commits. Check the substance of the guidance in the actual diff.
+```sh
+perl tools/port-preflight.pl --official-tree /path/to/ports category/port
+```
 
-Summarize affected components, risks, rollback limits, exact platforms,
-checks performed and outstanding failures. Keep all test identities disposable
-and all relays private. Public example URIs are invalid fixtures. Exclude
-credentials, messages, live databases, invitation URIs and raw upstream
-diagnostics from review material. Report suspected security problems
-privately as described in [SECURITY.md](SECURITY.md).
+Use `ksh fetch-ports.ksh --copy-only` only with a matching OpenBSD ports tree
+and review destination permissions before copying. Patch regeneration and
+`make update-patches` require a matching tree; review the generated patches
+and verify the complete series against a pristine extraction with zero fuzz.
+Run `prove -v tools/t/perl-tools.t` after changing Perl tools, and
+`actionlint`/`yamllint` after workflow or tracked YAML changes.
+
+Real `make fetch`, `checksum`, `extract`, `patch`, `configure`, `build`,
+`fake`, `port-lib-depends-check`, `package`, and test runs require a matching
+OpenBSD environment with a separate package environment. Report only checks
+that actually ran; do not use `bulk-build.pl` or `gen-manifests-and-test.pl` as
+a substitute for reviewing a change. If a matching environment is unavailable,
+report static validation and the outstanding native checks.
+
+Every change requires reviewing and updating the applicable `AGENTS.md` or
+`.agents/skills/*/SKILL.md` knowledge. Run:
+
+```sh
+perl scripts/validate-agent-knowledge.pl --scope worktree
+```
+
+Keep local Markdown links and referenced paths valid, review
+`git diff --check`, and report the **Agent & Skills Synchronization** result
+in your final summary.
+
+## Commits, artifacts, and conduct
+
+Commit only files needed for the task, with an imperative subject usually
+prefixed by `category/port:` for port-specific changes. Do not commit
+`audit/`, `logs/`, work directories, packages, or downloaded distfiles. Use
+US English for documentation, comments, and user-facing output, preserve
+unrelated local changes, and do not add AI author/co-author attribution.
+Follow [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and keep workflows manual-only
+with immutable action pins.

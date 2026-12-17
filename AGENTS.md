@@ -490,6 +490,11 @@ workflow that needs them.
 - Add a skill only for a distinct, recurring workflow; do not create empty or
   overlapping skills.
 - Remove instructions for tools or procedures that no longer exist.
+- Keep the contribution workflow, validation commands, and local links in
+  [CONTRIBUTING.md](CONTRIBUTING.md) aligned with this file,
+  [README.md](README.md), [docs/BUILDING.md](docs/BUILDING.md),
+  [docs/UPDATE.md](docs/UPDATE.md), and the skills; keep
+  [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) consistent with repository policy.
 - Keep this documentation out of release tracking and version inventories.
   Update it as part of the change that alters the convention, without
   rewriting unaffected sections.

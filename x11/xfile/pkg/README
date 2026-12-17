@@ -54,3 +54,8 @@ applications, select org.freedesktop.FileManager1 yourself, e.g. with
 xdg-mime default (from devel/xdg-utils) or through the settings of your
 desktop environment; installing this package does not change any
 per-user preferences.
+
+The xfile-xdgsvc D-Bus shim still resolves xfile or a configured browser
+through PATH with posix_spawnp and does not request descriptor closure on
+spawn. This is recorded as an accepted static residual pending native
+D-Bus/session and descriptor review.

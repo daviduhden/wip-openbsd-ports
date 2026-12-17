@@ -26,10 +26,12 @@ The core service is used for operations that require root privileges,
 such as configuring vnd(4) loop devices, mounting and unmounting
 filesystems, changing ownership of device nodes, and running newfs(8)
 when an OpenBSD FFS filesystem is created inside a volume. The ownership
-request accepts only character or block device nodes directly under
-/dev; it cannot chown an arbitrary file or follow a symbolic link outside
-that directory. It does not limit which raw device under /dev may be
-transferred, so the doas rule must still be restricted to trusted users.
+request accepts only OpenBSD vnd(4) character devices (/dev/vndNc and
+/dev/rvndNc); other files and devices are rejected. Filesystem checks
+are likewise limited to vnd(4) devices before the fsck command is built.
+Child helper processes close unrelated inherited descriptors. The doas
+rule must still be restricted to trusted users because the core service
+remains root-equivalent.
 
 Filesystem creation
 ===================
@@ -44,3 +46,8 @@ disk label requires privileged ioctls on OpenBSD.
 Noninteractive creation retains FAT as its default. Request FFS
 explicitly with --filesystem=FFS. Without a passwordless doas rule, use
 interactive mode so VeraCrypt can request your account password.
+
+The FFS formatter guard requires an existing unmounted VeraCrypt volume
+entry for the selected device, but it does not independently enumerate
+mounts performed through a different path. Verify that the block device
+is not mounted elsewhere before formatting on a native OpenBSD host.

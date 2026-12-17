@@ -1,0 +1,59 @@
+Close inherited descriptors in the OpenBSD child before exec.
+Keep the error pipe at descriptor 3 with FD_CLOEXEC so only stdio and
+the error channel survive into privileged helper processes. Preserve an
+error pipe that initially occupied a standard descriptor.
+
+Index: Platform/Unix/Process.cpp
+--- Platform/Unix/Process.cpp.orig
++++ Platform/Unix/Process.cpp
+@@ -436,6 +436,19 @@ namespace VeraCrypt
+ 
+ 		if (forkedPid == 0)
+ 		{
++			int exceptionFD = exceptionPipe.GetWriteFD();
++#ifdef TC_OPENBSD
++			// A pipe may occupy fd 0/1/2 when stdio was closed. Preserve
++			// the error pipe above stdio before redirecting the child.
++			if (exceptionFD < 3)
++			{
++				int movedFD = fcntl (exceptionFD, F_DUPFD, 3);
++				if (movedFD == -1)
++					_exit (1);
++				close (exceptionFD);
++				exceptionFD = movedFD;
++			}
++#endif
+ 			try
+ 			{
+ 				try
+@@ -472,7 +485,20 @@ namespace VeraCrypt
+ 					throw_sys_if (dup2 (errPipe.GetWriteFD(), STDERR_FILENO) == -1);
+ 					if (errPipe.PeekWriteFD() != STDERR_FILENO)
+ 						errPipe.Close();
+-					exceptionPipe.GetWriteFD();
++#ifdef TC_OPENBSD
++					// Keep only the stdio descriptors and the error pipe
++					// in the child. Place the error pipe at fd 3 so it can
++					// be marked close-on-exec and closefrom(4) removes every
++					// unrelated inherited descriptor.
++					if (exceptionFD != 3)
++					{
++						throw_sys_if (dup2 (exceptionFD, 3) == -1);
++						close (exceptionFD);
++						exceptionFD = 3;
++					}
++					throw_sys_if (fcntl (exceptionFD, F_SETFD, FD_CLOEXEC) == -1);
++					closefrom (4);
++#endif
+ 
+ 					if (execFunctor)
+ 					{
+@@ -501,7 +527,7 @@ namespace VeraCrypt
+ 			{
+ 				try
+ 				{
+-					shared_ptr <Stream> outputStream (new FileStream (exceptionPipe.GetWriteFD()));
++					shared_ptr <Stream> outputStream (new FileStream (exceptionFD));
+ 					e.Serialize (outputStream);
+ 				}
+ 				catch (...) { }

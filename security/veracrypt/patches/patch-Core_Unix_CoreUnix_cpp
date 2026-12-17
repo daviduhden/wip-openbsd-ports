@@ -1,6 +1,6 @@
-Restrict the elevated chown request to device nodes under /dev.
-Volume creation only transfers ownership of the device it is about to
-open. Resolve the path first so symlinks cannot redirect the chown.
+Restrict elevated chown to vnd devices and validate fsck device paths.
+Volume creation only transfers vnd device ownership; validate the fsck
+device before it reaches a shell command.
 
 Index: Core/Unix/CoreUnix.cpp
 --- Core/Unix/CoreUnix.cpp.orig
@@ -15,7 +15,39 @@ Index: Core/Unix/CoreUnix.cpp
  #include "Platform/FileStream.h"
  #include "Platform/MemoryStream.h"
  #include "Platform/SystemLog.h"
-@@ -1625,7 +1628,40 @@ namespace VeraCrypt
+@@ -229,8 +232,31 @@ namespace VeraCrypt
+ 	{
+ 	}
+
++#ifdef TC_OPENBSD
++	static bool IsOpenBSDVndDevicePath (const string &path)
++	{
++		size_t pos = 0;
++		if (path.compare (0, 9, "/dev/rvnd") == 0)
++			pos = 9;
++		else if (path.compare (0, 8, "/dev/vnd") == 0)
++			pos = 8;
++		else
++			return false;
++
++		size_t numberStart = pos;
++		while (pos < path.size () && path[pos] >= '0' && path[pos] <= '9')
++			++pos;
++
++		return pos > numberStart && pos + 1 == path.size () && path[pos] == 'c';
++	}
++#endif
++
+ 	void CoreUnix::CheckFilesystem (shared_ptr <VolumeInfo> mountedVolume, bool repair) const
+ 	{
++#ifdef TC_OPENBSD
++		if (!mountedVolume || !IsOpenBSDVndDevicePath (string (mountedVolume->VirtualDevice)))
++			throw ParameterIncorrect (SRC_POS);
++#endif
+ 		if (!mountedVolume->MountPoint.IsEmpty())
+ 			DismountFilesystem (mountedVolume->MountPoint, false);
+
+@@ -1625,7 +1651,39 @@ namespace VeraCrypt
 
  	void CoreUnix::SetFileOwner (const FilesystemPath &path, const UserId &owner) const
  	{
@@ -45,8 +77,7 @@ Index: Core/Unix/CoreUnix.cpp
 +			throw ParameterIncorrect (SRC_POS);
 +
 +		string target (resolved);
-+		if (target.compare (0, 5, "/dev/") != 0 ||
-+			target.find ('/', 5) != string::npos)
++		if (!IsOpenBSDVndDevicePath (target))
 +			throw ParameterIncorrect (SRC_POS);
 +
 +		throw_sys_sub_if (chown (target.c_str (), owner.SystemId, (gid_t) -1) == -1, target);

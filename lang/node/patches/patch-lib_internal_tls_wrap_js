@@ -1,14 +1,21 @@
-Reject pskCallback when LibreSSL has no PSK support.
+Reject pskCallback for both client and server when LibreSSL has no
+PSK support.
 
 Index: lib/internal/tls/wrap.js
 --- lib/internal/tls/wrap.js.orig
 +++ lib/internal/tls/wrap.js
-@@ -1052,0 +1053,8 @@ TLSSocket.prototype._init = function(soc
+@@ -1046,6 +1046,14 @@ TLSSocket.prototype._init = function(soc
+     this.on('newListener', keylogNewListener);
+   }
+ 
 +  if (options.pskCallback && !ssl.enablePskCallback) {
-+    // LibreSSL is built without PSK support.  Reject the option instead of
-+    // silently negotiating without the requested authentication mode.
++    // LibreSSL is built without PSK support. Reject the option for both
++    // clients and servers instead of silently negotiating without PSK.
 +    throw new ERR_INVALID_ARG_VALUE(
 +      'options.pskCallback', options.pskCallback,
 +      'is not supported with LibreSSL');
 +  }
 +
+   if (options.isServer) {
+     ssl.onhandshakestart = onhandshakestart;
+     ssl.onhandshakedone = onhandshakedone;

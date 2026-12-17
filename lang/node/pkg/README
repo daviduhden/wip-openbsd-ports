@@ -44,3 +44,10 @@ Node runtime does not establish addon compatibility.
 Compilation, generated package contents, V8, TLS, pledge/unveil and the
 complete regression suite still require validation on a native OpenBSD
 host. Static patch review is not runtime evidence.
+
+The bundled lib/node_modules/node-pledge addon is a generic JavaScript
+binding, not a Node.js sandbox. The port rejects malformed promise lists,
+embedded NUL bytes and the exact exec and error promise tokens in both
+shipped source variants (pledge.cc and the installed pledge_10x.cc), and
+passes NULL execpromises. Node still runs arbitrary JavaScript with the
+invoking user's authority and retains V8/JIT behaviour documented above.

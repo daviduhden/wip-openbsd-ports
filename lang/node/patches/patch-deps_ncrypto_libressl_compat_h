@@ -1,11 +1,11 @@
-Check RSA modulus parity and DSA subgroup membership in the fallback.
-LibreSSL has no EVP_PKEY_public_check, so this compatibility helper must
-reject malformed keys just as strictly.
+Provide LibreSSL key checks through low-level primitives.
+Reject all DH public-key errors and validate DSA group, public and
+private values.
 
 Index: deps/ncrypto/libressl_compat.h
 --- /dev/null
 +++ deps/ncrypto/libressl_compat.h
-@@ -0,0 +1,219 @@
+@@ -0,0 +1,237 @@
 +#pragma once
 +
 +// Compatibility helpers for building ncrypto against LibreSSL.
@@ -124,6 +124,9 @@ Index: deps/ncrypto/libressl_compat.h
 +      DSA_get0_key(dsa, &pub, nullptr);
 +      if (p == nullptr || q == nullptr || g == nullptr || pub == nullptr)
 +        return 0;
++      if (BN_is_negative(p) || BN_is_zero(p) || BN_is_negative(q) ||
++          BN_is_zero(q) || BN_is_negative(g) || BN_is_zero(g))
++        return 0;
 +      if (BN_is_negative(pub) || BN_is_zero(pub) || BN_cmp(pub, p) >= 0)
 +        return 0;
 +      // RFC 3279: the public value must lie in the order-q subgroup.
@@ -152,8 +155,9 @@ Index: deps/ncrypto/libressl_compat.h
 +      DH_get0_key(dh, &pub, nullptr);
 +      if (p == nullptr || g == nullptr || pub == nullptr) return 0;
 +      if (DH_check_pub_key(dh, pub, &codes) != 1) return 0;
-+      if (codes & (DH_CHECK_PUBKEY_TOO_SMALL | DH_CHECK_PUBKEY_TOO_LARGE))
-+        return 0;
++      // Reject every reported DH public-key error, including
++      // DH_CHECK_PUBKEY_INVALID (0x04) which LibreSSL 4.4 defines.
++      if (codes != 0) return 0;
 +      return 1;
 +    }
 +    case EVP_PKEY_ED25519:
@@ -197,6 +201,20 @@ Index: deps/ncrypto/libressl_compat.h
 +      if (pub != nullptr &&
 +          (BN_is_negative(pub) || BN_is_zero(pub) || BN_cmp(pub, p) >= 0))
 +        return 0;
++      if (pub != nullptr) {
++        BN_CTX* bn_ctx = BN_CTX_new();
++        BIGNUM* check = BN_new();
++        if (bn_ctx == nullptr || check == nullptr) {
++          BN_CTX_free(bn_ctx);
++          BN_free(check);
++          return 0;
++        }
++        int valid = BN_mod_exp(check, g, priv, p, bn_ctx) == 1 &&
++                    BN_cmp(check, pub) == 0;
++        BN_CTX_free(bn_ctx);
++        BN_free(check);
++        if (!valid) return 0;
++      }
 +      return 1;
 +    }
 +    case EVP_PKEY_DH: {

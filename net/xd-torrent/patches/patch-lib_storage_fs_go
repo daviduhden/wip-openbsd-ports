@@ -1,0 +1,15 @@
+Validate torrent metadata before creating storage paths.
+
+Index: lib/storage/fs.go
+--- lib/storage/fs.go.orig
++++ lib/storage/fs.go
+@@ -684,6 +684,9 @@ func (st *FsStorage) OpenTorrent(info *m
+ }
+ 
+ func (st *FsStorage) openTorrent(info *metainfo.TorrentFile, rootpath string) (t Torrent, err error) {
++	if err = info.Info.Validate(); err != nil {
++		return
++	}
+ 	basepath := st.FS.Join(rootpath, info.TorrentName())
+ 	if !info.IsSingleFile() {
+ 		// create directory

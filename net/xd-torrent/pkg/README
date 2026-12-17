@@ -1,0 +1,17 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+The xd rc.d(8) script runs xd-torrent as the _xd user with storage under
+/var/xd (mode 0700). Torrent metadata is validated so names and file paths
+cannot contain empty, "." or ".." components, slash/backslash separators
+or NUL bytes; malformed metadata is rejected before allocation or
+deletion.
+
+The HTTP RPC interface is enabled by default on 127.0.0.1:1776 without
+authentication. Any local user or process that can reach loopback can
+add, change or remove torrents. Do not bind it to a non-loopback address
+without firewall protection and a trusted client environment. The
+optional pprof listener is also unauthenticated and loopback-only.
+No pledge/unveil policy is provided because storage and RPC paths are
+configuration-dependent. Native build and service checks remain needed.

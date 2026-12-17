@@ -1,0 +1,81 @@
+Validate torrent metadata names and file paths before use.
+
+Index: lib/metainfo/metainfo.go
+--- lib/metainfo/metainfo.go.orig
++++ lib/metainfo/metainfo.go
+@@ -4,11 +4,13 @@ import (
+ 	"bytes"
+ 	"crypto/sha1"
+ 	"encoding/hex"
++	"fmt"
+ 	"github.com/majestrate/XD/lib/common"
+ 	"github.com/majestrate/XD/lib/log"
+ 	"github.com/zeebo/bencode"
+ 	"io"
+ 	"path/filepath"
++	"strings"
+ )
+ 
+ type FilePath []string
+@@ -23,6 +25,31 @@ func (f FilePath) FilePath(base string)
+ 	return filepath.Join(f...)
+ }
+ 
++func validPathComponent(s string) bool {
++	if s == "" || s == "." || s == ".." {
++		return false
++	}
++	return !strings.ContainsAny(s, "/\\\x00")
++}
++
++// Validate rejects metadata that could escape the configured storage root.
++func (i Info) Validate() error {
++	if !validPathComponent(i.Path) {
++		return fmt.Errorf("invalid torrent name %q", i.Path)
++	}
++	for _, f := range i.Files {
++		if len(f.Path) == 0 {
++			return fmt.Errorf("torrent file has empty path")
++		}
++		for _, part := range f.Path {
++			if !validPathComponent(part) {
++				return fmt.Errorf("invalid torrent path component %q", part)
++			}
++		}
++	}
++	return nil
++}
++
+ type FileInfo struct {
+ 	// length of file
+ 	Length uint64 `bencode:"length"`
+@@ -166,6 +193,9 @@ func (tf *TorrentFile) BDecode(r io.Read
+ 		return
+ 	}
+ 	err = bencode.DecodeBytes(tf.RawInfo, &tf.Info)
++	if err == nil {
++		err = tf.Info.Validate()
++	}
+ 	return
+ }
+ 
+@@ -179,6 +209,9 @@ func TorrentFileFromInfoBytes(bytes []by
+ 		RawInfo: bytes,
+ 	}
+ 	err = bencode.DecodeBytes(tf.RawInfo, &tf.Info)
++	if err == nil {
++		err = tf.Info.Validate()
++	}
+ 	if err != nil {
+ 		tf = nil
+ 	}
+@@ -186,6 +219,9 @@ func TorrentFileFromInfoBytes(bytes []by
+ }
+ 
+ func TorrentFileFromInfo(info Info) (tf *TorrentFile, err error) {
++	if err = info.Validate(); err != nil {
++		return
++	}
+ 	tf = &TorrentFile{
+ 		Info: info,
+ 	}

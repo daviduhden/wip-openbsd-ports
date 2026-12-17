@@ -6,7 +6,7 @@ MODPY_DISTV =	3.0.53
 DISTNAME =	prompt_toolkit-${MODPY_DISTV}
 PKGNAME =	py-${DISTNAME}
 REVISION =       0
-EPOCH =		0
+EPOCH =		1
 
 CATEGORIES =	devel
 
@@ -21,6 +21,7 @@ MODPY_PI =	Yes
 
 PORTHOME =	${WRKDIR}
 
-RUN_DEPENDS =	devel/py-wcwidth>=0.1.4
+RUN_DEPENDS =	devel/py-wcwidth>=0.1.4 \
+		textproc/py-pygments
 
 .include <bsd.port.mk>

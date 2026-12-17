@@ -16,7 +16,7 @@ PERMIT_PACKAGE =	Yes
 
 WANTLIB += ICE SM X11 Xcursor Xext Xfixes Xft Xrandr Xpm Xrender
 WANTLIB += c cairo fontconfig gobject-2.0 iconv intl m png
-WANTLIB += rsvg-2 event_core
+WANTLIB += rsvg-2 event_core xkbcommon
 
 SITES =		https://github.com/fvwmorg/fvwm3/releases/download/${VERSION}/
 
@@ -25,6 +25,7 @@ BUILD_DEPENDS +=	textproc/asciidoctor \
 
 LIB_DEPENDS +=	graphics/png \
 		x11/gnome/librsvg \
+		x11/xkbcommon \
 		devel/libevent2
 
 SUBST_VARS =	VERSION
@@ -41,8 +42,6 @@ CONFIGURE_ENV +=		CPPFLAGS="${CPPFLAGS} -I${LOCALBASE}/include" \
 			LDFLAGS="${LDFLAGS} -L${LOCALBASE}/lib"
 
 DEBUG_PACKAGES =       ${BUILD_PACKAGES}
-
-USE_GMAKE =	yes
 
 post-install:
 	sh ${FILESDIR}/rename-paths.sh "${WRKINST}${TRUEPREFIX}"

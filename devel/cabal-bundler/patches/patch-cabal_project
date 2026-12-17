@@ -1,0 +1,82 @@
+Build only cabal-bundler and peura, and constrain dependencies for
+GHC 9.14 and Cabal 3.16.
+
+Index: cabal.project
+--- cabal.project.orig
++++ cabal.project
+@@ -1,21 +1,8 @@
+ with-compiler: ghc
+-index-state: 2026-01-01T00:00:00Z
++index-state: 2026-12-16T00:00:00Z
+ tests: True
+
+ packages: cabal-bundler
+-packages: cabal-core-inspection
+-packages: cabal-deps
+-packages: cabal-diff
+-packages: cabal-docspec
+-packages: cabal-env
+-packages: cabal-haddock-server
+-packages: cabal-hasklint
+-packages: cabal-hie
+-packages: cabal-iface-query
+-
+-packages: cabal-store-check
+-packages: cabal-store-gc
+-
+ packages: peura
+
+ -- compatibility with new directory
+@@ -27,11 +14,13 @@ package *
+ package peura
+   flags: -concurrent-output
+
+-constraints: Cabal ^>=3.12.1.0
++constraints: Cabal >=3.12.1.0 && <3.17
+
+ -- some constraints to force latest versions
+ constraints: optics-core ^>=0.4.1
+-constraints: aeson ^>=2.2.1.0
++constraints: aeson >=2.2.1.0 && <2.3
++constraints: cabal-install-parsers ==0.6.3
++constraints: cabal-plan ==0.7.6.1
+
+
+ constraints: directory     installed
+@@ -47,8 +36,7 @@ constraints: transformers  installed
+ --   tag: 66ef795dd4d13d54aa5be5e13a07e9f495950e5e
+
+ -- For local dev these can be used:
+-packages: extras/gentle-introduction-*.tar.gz
+-packages: extras/hooglite-*.tar.gz
++packages: gentle-introduction-2024.4.1
+
+ -- Always use ghc-lib-parser.
+ constraints: ghc-lib-parser-ex -no-ghc-lib -auto
+@@ -62,17 +50,19 @@ constraints: splitmix ==0.1.2
+ -- Warp without x509
+ constraints: warp -x509
+
+-allow-newer: hooglite:Cabal
+-allow-newer: hooglite:base
+-allow-newer: hooglite:containers
+-allow-newer: hooglite:filepath
+-allow-newer: hooglite:ghc-lib-parser
+-allow-newer: hooglite:ghc-lib-parser-ex
+-
++allow-newer: gentle-introduction:Cabal
+ allow-newer: gentle-introduction:base
+ allow-newer: gentle-introduction:containers
+ allow-newer: gentle-introduction:filepath
++allow-newer: gentle-introduction:hashable
+
+ allow-newer: serialise-0.2.6.0:strict
+ allow-newer: serialise-0.2.6.0:these
+ allow-newer: cabal-install-parsers:tar
++allow-newer: cabal-install-parsers:base
++allow-newer: cabal-install-parsers:Cabal-syntax
++allow-newer: cabal-install-parsers:containers
++allow-newer: cabal-install-parsers:time
++allow-newer: cabal-plan:base
++allow-newer: cabal-plan:containers
++allow-newer: splitmix:base

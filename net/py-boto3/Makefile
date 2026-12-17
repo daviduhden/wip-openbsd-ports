@@ -1,5 +1,6 @@
 COMMENT =		AWS SDK for Python
 
+# 1.45.x requires py-botocore>=1.45; the official py-botocore is 1.44.23.
 MODPY_DISTV =	1.44.23
 DISTNAME =	boto3-${MODPY_DISTV}
 PKGNAME =		py-${DISTNAME}

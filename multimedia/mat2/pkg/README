@@ -1,0 +1,17 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+mat2 inspects and cleans untrusted media and archives and invokes external
+helpers (ffmpeg, exiftool and related parsers) with the invoking user's
+permissions. Run it on untrusted files only with that threat model in
+mind; it has no pledge/unveil or helper sandbox.
+
+The local archive patch rejects absolute paths and tar members escaping
+the temporary extraction root, and applies tarfile's data filter. Zip
+extraction still relies on the standard library's member sanitization and
+does not separately reject every symlink or special member; tar errors
+other than OSError may propagate, and temporary cleanup on some error
+paths should be verified. Only static review has been performed; native
+archive traversal, symlink, special-member and cleanup tests remain
+outstanding.

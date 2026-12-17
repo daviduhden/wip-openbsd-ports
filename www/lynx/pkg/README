@@ -28,3 +28,18 @@ and secure NNTP connections verify the certificate chain and server
 name. The force_ssl_prompt setting still controls explicit user
 decisions about untrusted certificates; the default remains to reject
 them.
+
+Configuration parsing and stdin temporary-file setup occur before the
+unveil/pledge policy is installed, because configuration and command-line
+options determine the paths that must be unveiled. The policy therefore
+confines the browser session after configuration, not initial option or
+configuration parsing. Explicitly configured TLS CA files, CA directories,
+client certificate and client key paths must exist when selected; failure
+to unveil or find them aborts startup instead of silently using a
+different trust store. The utmp(5) file is unveiled read-only so terminal
+selectivity checks retain their behavior.
+
+The LibreSSL backend loads the default system verify paths and then adds
+a configured SSL_cert_file/SSL_CERT_FILE bundle, so configured CA files
+augment rather than replace system trust roots. Keep that behavior in
+mind when a strict private CA pin is intended.

@@ -3,14 +3,16 @@ Reject root and invalid HOME, disable external programs, and lock the
 in-process unveil policy before installing an exec-free pledge policy.
 Do not let a current-directory rule expose HOME through an ancestor.
 Cover both LibreSSL default CA bundle names and configured identities.
+Require explicitly configured TLS files and directories, reject missing
+or directory-valued required files, and add utmp.
 
 Index: src/LYMain.c
 --- src/LYMain.c.orig
 +++ src/LYMain.c
-@@ -1039,6 +1039,394 @@ static void SetLocale(void)
+@@ -1039,6 +1039,415 @@ static void SetLocale(void)
      LYSetTextDomain();
  }
-
+ 
 +#ifdef __OpenBSD__
 +struct UnveilRule {
 +    struct UnveilRule *next;
@@ -186,6 +188,13 @@ Index: src/LYMain.c
 +	return;
 +    }
 +    if (stat(resolved, &st) != 0 || !S_ISDIR(st.st_mode)) {
++	if (required) {
++	    fprintf(stderr, "%s: required unveil path is not a directory: %s\n",
++		    getprogname(), path);
++	    if (LYCursesON)
++		stop_curses();
++	    exit_immediately(EXIT_FAILURE);
++	}
 +	free(resolved);
 +	return;
 +    }
@@ -263,6 +272,13 @@ Index: src/LYMain.c
 +    if (resolved != NULL) {
 +	if (stat(resolved, &st) == 0 && S_ISDIR(st.st_mode)) {
 +	    /* This helper is for files, never whole directories. */
++	    if (required) {
++		fprintf(stderr, "%s: required unveil path is not a file: %s\n",
++			getprogname(), path);
++		if (LYCursesON)
++		    stop_curses();
++		exit_immediately(EXIT_FAILURE);
++	    }
 +	    free(resolved);
 +	    return;
 +	}
@@ -284,6 +300,13 @@ Index: src/LYMain.c
 +    if (errno != ENOENT) {
 +	unveil_fatal(path);
 +	return;
++    }
++    if (required) {
++	fprintf(stderr, "%s: required unveil file does not exist: %s\n",
++		getprogname(), path);
++	if (LYCursesON)
++	    stop_curses();
++	exit_immediately(EXIT_FAILURE);
 +    }
 +    StrAllocCopy(copy, path);
 +    slash = strrchr(copy, '/');
@@ -402,9 +425,9 @@ Index: src/LYMain.c
  /*
   * Wow!  Someone wants to start up Lynx.
   */
-@@ -2182,6 +2570,185 @@ int main(int argc,
+@@ -2182,6 +2591,189 @@ int main(int argc,
      }
-
+ 
      /*
 +     * Disabling features requiring 'proc' + 'exec' and applying the
 +     * OpenBSD sandbox.  Reads are limited to help/configuration, TLS
@@ -497,6 +520,7 @@ Index: src/LYMain.c
 +	unveil_path("/etc/hosts", "r", 0);
 +	unveil_path("/etc/services", "r", 0);
 +	unveil_path("/etc/protocols", "r", 0);
++	unveil_path("/var/run/utmp", "r", 0);
 +	unveil_path("/usr/share/zoneinfo", "r", 0);
 +	unveil_path("/usr/share/locale", "r", 0);
 +	unveil_path("/usr/local/share/locale", "r", 0);
@@ -506,10 +530,10 @@ Index: src/LYMain.c
 +	unveil_path("/usr/share/misc/termcap", "r", 0);
 +	unveil_path("/etc/termcap", "r", 0);
 +	unveil_path("/usr/local/lib/rn/server", "r", 0);
-+	if (!unveil_covers_home(LYGetEnv("SSL_CERT_FILE"), home_real))
-+	    unveil_file(LYGetEnv("SSL_CERT_FILE"), "r", 0);
-+	if (!unveil_covers_home(LYGetEnv("SSL_CERT_DIR"), home_real))
-+	    unveil_dir(LYGetEnv("SSL_CERT_DIR"), "r", 0);
++	if (non_empty(LYGetEnv("SSL_CERT_FILE")))
++	    unveil_file(LYGetEnv("SSL_CERT_FILE"), "r", 1);
++	if (non_empty(LYGetEnv("SSL_CERT_DIR")))
++	    unveil_dir(LYGetEnv("SSL_CERT_DIR"), "r", 1);
 +	if (!unveil_covers_home(LYGetEnv("TERMINFO"), home_real))
 +	    unveil_dir(LYGetEnv("TERMINFO"), "r", 0);
 +	if (!unveil_covers_home(LYGetEnv("TZDIR"), home_real))
@@ -535,10 +559,13 @@ Index: src/LYMain.c
 +	    if (!unveil_covers_home(userpath, home_real))
 +		unveil_path(userpath, "r", 0);
 +	}
-+	/* TLS reads these configured CA and client identity files. */
-+	unveil_file(SSL_cert_file, "r", 0);
-+	unveil_file(SSL_client_cert_file, "r", 0);
-+	unveil_file(SSL_client_key_file, "r", 0);
++	/* Explicit TLS CA and client identity files must exist. */
++	if (non_empty(SSL_cert_file))
++	    unveil_file(SSL_cert_file, "r", 1);
++	if (non_empty(SSL_client_cert_file))
++	    unveil_file(SSL_client_cert_file, "r", 1);
++	if (non_empty(SSL_client_key_file))
++	    unveil_file(SSL_client_key_file, "r", 1);
 +	unveil_file(LYCookieFile, "rwc", 0);
 +	unveil_file(LYCookieSaveFile, "rwc", 0);
 +	if (non_empty(BookmarkPage)) {

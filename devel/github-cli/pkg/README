@@ -1,0 +1,17 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+GitHub CLI stores credentials through the system keyring abstraction.
+On OpenBSD this uses a D-Bus Secret Service provider when a session bus
+and compatible service are available. If that service is unavailable or
+fails, gh can fall back to plaintext OAuth tokens in hosts.yml under the
+user's configuration directory; the file mode is restricted, but the
+token is not encrypted. Protect the configuration directory and prefer
+an environment-supplied GH_TOKEN for sensitive use.
+
+GitHub CLI invokes git, ssh, package pager/editor/browser helpers,
+extensions and optional telemetry helpers with the invoking user's
+authority. There is no pledge/unveil or command sandbox. Only static
+review has been performed; native build, survey terminal behavior, token
+storage and extension tests remain outstanding.

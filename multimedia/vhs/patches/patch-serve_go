@@ -1,0 +1,58 @@
+Harden VHS SSH serving: private temp dirs, root refusal and warnings.
+
+Index: serve.go
+--- serve.go.orig
++++ serve.go
+@@ -6,7 +6,6 @@ import (
+ 	"fmt"
+ 	"io"
+ 	"log"
+-	"math/rand"
+ 	"net"
+ 	"os"
+ 	"path/filepath"
+@@ -21,8 +20,7 @@ import (
+ )
+ 
+ const (
+-	maxNumber = 1000000000
+-	timeout   = 30 * time.Second
++	timeout = 30 * time.Second
+ )
+ 
+ type config struct {
+@@ -49,6 +47,15 @@ var serveCmd = &cobra.Command{
+ 		if key == "" {
+ 			key = filepath.Join(".ssh", "vhs_ed25519")
+ 		}
++		if os.Geteuid() == 0 && (cfg.GID == 0 || cfg.UID == 0) {
++			return fmt.Errorf("refusing to serve as root without VHS_GID and VHS_UID")
++		}
++		if (cfg.GID == 0) != (cfg.UID == 0) {
++			return fmt.Errorf("VHS_GID and VHS_UID must be set together")
++		}
++		if cfg.AuthorizedKeysPath == "" {
++			log.Printf("WARNING: VHS_AUTHORIZED_KEYS_PATH is empty; the SSH server accepts unauthenticated clients")
++		}
+ 		addr := net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port))
+ 		s, err := wish.NewServer(
+ 			wish.WithAddress(addr),
+@@ -89,10 +96,14 @@ var serveCmd = &cobra.Command{
+ 							return
+ 						}
+ 
+-						//nolint:gosec
+-						rand := rand.Int63n(maxNumber)
+-						tempFile := filepath.Join(os.TempDir(), fmt.Sprintf("vhs-%d", rand))
+-						defer func() { _ = os.Remove(tempFile) }()
++						tempDir, err := os.MkdirTemp("", "vhs-*")
++						if err != nil {
++							wish.Errorln(s, err)
++							_ = s.Exit(1)
++							return
++						}
++						defer func() { _ = os.RemoveAll(tempDir) }()
++						tempFile := filepath.Join(tempDir, "vhs")
+ 						errs := Evaluate(s.Context(), b.String(), s.Stderr(), func(v *VHS) {
+ 							var gifOutput, mp4Output, webmOutput string
+ 							switch {

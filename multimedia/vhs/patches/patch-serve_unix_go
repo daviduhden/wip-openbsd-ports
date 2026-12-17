@@ -1,0 +1,15 @@
+Drop supplementary groups before changing the VHS SSH server user.
+
+Index: serve_unix.go
+--- serve_unix.go.orig
++++ serve_unix.go
+@@ -9,6 +9,9 @@ import (
+ )
+ 
+ func dropUserPrivileges(gid int, uid int) error {
++	if err := syscall.Setgroups([]int{gid}); err != nil {
++		return fmt.Errorf("setgroups error: %s", err)
++	}
+ 	if err := syscall.Setgid(gid); err != nil {
+ 		return fmt.Errorf("setgid error: %s", err)
+ 	}

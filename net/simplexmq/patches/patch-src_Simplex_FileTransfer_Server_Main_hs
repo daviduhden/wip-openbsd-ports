@@ -47,7 +47,7 @@ Index: src/Simplex/FileTransfer/Server/Main.hs
          _ -> exitError $ "Error: server is not initialized (" <> iniFile <> " does not exist).\nRun `" <> executableName <> " init`."
      Database cmd ->
        doesFileExist iniFile >>= \case
-@@ -91,6 +98,39 @@ xftpServerCLI_ generateSite serveStaticF
+@@ -91,6 +98,44 @@ xftpServerCLI_ generateSite serveStaticF
    where
      iniFile = combine cfgPath "file-server.ini"
      serverVersion = "SimpleX XFTP server v" <> simplexmqVersionCommit
@@ -65,7 +65,12 @@ Index: src/Simplex/FileTransfer/Server/Main.hs
 +          (logPath, "rwc"),
 +          (fileStorePath, "rwc"),
 +          ("/dev/random", "r"),
-+          ("/dev/urandom", "r")
++          ("/dev/urandom", "r"),
++          ("/etc/resolv.conf", "r"),
++          ("/etc/hosts", "r"),
++          ("/etc/services", "r"),
++          ("/etc/protocols", "r"),
++          ("/etc/localtime", "r")
 +        ]
 +          <> staticPaths
 +          <> textPath "WEB" "cert" "r"
@@ -87,7 +92,7 @@ Index: src/Simplex/FileTransfer/Server/Main.hs
      defaultServerPort = "443"
      executableName = "file-server"
      storeLogFilePath = combine logPath "file-server-store.log"
-@@ -391,7 +431,7 @@ cliCommandP cfgPath logPath iniFile =
+@@ -391,7 +436,7 @@ cliCommandP cfgPath logPath iniFile =
            ( long "sign-algorithm"
                <> short 'a'
                <> help "Signature algorithm used for TLS certificates: ED25519, ED448"

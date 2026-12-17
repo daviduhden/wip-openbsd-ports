@@ -4,8 +4,9 @@ DEBUG ?= 0
 
 GH_ACCOUNT = simplex-chat
 GH_PROJECT = simplexmq
-# Upstream master snapshot, also pinned by Chat's Cabal project.
-GH_COMMIT = ab2e289de9d02ca229c26c05df2660c3075819e6
+# Standalone master snapshot; Chat keeps its upstream MQ pin.
+SIMPLEXMQ_INDEPENDENT = Yes
+GH_COMMIT = 63690e6cf80a6406a832cc9824009ff0b1067cf1
 
 V = 7.2.0.0
 REVISION = 0

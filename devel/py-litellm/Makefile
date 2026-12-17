@@ -2,7 +2,7 @@ COMMENT =	uniform API for multiple LLM providers
 
 # 1.109.0 requires anyio>=4.14; the ports tree still ships 4.10.
 # Select the newest release before that dependency floor.
-MODPY_DISTV =	1.108.31
+MODPY_DISTV =	1.108.32
 PORTROACH =	limit:^1\.108\.
 DISTNAME =	litellm-${MODPY_DISTV}
 PKGNAME =	py-${DISTNAME}
@@ -18,6 +18,9 @@ MODULES =	lang/python
 
 MODPY_PI =	Yes
 MODPY_PYBUILD =	maturin
+
+post-extract:
+	cp ${FILESDIR}/Cargo.lock ${WRKSRC}/litellm-rust/Cargo.lock
 
 TEST_DEPENDS =	www/py-fastapi
 

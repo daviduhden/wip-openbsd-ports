@@ -1,0 +1,22 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+wishlist serve can listen on all interfaces (default 0.0.0.0, ports 22
+or 2222 when no port is configured). With an empty user list, the
+server accepts any public key. Configure the listen address, port and
+allowed users explicitly before enabling it, and keep it on loopback
+unless remote access is intended.
+
+In server mode wishlist stores its own SSH host key at
+.wishlist/server_ed25519 and protects the directory with mode 0700. The
+client trusts server keys through trust-on-first-use entries in its
+known_hosts file without a prompt; the port ensures write and sync
+failures abort the connection. Protect the known_hosts file and server
+host key, and enable agent forwarding or remote commands only for
+trusted servers.
+
+The tool has no pledge/unveil policy because it accesses user-selected
+SSH config, keys, agent sockets and optional network services. Only
+static review has been performed; native build and SSH tests remain
+outstanding.

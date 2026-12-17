@@ -1,0 +1,14 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+p2pool listens for Stratum and P2P peers on all interfaces by default unless
+--stratum or --p2p restricts the bind addresses. It can also request UPnP
+port forwarding. Restrict listeners or firewall them and consider
+--no-upnp when local network exposure is unwanted.
+
+Stratum TLS and pool-key signatures use a statically built BoringSSL while
+curl links the base LibreSSL for JSON-RPC HTTPS. The local patch enforces
+certificate and hostname verification unless a pin is configured. Native
+link, TLS, RandomX secure-JIT and runtime checks remain outstanding.
+No pledge/unveil policy is provided.

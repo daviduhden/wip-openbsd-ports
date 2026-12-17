@@ -179,6 +179,16 @@ uninitialized. Use the cast only where every instance is owned as
 with a `-std=c++23` libc++ syntax check. Regenerate the patch from pristine
 sources and reapply the whole series.
 
+- Use underscore patch suffixes (`patch-path_file_hs`, not
+  `patch-path_file.hs`) so generated dependency patches and local patches
+  follow the OpenBSD ports naming convention. For new files use exactly one
+  `--- /dev/null` / `+++ path` pair after the `Index:` line; do not paste a
+  second header when generating with `diff -u -p`.
+- Regenerate patches onto a pristine extraction even when only line offsets
+  or comments change. Preserve existing blank-context style where possible,
+  keep rationale comments within 72 columns, and run the local style checker
+  plus a zero-fuzz replay of the whole sorted series before integration.
+
 ## Acceptance and diagnosis
 
 - No unexpected targets, absolute workstation paths, generated build noise, or unrelated changes appear in the diff. Backports identify their upstream commit and retain relevant notices.
@@ -206,6 +216,22 @@ most 72 columns. Review all patch targets, including vendored `DIST_TUPLE`
 sources, and statically apply the complete patch stack to a fresh extraction.
 Preserve unrelated OpenBSD and local patches; remove one only with evidence
 that its behavior is upstream or otherwise obsolete.
+
+For `lang/ghc` and the accompanying Cabal ports, an old patch can still
+apply with fuzz after upstream moved `openbsd_HOST_OS` branches or
+refactored the target. Compare the intended behavior with the selected
+source; for example, a Cabal `Strip.hs` OpenBSD case already present
+upstream must retire its patch, while a stage0 bootstrap compatibility
+polyfill may still need rebasing even though its hunk moved. Regenerate
+every retained patch against the exact selected archive and replay the
+whole series with zero fuzz before claiming the stack applies.
+
+When upstream moves a local policy into a shared helper, replace the old
+per-file hunks with one patch on that helper and delete the obsolete
+patches. Preserve an established smaller unified-context width and the
+existing blank-context representation when source lines have only shifted;
+update only the affected hunk headers and prove the series still applies
+without needless byte churn.
 
 ## Maintenance & Continuous Learning
 

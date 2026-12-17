@@ -260,7 +260,10 @@ around the host. Assign read-only research by disjoint port sets when
 subagents are available, then reconcile their source and official-tree
 evidence before editing. Keep a row for every inventoried port, including
 unchanged, pinned, unavailable and blocked cases. Never infer completion
-from a registry's latest-version field alone.
+from a registry's latest-version field alone. `tools/detect-new-versions.pl`
+is only a candidate discovery aid: rate-limited or lookup-error GitHub
+entries, manual ports, prerelease channels and cross-port caps must be
+checked against upstream tags/releases and the official snapshot.
 
 For each row, record local/official/selected versions, exact source
 references, retained customizations, adopted and declined official changes,
@@ -270,10 +273,21 @@ the final upstream update, not a reason to stop at the official version.
 Regenerate every retained patch even if the official port has not moved;
 use the patch skill's pristine-source and full-series checks. A prior review
 does not carry over to a new tag, including a patch release: re-run the
-series check against the selected archive. Do not bump a version before the
-selected source and its compatibility changes have been reviewed. Report
-unresolved ports as incomplete rather than hiding them behind a
-repository-wide success claim.
+series check against the selected archive. Preserve an established smaller
+context width and patch byte representation when only line numbers shifted;
+update those headers rather than rewriting unchanged bytes for cosmetic diff
+output. Do not bump a version before the selected source and its
+compatibility changes have been reviewed. Report unresolved ports as
+incomplete rather than hiding them behind a repository-wide success claim.
+
+A collection-wide latest-stable request supersedes an older local
+compatibility selection unless a maintained consumer bound or an official
+prerequisite outside this overlay blocks it. Check both kinds of bound in
+the same snapshot; for example, a latest Python release may require a
+newer official `anyio` or `botocore`, and a latest Go release may require a
+newer official `lang/go`. Retain the highest compatible release, record the
+excluded version and blocker, and update exact consumer pins together with
+the selected dependency.
 
 ### Upstream selection under cross-port constraints
 
@@ -487,11 +501,18 @@ package from the `engine/` Cargo workspace.  Before any update:
 7. Re-check system-library decisions: SQLite uses the system library,
    zstd uses `archivers/zstd`, and the Rust `openssl` crate must not
    vendor OpenSSL (`OPENSSL_NO_VENDOR=1`).
-8. Keep TLS, authentication and validation enabled by default.  Do not
-   add a service or user until runtime permissions and pledge/unveil
-   behavior have been tested.  Document feature losses, packaging
-   decisions and pending OpenBSD checks in the port `README` and update
-   report.
+8. Keep TLS, authentication and validation enabled by default.  When
+   upstream introduces a shared loopback TLS-bypass helper (rc.107's
+   `node_tls_bypass_allowed`), disable it in one patch on that helper so
+   all clients keep strict verification; keep explicit CA trust via
+   `--ca-cert`/`XERJ_CA_CERT` documented.  Do not add a service or user
+   until runtime permissions and pledge/unveil behavior have been tested.
+   Document feature losses, packaging decisions and pending OpenBSD
+   checks in the port `README` and update report.  For rc.107, document
+   the default `embedding.mode = "auto"` MiniLM download and offline
+   lexical fallback, `XERJ_AUTO_NEURAL=0`/`--embed-mode lexical`, the
+   format 3 public build versus format 4/5 binary releases, and rollback
+   limits.
 9. Enable tests package-scoped to `xerj-server` and give them a writable
    `HOME`.  The integration tests use loopback listeners and temporary
    directories.  Do not run workspace-wide tests until the
@@ -505,14 +526,17 @@ package from the `engine/` Cargo workspace.  Before any update:
 12. Report static inspection separately from `make build`, `make test` and
     runtime evidence.
 
-Trace TLS clients reachable through `xerj-server`, including its autoindex
-and corpus dispatch paths. Preserve certificate verification for remote
+Trace TLS clients reachable through `xerj-server`, including its autoindex,
+corpus, and node dispatch paths. Preserve certificate verification for remote
 URLs carrying API keys; do not restore upstream's implicit invalid-certificate
-acceptance. A loopback test alone is insufficient when redirects can leave
-that host. Document unsupported OpenBSD memory probes and address-space
-limits, distinguishing the worker timeout and CPU limit from a memory
-sandbox. When an upstream tag and workspace version differ, preserve the
-source metadata and report the package/binary version discrepancy.
+acceptance. In rc.107 the implicit bypass moved into the shared
+`node_tls_bypass_allowed` helper and is limited to loopback; the port patch
+must still force it false, and explicit CA trust is the only local override.
+A loopback test alone is insufficient when redirects can leave that host.
+Document unsupported OpenBSD memory probes and address-space limits,
+distinguishing the worker timeout and CPU limit from a memory sandbox. When
+an upstream tag and workspace version differ, preserve the source metadata
+and report the package/binary version discrepancy.
 
 ### Codex CLI (`devel/codex`)
 
@@ -572,6 +596,16 @@ not define either to a newer value.
 - Linux results against Homebrew LibreSSL prove only compile/runtime
   behaviour.  Base-LibreSSL linkage, `port-lib-depends-check`, pledge/unveil,
   W^X and libc++ remain OpenBSD checks.
+
+- For base-LibreSSL ports, verify that unavailable autodetect/fallback paths
+  do not downgrade TLS to plaintext after a certificate or hostname failure,
+  that configured CA/client identity/cipher failures propagate, and that
+  legacy `openssl-sys` metadata matches the selected source lockfile and
+  recognizes the target LibreSSL minor before native compilation.
+- During static-only work, do not edit reserved `distinfo`, `PLIST*`, or
+  `*.inc` files. Record stale generated metadata, missing pkg-readme entries,
+  and user-list ID collisions with the exact native regeneration command and
+  keep them out of hand-edited diffs.
 
 ## Checks and acceptance
 

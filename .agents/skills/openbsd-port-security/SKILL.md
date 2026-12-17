@@ -344,6 +344,36 @@ Distinguish static compatibility, static corrections, partial implementation,
 design proposals, incompatibility and pending investigation. Never present
 an unimplemented design or a static review as a functioning sandbox.
 
+When a port strips GUI or helper dependencies from a CLI-only feature set,
+verify that every function body referencing an optional crate is cfg-gated,
+not merely unused: Rust still resolves names in uncalled functions. Check
+service documentation against the actual listener count and port allocation,
+and make unsupported applets or subcommands return nonzero instead of
+printing a success message.
+
+### Generic policy bindings and TLS fallback
+
+Do not treat a generic language binding as an application sandbox. If a
+packaged addon exposes `pledge(2)` to scripts, reject exact `exec` and
+`error` tokens in every shipped source variant, reject embedded NUL bytes and
+malformed promise lists before calling `pledge`, and keep `execpromises`
+NULL. Trace which source file the build actually compiles and patch or stop
+installing stale alternates that bypass the check. For administrator-supplied
+policy files, reject NUL bytes and canonical `/` rules for both `pledge` and
+`unveil` lines; document any startup phase that bypasses a custom policy.
+
+Treat TLS "autodetect" or legacy custom-CA fallback paths as fail-open unless
+every layer fails closed. A certificate verification callback must reject an
+unverified peer even when autodetect would later retry; record verification
+failure separately from a non-TLS server so a peer that rejects the
+certificate cannot trigger a plaintext reconnect. Check `SSL_CTX_set_cipher_list`,
+configured CA loading and client certificate/key/private-key matching at
+startup. On LibreSSL, configured CA files must be loaded explicitly when the
+backend ignores the upstream configuration branch, and missing configured
+files must abort rather than fall back to system roots. Review service rc.d
+flags for contradictory foreground/background options and shared service
+accounts whose network daemons can read each other's state.
+
 ## Acceptance and diagnosis
 
 Document the threat boundary, protected operations, unsupported configurations, target kernel, and exact tests. Every claim must match the process actually confined. Unsupported tests and skipped tests are not passes.

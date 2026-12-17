@@ -50,6 +50,12 @@ update. The minimum policy is:
    non-ignored untracked port files in that baseline.
 2. Establish the newest stable upstream release from the project's own
    release source; do not infer it from a tag or a registry summary alone.
+   `tools/detect-new-versions.pl` is only a discovery aid: verify manual,
+   lookup-error, prerelease and capped entries individually and check
+   official prerequisites outside this overlay. A collection-wide
+   latest-stable request supersedes an older local compatibility pin only
+   when no maintained consumer bound or prerequisite blocks the update;
+   record the blocker and retain the highest compatible release otherwise.
    When a port pins a commit, prefer a newly published stable tag and its
    manifest version. Check the matching port in official OpenBSD `-current`
    even when the local copy looks newer.
@@ -101,8 +107,12 @@ update. The minimum policy is:
    change replaces, or that no longer apply. Verify the whole series in
    sorted order with zero fuzz. Re-run that check against each selected
    archive, including patch releases.
-   Account for byte-identical regenerated patches in the same evidence
-   ledger as changed patches, following the update skill.
+   Preserve established smaller context widths and blank-context style; when
+   upstream only shifted line numbers, update the affected hunk headers
+   instead of rewriting otherwise unchanged patch bytes. When a local policy
+   moves into a shared helper, replace the obsolete per-file patches with one
+   patch on that helper. Account for byte-identical regenerated patches in
+   the same evidence ledger as changed patches, following the update skill.
 7. Review the port `Makefile` and installed `pkg/README` after each update:
    dependencies, `WANTLIB`, services, configuration, security notes and
    obsolete version statements must match the new source.
@@ -163,6 +173,12 @@ must include a static OpenBSD compatibility review using
    applies to a pristine extraction in a temporary directory.
 10. Document the remaining risk, unsupported features, and the checks that
     still require a native OpenBSD host. Static review is not runtime proof.
+11. Keep generic `pledge` bindings and custom policy-file parsers free of
+    `exec`, `error`, embedded NUL and root-path rules. TLS verification and
+    CA/client-identity/cipher failures must fail closed, including autodetect
+    or legacy custom-CA fallbacks that might otherwise downgrade to plaintext
+    or system roots. Use underscore patch suffixes and verify new-file patch
+    headers before replaying the sorted series.
 
 ## Collection-wide static security audits
 
@@ -325,6 +341,47 @@ When changing `lang/node` or a port with a similar LibreSSL adaptation:
    Base-LibreSSL linkage, pledge/unveil, W^X, libc++ and the OpenBSD package
    still require native validation.
 
+## Haskell ports (lang/ghc, devel/cabal-install, devel/cabal-bundler)
+
+The GHC port defines the Haskell package set for cabal-install and
+cabal-bundler.  Review all three together before changing a version,
+bootstrap plan, or Cabal bound.
+
+1. Keep the OpenBSD bootstrap compiler in `BIN_VER` compatible with the
+   selected GHC's `MinBootGhcVersion`.  `hadrian` is bootstrapped from
+   `files/plan-openbsd.json` and Hackage sources, not from a stale
+   `hadrian-sources` archive whose embedded plan may lack new fields or
+   package versions.  List every plan entry's tarball and revision
+   `.cabal` file in `DISTFILES.hs`/`distinfo` and stage them under
+   `_build/tarballs` with the names `bootstrap.py` expects before
+   running it.
+2. For `devel/cabal-install`, keep `files/openbsd.json` and `_MANIFEST`
+   in plan order and synchronized with the selected source.  A release
+   such as 3.18.x builds its matching local `Cabal`, `Cabal-syntax`,
+   `Cabal-hooks`, `cabal-install-solver`, `hooks-exe`, and
+   `cabal-install` components through upstream's bootstrap plan; verify
+   their package bounds against the target `lang/ghc` boot libraries.
+   Do not carry forward a prior release's pruned plan or compatibility
+   patch series when the source changes.  Older intentional selections
+   require `EPOCH` above the official epoch so package ordering does not
+   move backwards.
+3. For `devel/cabal-bundler`, keep the selected commit and patch its
+   `cabal.project` index-state, package bounds, and targeted
+   `allow-newer` entries when GHC's boot packages advance.  The
+   `cabal.inc` revisions must belong to that index-state, and a package
+   such as `cabal-install-parsers` must not require a newer
+   `Cabal-syntax` API than `lang/ghc` provides.  Packaging divergence
+   from the official port requires a `REVISION` above the official
+   effective value.
+4. Regenerate every retained GHC, cabal-install, and cabal-bundler
+   patch from pristine sources and replay the whole series with zero
+   fuzz.  Remove patches whose behaviour is upstream (for example, the
+   OpenBSD `Strip.hs` case now in Cabal), and adapt stage0 bootstrap
+   patches when the bootstrap compiler and in-tree base diverge.
+   Preserve `USE_NOEXECONLY`, `USE_NOBTCFI`, and the GHC linker flags;
+   native configure, build, `update-plist`, `WANTLIB`, and runtime
+   checks remain pending on a matching OpenBSD host.
+
 ## XERJ port (devel/xerj)
 
 `devel/xerj` is a Cargo-workspace port pinned to an upstream prerelease.
@@ -346,9 +403,16 @@ When maintaining it:
 7. Keep `Makefile` dependencies and feature flags current, including the
    system SQLite/zstd choice and the `OPENSSL_NO_VENDOR` setting.
 8. Keep unavailable or unverified features fail-closed; do not disable
-   TLS, authentication or validation to make a build pass.  Document
-   packaging decisions, feature losses and pending OpenBSD checks in the
-   port `README` and update report.
+   TLS, authentication or validation to make a build pass.  In rc.107,
+   keep node TLS verification strict even on loopback by disabling the
+   shared loopback-bypass helper rather than reverting per-client TLS
+   checks; explicit `--ca-cert`/`XERJ_CA_CERT` trust remains available.
+   Document packaging decisions, feature losses and pending OpenBSD
+   checks in the port `README` and update report.  Note that upstream's
+   default `embedding.mode = "auto"` downloads MiniLM on first use by a
+   new `semantic_text` index and falls back to lexical offline; document
+   `XERJ_AUTO_NEURAL=0`/`--embed-mode lexical`, the format 3 public
+   build versus format 4/5 binary releases, and rollback limits.
 9. Never generate `distinfo`, `pkg/PLIST` or a Cargo `*.inc` outside an
    OpenBSD ports tree.  Record their absence and the exact regeneration
    targets.

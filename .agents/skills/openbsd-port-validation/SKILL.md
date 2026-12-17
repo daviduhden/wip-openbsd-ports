@@ -294,6 +294,23 @@ service.
   If `pkg_create` rejects a declared account after linking, check
   the target tree's `infrastructure/db/user.list` and the overlay account
   merge before changing the port.
+- **GHC and Cabal bootstrap plans:** A zero-fuzz patch replay proves only
+  that the series applies, not that `hadrian` or `bootstrap.py` can build
+  the selected plan. A host Cabal dry-run can check package bounds for a
+  bootstrap plan, but it is not build or package evidence. On OpenBSD verify
+  every Hackage tarball and revision `.cabal` hash, the `BIN_VER`
+  `MinBootGhcVersion` match, bootstrap package-db resolution, and the
+  resulting `PLIST`, `WANTLIB`, and package contents. A statically derived
+  GHC PLIST can miss generated bindist files, RTS headers,
+  profiling-dynamic ways, or version-specific docs; regenerate it with
+  `make fake` and `make update-plist` before claiming packaging validation.
+- **Discovery reports and dependency dry runs:** `tools/detect-new-versions.pl`
+  and host Cabal/PyPI metadata queries are static discovery only. Rate-limit
+  or lookup-error entries need manual upstream tag/release confirmation, and
+  a successful solver dry-run does not prove dependency buildability or
+  runtime compatibility on OpenBSD. Record deferred `distinfo`, `*.inc`,
+  and packing lists explicitly rather than treating unchanged files as
+  validated.
 - **Checksum failure:** compare the upstream URL, filename, and recorded
   version. Do not overwrite `distinfo` until the new input is identified.
 - **Configure picks up an undeclared library:** add the dependency or disable

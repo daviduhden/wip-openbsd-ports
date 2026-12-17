@@ -71,14 +71,23 @@ this collection. A maintained consumer can cap a dependency major even when a
 newer release exists. Select the newest release inside the intersection of all
 maintained bounds, keep `PORTROACH` accurate, and record the excluded upstream
 release and the port that blocks it. Do not update one port past a sibling's
-declared requirement.
+declared requirement. Check official prerequisites outside the overlay as well:
+for example, a new Go release can require a newer official `lang/go`, and a
+Python consumer can require a newer official `anyio` or `botocore`. When the
+collection-wide request cannot cross that blocker, retain the highest
+compatible release and list the exact requirement and prerequisite.
 
 When the task or host defers framework-generated files, do not regenerate
 `distinfo`, `pkg/PLIST*`, or any generated `*.inc` outside a matching OpenBSD
 ports tree. List each stale/deferred file and the OpenBSD target/check required
 to refresh it. A source update with these files pending is not package-ready;
 state that build, package, and runtime checks remain outstanding unless they
-were actually run on OpenBSD.
+were actually run on OpenBSD. `tools/detect-new-versions.pl` is a discovery
+aid only: manual ports, lookup failures, rate limits and prereleases need
+individual upstream checks, and a registry's latest field is not proof of the
+selected stable source. Preserve established patch context widths and update
+only affected hunk headers when upstream line numbers move; remove obsolete
+per-file patches when a shared helper takes over their policy.
 
 1. Copy the port into the ports tree if it is not there yet:
 
@@ -353,6 +362,17 @@ Notes:
 - Keep the `cabal.project.local` stanzas, any `allow-newer` setting and
   the `*_CABAL_*` option variables consistent; they are assembled in
   `post-patch`, `cabal-inc` and `do-test`.
+- When both SimpleX master tips are updated and Chat's Cabal pin remains
+  older than standalone `simplexmq`, set `SIMPLEXMQ_INDEPENDENT = Yes`
+  only in `net/simplexmq`, keep Chat's vendored commit and
+  `files/simplexmq/` patch copy at its own pin, and regenerate the
+  standalone patches against its own commit. A module removed from
+  `simplexmq.cabal` shifts the hunk offsets of `patch-simplexmq_cabal`
+  even when the bounds are unchanged; regenerate it from the new archive.
+- Replay the shared `files/entropy/patch-entropy_cabal` against the
+  Hackage revision 1 `.cabal` file installed by `devel/cabal`, not the
+  original tarball `.cabal`; the patch hunks are relative to that
+  revision.
 
 These ports have deep dependency trees, so a clean build takes a long
 time (`net/simplexmq` builds two servers and a library and is around
@@ -364,6 +384,49 @@ make test
 
 The test plan must have been produced by the last `cabal-inc` run; the
 first run needs network access for test-only dependencies.
+
+### GHC, cabal-install and cabal-bundler links
+
+These three ports share one Haskell package set.  Update `lang/ghc`
+first, then align `devel/cabal-install` and `devel/cabal-bundler` with
+its boot packages.  Record the bootstrap compiler version
+(`BIN_VER`), the selected GHC `MinBootGhcVersion`, and the upstream
+`hadrian/bootstrap/plan-bootstrap-*.json` basis.
+
+- `lang/ghc` bootstraps hadrian with `files/plan-openbsd.json`.  For
+  every Hackage plan dependency, ship its tarball and revision
+  `.cabal` file (revision 0 included) through `DISTFILES.hs`/`distinfo`
+  and stage them as `_build/tarballs/<package>.cabal` before running
+  `bootstrap.py`.  Do not keep a stale `hadrian-sources` noextract
+  archive when the selected source's plan adds fields or package
+  versions.  Regenerate the plan and sources archive on OpenBSD if the
+  bootstrap target changes.
+- `devel/cabal-install` uses its own `bootstrap/bootstrap.py` with
+  `files/openbsd.json`.  Keep the plan and `_MANIFEST` in sync with the
+  selected source: 3.18.x builds its matching local `Cabal`,
+  `Cabal-syntax`, `Cabal-hooks`, `cabal-install-solver`, `hooks-exe`,
+  and `cabal-install` components plus the Hackage dependencies from
+  upstream's bootstrap plan.  Verify package bounds against `lang/ghc`'s
+  boot libraries; do not carry a prior release's pruned plan or
+  compatibility patch series forward.  An intentionally selected older
+  release needs `EPOCH` above the official epoch.
+- `devel/cabal-bundler` uses `devel/cabal` and `cabal.inc`.  Patch its
+  `cabal.project` `index-state`, package bounds, and minimal
+  `allow-newer` entries; every manifest revision must match that
+  index-state.  Do not move to a dependency that requires a newer
+  `Cabal-syntax` API than `lang/ghc` supplies.  Keep the selected
+  `GH_COMMIT` and bump `REVISION` above the official effective value
+  when the local packaging differs.
+
+On a non-OpenBSD host, do not regenerate or hand-edit `distinfo`,
+`cabal.inc`, `pkg/PLIST`, or other generated metadata.  Name the exact
+OpenBSD targets that must refresh the stale files (`make makesum`,
+`make update-plist`, and `make cabal-inc` or the port's documented
+manifest regeneration command; `devel/cabal-bundler` uses upstream
+`cabal-bundler` over the plan).  Replay all patches on pristine
+extractions with zero fuzz and run the style checker; native configure,
+build, `port-lib-depends-check`, package, and runtime tests remain
+outstanding until run on OpenBSD.
 
 ## Validation Checklist
 

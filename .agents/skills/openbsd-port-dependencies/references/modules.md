@@ -73,6 +73,8 @@ the generated Hackage set.
 
 Regeneration explicitly runs `cabal update`; this is a maintainer operation. Ordinary builds use the module's fetched sources. Test plans and test-only sources must match the regenerated build plan. SimpleX dependency patches and LF normalization under `files/` are part of the port, not a universal Cabal requirement.
 
+For `devel/cabal-bundler`, `cabal.inc` is a direct `MODCABAL_MANIFEST` consumed by `cabal.port.mk`; its revisions must match the `index-state` in the patched `cabal.project`, and `allow-newer` entries must be paired with an API review against the GHC boot packages. For `lang/ghc` and `devel/cabal-install`, bootstrap plans are separate from `cabal.inc`: `bootstrap.py` needs each Hackage tarball plus its revision `.cabal` staged under `_build/tarballs`; omit packages already supplied by GHC at the required version, but keep the local Cabal component entries when a newer `cabal-install` requires them and verify their bounds against the target GHC. Keep plan order and `distinfo` synchronized with the port Makefile.
+
 Module: [cabal.port.mk](https://github.com/openbsd/ports/blob/master/devel/cabal/cabal.port.mk).
 
 ## Python

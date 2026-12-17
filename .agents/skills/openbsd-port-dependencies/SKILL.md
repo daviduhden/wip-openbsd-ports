@@ -98,6 +98,62 @@ the regenerated include does not also introduce the registry copy.
 Replay the downstream patches on those exact sources. Apply the same
 source and patch decisions in a standalone build checkout when the
 update covers both trees.
+A matching Cabal package version does not prove equal SimpleXMQ source
+snapshots. When both master tips are requested and Chat's Cabal pin stays
+older, set `SIMPLEXMQ_INDEPENDENT = Yes` only in the standalone port,
+keep Chat's vendored pin and `files/simplexmq/` copy, and regenerate the
+standalone series against its own commit. Removing a module from
+`simplexmq.cabal` can shift the hunk offsets of a bounds patch even when
+the patch content is unchanged.
+When replaying dependency patches under `files/`, apply the Hackage
+revision `.cabal` file that `devel/cabal` installs (for example entropy
+0.4.1.11 revision 1), not the tarball's original `.cabal`; a tarball-only
+replay can falsely report that a valid patch fails.
+
+### GHC bootstrap plans and Cabal package-set alignment
+
+For `lang/ghc`, compare the chosen release's `MinBootGhcVersion` with
+the precompiled OpenBSD `BIN_VER` before changing either value.  Read
+the selected source's `hadrian/bootstrap/bootstrap.py` and
+`plan-bootstrap-*.json`.  A Hackage dependency with a non-null revision
+needs both its tarball and its revision `.cabal` file (including
+revision 0), and `bootstrap.py` expects the latter as
+`_build/tarballs/<package>.cabal` with the hashes in the plan.  Prefer
+`DISTFILES.hs`, `SITES.hs`, and a post-patch staging loop over reusing a
+`hadrian-sources` noextract archive whose embedded plan may lack newer
+fields or package versions.  Record the plan's untracked/local entries
+and verify that every Hackage `distinfo` entry matches the plan order.
+
+For `devel/cabal-install`, `files/openbsd.json` is consumed directly by
+its own `bootstrap/bootstrap.py`; keep the plan and `_MANIFEST` in plan
+order and synchronized with the selected source.  A release such as
+3.18.x builds its matching local `Cabal`, `Cabal-syntax`, `Cabal-hooks`,
+`cabal-install-solver`, `hooks-exe`, and `cabal-install` components plus
+the Hackage plan dependencies; verify their bounds against `lang/ghc`'s
+boot libraries and do not carry a prior release's pruned plan or
+compatibility patch series forward.  When a release does consume the
+GHC-provided Cabal or semaphore package, prune it only if the versions and
+API match; otherwise keep the self-contained local-component bootstrap
+plan.  A GHC boot package version or API change may require bounds patches
+and a focused source adaptation rather than fetching an incompatible
+major version.
+
+For `devel/cabal-bundler`, use the `devel/cabal` module and verify that
+every `MODCABAL_MANIFEST` revision belongs to the `cabal.project`
+`index-state`.  Patch package bounds and only the minimal `allow-newer`
+entries after checking the API at each call site; do not select a
+newer `cabal-install-parsers` that requires a newer `Cabal-syntax`
+than `lang/ghc` provides.  Keep the selected upstream commit and set
+`REVISION` above the official effective value when packaging diverges.
+
+For collection-wide updates, check caps and exact pins in both directions:
+an upstream consumer's exact pin may force a sibling update, while an
+official prerequisite outside this overlay can block it.  For example,
+a newer `litellm` can require newer official `anyio`, newer `boto3` can
+require newer official `botocore`, and newer Go modules can require a
+newer official `lang/go`.  Update matching exact pins in the same change;
+otherwise retain the newest release inside the intersection of maintained
+bounds and report the excluded version and blocker.
 
 ### Go compiler requirements
 

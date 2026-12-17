@@ -28,8 +28,9 @@ TEST_TARGET =		./...
 
 # freeze rasterises its generated SVG with rsvg-convert when it is
 # present, and only falls back to the bundled resvg WebAssembly renderer
-# otherwise. The fallback needs executable memory mappings, so pull in
-# librsvg to get the preferred SVG rasteriser.
+# otherwise.  On OpenBSD wazero selects its interpreter backend because
+# its compiler backend does not support OpenBSD, so the fallback needs no
+# executable mappings; keep librsvg for the preferred rasteriser.
 RUN_DEPENDS =		x11/gnome/librsvg
 
 # Upstream release binaries inject the tag version into main.Version.

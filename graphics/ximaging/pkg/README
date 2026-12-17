@@ -1,0 +1,14 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+The port enables an ImageMagick convert filter in the installed
+app-defaults. Selected image formats are passed to the external convert
+program with the invoking user's permissions. Only open images from
+trusted sources, or remove that filter from the user app-defaults file.
+
+XImaging is a GUI process without a pledge/unveil policy because it
+spawns configured editors and image filters. Do not run it as root.
+
+Only static review has been performed; native build, converter, image
+format and denial tests remain outstanding.

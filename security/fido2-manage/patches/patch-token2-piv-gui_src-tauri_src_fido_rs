@@ -1,15 +1,31 @@
 Use native libfido2 for the CLI.
 Reject malformed PIN strings instead of selecting built-in verification.
 Keep explicitly empty PINs available for the device UV flow.
+Gate Tauri/PCSC/GUI command helpers and rand note code out of the CLI.
 
 Index: token2-piv-gui/src-tauri/src/fido.rs
 --- token2-piv-gui/src-tauri/src/fido.rs.orig
 +++ token2-piv-gui/src-tauri/src/fido.rs
-@@ -11,0 +12 @@ use std::sync::Mutex;
+@@ -9,6 +9,7 @@ use std::ffi::{CStr, CString};
+ use std::os::raw::{c_char, c_int, c_void};
+ use std::ptr;
+ use std::sync::Mutex;
 +#[cfg(feature = "gui")]
-@@ -53,0 +55 @@ extern "C" {
+ use tauri::State;
+ 
+ // ---------------------------------------------------------------- FFI ------
+@@ -51,6 +52,7 @@ extern "C" {
+     fn fido_dev_new() -> *mut fido_dev_t;
+     fn fido_dev_free(dev: *mut *mut fido_dev_t);
+     fn fido_dev_open(dev: *mut fido_dev_t, path: *const c_char) -> c_int;
 +    #[cfg(feature = "gui")]
-@@ -200,2 +202,5 @@ fn pin_or_uv(pin: &str) -> R<Option<CStr
+     fn fido_dev_token2_apdu(dev: *mut fido_dev_t, apdu: *const u8, apdu_len: usize, rx: *mut u8, rx_len: *mut usize) -> c_int;
+     fn fido_dev_close(dev: *mut fido_dev_t) -> c_int;
+     fn fido_dev_cancel(dev: *mut fido_dev_t) -> c_int;
+@@ -197,8 +199,11 @@ fn fido_log_rk_err(r: c_int) { if std::e
+ fn pin_or_uv(pin: &str) -> R<Option<CString>> {
+     if pin.is_empty() { Ok(None) } else { CString::new(pin).map(Some).map_err(|e| e.to_string()) }
+ }
 -fn opt_pin(pin: &Option<String>) -> Option<CString> {
 -    pin.as_ref().filter(|p| !p.is_empty()).and_then(|p| CString::new(p.as_str()).ok())
 +fn opt_pin(pin: &Option<String>) -> R<Option<CString>> {
@@ -17,94 +33,420 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
 +        Some(pin) => pin_or_uv(pin),
 +        None => Ok(None),
 +    }
-@@ -212,0 +218 @@ static INIT: std::sync::Once = std::sync
+ }
+ fn pin_ptr(c: &Option<CString>) -> *const c_char {
+     c.as_ref().map(|c| c.as_ptr()).unwrap_or(ptr::null())
+@@ -210,6 +215,7 @@ static INIT: std::sync::Once = std::sync
+ /// Read the serial from a HID FIDO key  using
+ /// the vendor APDU 80 E3 EE 80 00 over CTAPHID_MSG. The reply is a TLV where tag 82
+ /// holds the serial as ASCII digits. Returns "" if unavailable.
 +#[cfg(feature = "gui")]
-@@ -302,0 +309 @@ pub struct FidoState(pub Mutex<FidoSessi
+ fn hid_serial(path: &str) -> String {
+     let dev = unsafe { fido_dev_new() };
+     if dev.is_null() { return String::new(); }
+@@ -300,6 +306,7 @@ pub struct FidoSession {
+ }
+ pub struct FidoState(pub Mutex<FidoSession>);
+ 
 +#[cfg(feature = "gui")]
-@@ -320 +327 @@ pub struct FidoDevice {
+ fn with_dev<T>(state: &State<FidoState>, f: impl FnOnce(*mut fido_dev_t) -> R<T>) -> R<T> {
+     let s = state.0.lock().map_err(|_| "state lock poisoned")?;
+     let d = s.dev.as_ref().ok_or("No FIDO2 device connected")?;
+@@ -317,7 +324,7 @@ pub struct FidoDevice {
+     pub transport: String, // "ccid" (PC/SC: USB smart-card channel or NFC) | "hid"
+ }
+ 
 -#[tauri::command]
 +#[cfg_attr(feature = "gui", tauri::command)]
-@@ -459,0 +467 @@ fn read_info(dev: *mut fido_dev_t, path:
+ pub fn fido_list_devices() -> R<Vec<FidoDevice>> {
+     ensure_init();
+     let cap = 64usize;
+@@ -457,6 +464,7 @@ fn read_info(dev: *mut fido_dev_t, path:
+     Ok(info)
+ }
+ 
 +#[cfg(feature = "gui")]
-@@ -487,0 +496 @@ pub async fn fido_connect(state: State<'
+ #[tauri::command]
+ pub async fn fido_connect(state: State<'_, FidoState>, path: String) -> R<FidoInfo> {
+     ensure_init();
+@@ -485,6 +493,7 @@ pub async fn fido_connect(state: State<'
+     Ok(info)
+ }
+ 
 +#[cfg(feature = "gui")]
-@@ -495,0 +505 @@ pub fn fido_disconnect(state: State<Fido
+ #[tauri::command]
+ pub fn fido_disconnect(state: State<FidoState>) -> R<()> {
+     let mut s = state.0.lock().map_err(|_| "state lock poisoned")?;
+@@ -493,6 +502,7 @@ pub fn fido_disconnect(state: State<Fido
+     Ok(())
+ }
+ 
 +#[cfg(feature = "gui")]
-@@ -502,0 +513 @@ pub async fn fido_info(state: State<'_,
+ #[tauri::command]
+ pub async fn fido_info(state: State<'_, FidoState>) -> R<FidoInfo> {
+     let s = state.0.lock().map_err(|_| "state lock poisoned")?;
+@@ -500,25 +510,29 @@ pub async fn fido_info(state: State<'_,
+     read_info(d.dev, &d.path)
+ }
+ 
 +#[cfg(feature = "gui")]
-@@ -506 +517 @@ pub async fn fido_set_pin(state: State<'
+ #[tauri::command]
+ pub async fn fido_set_pin(state: State<'_, FidoState>, new_pin: String, old_pin: Option<String>) -> R<()> {
+     let n = CString::new(new_pin).map_err(|e| e.to_string())?;
 -    let o = opt_pin(&old_pin);
 +    let o = opt_pin(&old_pin)?;
-@@ -509,0 +521 @@ pub async fn fido_set_pin(state: State<'
+     with_dev(&state, |d| rc(unsafe { fido_dev_set_pin(d, n.as_ptr(), pin_ptr(&o)) }))
+ }
+ 
 +#[cfg(feature = "gui")]
-@@ -515,0 +528 @@ pub async fn fido_set_min_pin_len(state:
+ #[tauri::command]
+ pub async fn fido_set_min_pin_len(state: State<'_, FidoState>, len: usize, pin: String) -> R<()> {
+     let p = pin_or_uv(&pin)?;
+     with_dev(&state, |d| rc(unsafe { fido_dev_set_pin_minlen(d, len, pin_ptr(&p)) }))
+ }
+ 
 +#[cfg(feature = "gui")]
-@@ -521,0 +535 @@ pub async fn fido_force_pin_change(state
+ #[tauri::command]
+ pub async fn fido_force_pin_change(state: State<'_, FidoState>, pin: String) -> R<()> {
+     let p = pin_or_uv(&pin)?;
+     with_dev(&state, |d| rc(unsafe { fido_dev_force_pin_change(d, pin_ptr(&p)) }))
+ }
+ 
 +#[cfg(feature = "gui")]
-@@ -544,0 +559 @@ pub async fn fido_toggle_always_uv(state
+ #[tauri::command]
+ pub async fn fido_toggle_always_uv(state: State<'_, FidoState>, pin: String) -> R<()> {
+     {
+@@ -542,6 +556,7 @@ pub async fn fido_toggle_always_uv(state
+ 
+ /// Factory reset. Most authenticators require this within ~10 s of power-up
+ /// and a touch; the UI explains that.
 +#[cfg(feature = "gui")]
-@@ -680,0 +696 @@ fn run_cli(args: &[&std::ffi::OsStr], pi
+ #[tauri::command]
+ pub async fn fido_reset(state: State<'_, FidoState>) -> R<()> {
+     with_dev(&state, |d| rc(unsafe { fido_dev_reset(d) }))
+@@ -554,9 +569,12 @@ pub async fn fido_reset(state: State<'_,
+ // encrypted by the CLI under a FIXED key file, so it round-trips for us. We
+ // release the libfido2 session first so the CLI is the sole PC/SC owner.
+ 
 +#[cfg(feature = "gui")]
-@@ -701,0 +718 @@ fn with_cli_reader<T>(state: &State<Fido
+ const NOTE_MAGIC: [u8; 2] = [0x54, 0x4e]; // "TN"
 +#[cfg(feature = "gui")]
-@@ -725,0 +743 @@ pub async fn fido_note_get(state: State<
+ pub const NOTE_MAX_BYTES: usize = 56;
+ 
 +#[cfg(feature = "gui")]
-@@ -743,0 +762 @@ pub async fn fido_note_set(state: State<
+ fn note_frame(text: &str) -> Vec<u8> {
+     let mut body: &[u8] = text.as_bytes();
+     if body.len() > NOTE_MAX_BYTES {
+@@ -574,6 +592,7 @@ fn note_frame(text: &str) -> Vec<u8> {
+         for x in b { if out.len() < 64 { out.push(x); } } }
+     out
+ }
 +#[cfg(feature = "gui")]
-@@ -779,0 +799 @@ pub struct PasskeyInventory {
+ fn note_unframe(buf: &[u8]) -> Option<String> {
+     if buf.len() < 4 || buf[0] != NOTE_MAGIC[0] || buf[1] != NOTE_MAGIC[1] { return None; }
+     let len = u16::from_le_bytes([buf[2], buf[3]]) as usize;
+@@ -582,6 +601,7 @@ fn note_unframe(buf: &[u8]) -> Option<St
+ }
+ 
+ /// Locate the bundled token2-fido2-token(.exe) next to our own executable.
 +#[cfg(feature = "gui")]
-@@ -862,0 +883 @@ unsafe fn list_passkeys_ptr(d: *mut fido
+ fn cli_path() -> R<std::path::PathBuf> {
+     let dir = std::env::current_exe().map_err(|e| e.to_string())?
+         .parent().ok_or("no exe dir")?.to_path_buf();
+@@ -592,6 +612,7 @@ fn cli_path() -> R<std::path::PathBuf> {
+ 
+ /// A stable per-key temp dir + the fixed largeBlob key file (base64 32 bytes).
+ /// The key is derived deterministically so reads and writes use the same one.
 +#[cfg(feature = "gui")]
-@@ -881,0 +903 @@ pub async fn fido_update_passkey(state:
+ fn note_keyfile() -> R<std::path::PathBuf> {
+     let dir = std::env::temp_dir().join("token2-key-manager");
+     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+@@ -608,6 +629,7 @@ fn note_keyfile() -> R<std::path::PathBu
+     Ok(kf)
+ }
+ // standard base64 (the CLI expects base64 for -k)
 +#[cfg(feature = "gui")]
-@@ -901,0 +924 @@ pub struct BioInfo {
+ fn base32_free_b64(data: &[u8]) -> String {
+     const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+     let mut out = String::new();
+@@ -622,6 +644,7 @@ fn base32_free_b64(data: &[u8]) -> Strin
+ }
+ 
+ /// Run the CLI with args, piping `pin` (if any) to stdin for the PIN prompt.
 +#[cfg(feature = "gui")]
-@@ -952,0 +976 @@ fn template_with_id(id_hex: &str, name:
+ fn run_cli(args: &[&std::ffi::OsStr], pin: Option<&str>) -> R<String> {
+     use std::io::Write;
+     use std::process::{Command, Stdio};
+@@ -678,6 +701,7 @@ fn run_cli(args: &[&std::ffi::OsStr], pi
+ 
+ /// Reader path (pcsc://slotN) for the current session, releasing+reopening the
+ /// libfido2 session around `f` so the CLI is the sole PC/SC owner.
 +#[cfg(feature = "gui")]
-@@ -962,0 +987 @@ pub async fn fido_rename_bio(state: Stat
+ fn with_cli_reader<T>(state: &State<FidoState>, f: impl FnOnce(&str) -> R<T>) -> R<T> {
+     let path = {
+         let mut s = state.0.lock().map_err(|_| "state lock poisoned")?;
+@@ -699,6 +723,7 @@ fn with_cli_reader<T>(state: &State<Fido
+     result
+ }
+ 
 +#[cfg(feature = "gui")]
-@@ -1020,0 +1046 @@ fn enroll_step(s: &FidoSession) -> R<Enr
+ #[tauri::command]
+ pub async fn fido_note_get(state: State<'_, FidoState>) -> R<Option<String>> {
+     use std::ffi::OsStr;
+@@ -723,6 +748,7 @@ pub async fn fido_note_get(state: State<
+     })
+ }
+ 
 +#[cfg(feature = "gui")]
-@@ -1042,0 +1069 @@ pub async fn fido_enroll_begin(state: St
+ #[tauri::command]
+ pub async fn fido_note_set(state: State<'_, FidoState>, text: String, pin: String) -> R<()> {
+     use std::ffi::OsStr;
+@@ -741,6 +767,7 @@ pub async fn fido_note_set(state: State<
+     res
+ }
+ 
 +#[cfg(feature = "gui")]
-@@ -1071,0 +1099 @@ pub async fn fido_enroll_continue(state:
+ #[tauri::command]
+ pub async fn fido_note_clear(state: State<'_, FidoState>, pin: String) -> R<()> {
+     use std::ffi::OsStr;
+@@ -777,6 +804,7 @@ pub struct PasskeyInventory {
+     pub rps: Vec<RelyingParty>,
+ }
+ 
 +#[cfg(feature = "gui")]
-@@ -1082,0 +1111 @@ pub async fn fido_enroll_cancel(state: S
+ #[tauri::command]
+ pub async fn fido_list_passkeys(state: State<'_, FidoState>, pin: String) -> R<PasskeyInventory> {
+     let p = pin_or_uv(&pin)?;
+@@ -860,6 +888,7 @@ unsafe fn list_passkeys_ptr(d: *mut fido
+ }
+ 
+ /// Update user name / display name of a passkey (CTAP 2.1 credential management).
 +#[cfg(feature = "gui")]
-@@ -1104,0 +1134 @@ pub struct ReaderProbe {
+ #[tauri::command]
+ pub async fn fido_update_passkey(state: State<'_, FidoState>, cred_id: String, user_id: String, user_name: String, display_name: String, pin: String) -> R<()> {
+     let id = hex::decode(cred_id).map_err(|e| e.to_string())?;
+@@ -879,6 +908,7 @@ pub async fn fido_update_passkey(state:
+     })
+ }
+ 
 +#[cfg(feature = "gui")]
-@@ -1160,0 +1191 @@ pub struct KeyCapabilities {
+ #[tauri::command]
+ pub async fn fido_delete_passkey(state: State<'_, FidoState>, cred_id: String, pin: String) -> R<()> {
+     let id = hex::decode(cred_id).map_err(|e| e.to_string())?;
+@@ -899,6 +929,7 @@ pub struct BioInfo {
+     pub templates: Vec<BioTemplate>,
+ }
+ 
 +#[cfg(feature = "gui")]
-@@ -1182,0 +1214 @@ fn transmit_apdu(card: &pcsc::Card, apdu
+ #[tauri::command]
+ pub async fn fido_list_bio(state: State<'_, FidoState>, pin: String) -> R<BioInfo> {
+     let p = pin_or_uv(&pin)?;
+@@ -950,6 +981,7 @@ fn template_with_id(id_hex: &str, name:
+     Ok(t)
+ }
+ 
 +#[cfg(feature = "gui")]
-@@ -1354,0 +1387 @@ const TOKEN2_VID: u16 = 0x349e;
+ #[tauri::command]
+ pub async fn fido_rename_bio(state: State<'_, FidoState>, id: String, name: String, pin: String) -> R<()> {
+     let p = pin_or_uv(&pin)?;
+@@ -960,6 +992,7 @@ pub async fn fido_rename_bio(state: Stat
+     res
+ }
+ 
 +#[cfg(feature = "gui")]
-@@ -1360,0 +1394 @@ fn has_token2_vid() -> bool {
+ #[tauri::command]
+ pub async fn fido_delete_bio(state: State<'_, FidoState>, id: String, pin: String) -> R<()> {
+     let p = pin_or_uv(&pin)?;
+@@ -1018,6 +1051,7 @@ fn enroll_step(s: &FidoSession) -> R<Enr
+ }
+ 
+ /// Start fingerprint enrollment; captures the first sample (blocks until touch or timeout).
 +#[cfg(feature = "gui")]
-@@ -1402,0 +1437 @@ pub fn presence() -> Presence {
+ #[tauri::command]
+ pub async fn fido_enroll_begin(state: State<'_, FidoState>, name: String, pin: String) -> R<EnrollStep> {
+     let p = pin_or_uv(&pin)?;
+@@ -1040,6 +1074,7 @@ pub async fn fido_enroll_begin(state: St
+ }
+ 
+ /// Capture the next sample (blocks until touch or timeout).
 +#[cfg(feature = "gui")]
-@@ -1423,0 +1459 @@ fn pcscd_available() -> bool {
+ #[tauri::command]
+ pub async fn fido_enroll_continue(state: State<'_, FidoState>) -> R<EnrollStep> {
+     let mut s = state.0.lock().map_err(|_| "state lock poisoned")?;
+@@ -1069,6 +1104,7 @@ pub async fn fido_enroll_continue(state:
+     Ok(step)
+ }
+ 
 +#[cfg(feature = "gui")]
-@@ -1449,0 +1486 @@ fn pcsc_unavailable_hint() -> String {
+ #[tauri::command]
+ pub async fn fido_enroll_cancel(state: State<'_, FidoState>) -> R<()> {
+     let mut s = state.0.lock().map_err(|_| "state lock poisoned")?;
+@@ -1080,6 +1116,7 @@ pub async fn fido_enroll_cancel(state: S
+ }
+ 
+ /// Round-trip for the "touch your key" hint on NFC vs USB.
 +#[cfg(feature = "gui")]
-@@ -1503,0 +1541 @@ pub async fn fido_connect_ccid(state: St
+ #[tauri::command]
+ pub fn fido_libfido2_version() -> String {
+     "libfido2 (upstream, PC/SC backend)".into()
+@@ -1102,6 +1139,7 @@ pub struct ReaderProbe {
+ 
+ /// Probe every PC/SC reader the way libfido2's manifest does, but report the
+ /// outcome instead of silently dropping failures.
 +#[cfg(feature = "gui")]
-@@ -1526,0 +1565 @@ pub fn is_elevated() -> bool {
+ #[tauri::command]
+ pub async fn fido_diagnose(state: State<'_, FidoState>) -> R<Vec<ReaderProbe>> {
+     ensure_init();
+@@ -1158,6 +1196,7 @@ pub struct KeyCapabilities {
+ /// Transmit an APDU and follow 61xx (more-data) via GET RESPONSE, returning the
+ /// response payload without the trailing SW. Applets on Token2 keys answer with
+ /// 61xx on T=0 contact readers.
 +#[cfg(feature = "gui")]
-@@ -1619,0 +1659 @@ pub fn capabilities_debug() -> String {
+ fn transmit_apdu(card: &pcsc::Card, apdu: &[u8]) -> Result<Vec<u8>, String> {
+     let mut cmd = apdu.to_vec();
+     let mut data = Vec::new();
+@@ -1180,6 +1219,7 @@ fn transmit_apdu(card: &pcsc::Card, apdu
+ /// `busy_reader`: a reader with a live session that must NOT be probed
+ /// (probing issues ResetCard, which would break that session). For a reader
+ /// that is busy we infer applet presence from the session that owns it instead.
 +#[cfg(feature = "gui")]
-@@ -1712 +1752,4 @@ impl FidoSession {
+ #[tauri::command]
+ pub fn key_capabilities(busy_reader: Option<String>, busy_has_piv: Option<bool>, busy_has_otp: Option<bool>) -> R<KeyCapabilities> {
+     use pcsc::{Context, Protocols, Scope, ShareMode};
+@@ -1352,12 +1392,14 @@ pub struct Presence {
+ ///  
+ ///  
+ const TOKEN2_VID: u16 = 0x349e;
++#[cfg(feature = "gui")]
+ fn has_token2_vid() -> bool {
+     fido_list_devices().map(|v| v.iter().any(|d| d.vendor_id == TOKEN2_VID)).unwrap_or(false)
+ }
+ 
+ /// One cheap call the UI polls: what readers and FIDO devices exist right now.
+ /// Does not open or reset anything, so it is safe to call while sessions are live.
++#[cfg(feature = "gui")]
+ #[tauri::command]
+ pub fn presence() -> Presence {
+     use pcsc::{Context, Scope};
+@@ -1406,6 +1448,7 @@ pub fn presence() -> Presence {
+ /// list_readers is a reliable signal. The socket exists whenever pcscd is
+ /// running or socket-activatable, and is absent when pcsc-lite is not installed.
+ /// On Windows/macOS a plain SCardEstablishContext is reliable.
++#[cfg(feature = "gui")]
+ fn pcscd_available() -> bool {
+     #[cfg(target_os = "linux")]
+     {
+@@ -1438,6 +1481,7 @@ fn pcscd_available() -> bool {
+ }
+ 
+ /// Actionable "pcscd is missing" message for the current OS.
++#[cfg(feature = "gui")]
+ fn pcsc_unavailable_hint() -> String {
+     if cfg!(target_os = "linux") {
+         "The PC/SC smart-card service (pcscd) isn't available, so FIDO2 and PIV can't be used; OTP over USB-HID still works. Install and start it:\n  sudo apt install pcscd libpcsclite1 libccid   (Fedora: sudo dnf install pcsc-lite ccid)\n  sudo systemctl enable --now pcscd.socket\nThen reinsert your key.".to_string()
+@@ -1451,6 +1495,7 @@ fn pcsc_unavailable_hint() -> String {
+ /// Report whether the PC/SC smart-card service is reachable. On Linux this is the
+ /// pcscd daemon; when it is down, FIDO and PIV (which use pcsc://) silently fail,
+ /// so the UI uses this to show an actionable message instead of nothing.
++#[cfg(feature = "gui")]
+ #[tauri::command]
+ pub fn pcsc_health() -> PcscHealth {
+     if pcscd_available() {
+@@ -1463,6 +1508,7 @@ pub fn pcsc_health() -> PcscHealth {
+ #[derive(Serialize, Clone)]
+ pub struct PcscHealth { pub available: bool, pub message: String }
+ 
++#[cfg(feature = "gui")]
+ #[tauri::command]
+ pub fn cards_present() -> usize {
+     use pcsc::{Context, Scope, ReaderState, State as PcscState};
+@@ -1489,6 +1535,7 @@ pub fn cards_present() -> usize {
+ /// Connect FIDO over CCID by reader index, without running the PC/SC manifest
+ /// (which would select the OTP applet on every reader). libfido2 opens
+ /// `pcsc://slotN` directly. Returns the FIDO info on success.
++#[cfg(feature = "gui")]
+ #[tauri::command]
+ pub async fn fido_connect_ccid(state: State<'_, FidoState>, slot: usize) -> R<FidoInfo> {
+     ensure_init();
+@@ -1523,6 +1570,7 @@ pub async fn fido_connect_ccid(state: St
+ 
+ // ---------------------------------------------------- elevation / transport ---
+ #[cfg(windows)]
++#[cfg(feature = "gui")]
+ pub fn is_elevated() -> bool {
+     use windows::Win32::Foundation::HANDLE;
+     use windows::Win32::Security::{GetTokenInformation, TokenElevation, TOKEN_ELEVATION, TOKEN_QUERY};
+@@ -1540,9 +1588,11 @@ pub fn is_elevated() -> bool {
+         ok && elev.TokenIsElevated != 0
+     }
+ }
++#[cfg(feature = "gui")]
+ #[cfg(not(windows))]
+ pub fn is_elevated() -> bool { true } // Linux/macOS: HID FIDO works without special elevation
+ 
++#[cfg(feature = "gui")]
+ #[tauri::command]
+ pub fn fido_environment() -> FidoEnvironment {
+     FidoEnvironment {
+@@ -1554,11 +1604,14 @@ pub fn fido_environment() -> FidoEnviron
+ 
+ /// True only when the process actually has elevated privileges:
+ /// Windows = elevated token; Linux/macOS = running as root (uid 0).
++#[cfg(feature = "gui")]
+ #[cfg(windows)]
+ fn privileged() -> bool { is_elevated() }
++#[cfg(feature = "gui")]
+ #[cfg(not(windows))]
+ fn privileged() -> bool { unsafe { libc_geteuid() == 0 } }
+ #[cfg(not(windows))]
++#[cfg(feature = "gui")]
+ extern "C" { #[link_name = "geteuid"] fn libc_geteuid() -> u32; }
+ 
+ #[derive(serde::Serialize, Clone)]
+@@ -1566,6 +1619,7 @@ pub struct FidoEnvironment { pub elevate
+ 
+ /// Diagnostic: probe each applet and report the SELECT status word + model, so
+ /// capability-detection issues can be seen directly (T2_FIDO_DEBUG or the UI).
++#[cfg(feature = "gui")]
+ #[tauri::command]
+ pub fn capabilities_debug() -> String {
+     use pcsc::{Context, Protocols, Scope, ShareMode};
+@@ -1659,6 +1713,7 @@ pub fn capabilities_debug() -> String {
+ /// reachable, Ok(false) if it is installed but not running, and an explanatory
+ /// string the UI can show. On Windows/macOS the service is built in and normally
+ /// always available.
++#[cfg(feature = "gui")]
+ #[tauri::command]
+ pub fn pcsc_status() -> PcscStatus {
+     if !pcscd_available() {
+@@ -1709,15 +1764,18 @@ impl FidoSession {
+     }
+     pub fn set_pin(&self, new_pin: &str, old_pin: Option<&str>) -> R<()> {
+         let n = CString::new(new_pin).map_err(|e| e.to_string())?;
 -        let o = old_pin.filter(|p| !p.is_empty()).and_then(|p| CString::new(p).ok());
 +        let o = match old_pin {
 +            Some(pin) => pin_or_uv(pin)?,
 +            None => None,
 +        };
-@@ -1716 +1759 @@ impl FidoSession {
+         rc(unsafe { fido_dev_set_pin(self.d()?, n.as_ptr(), pin_ptr(&o)) })
+     }
+     pub fn set_min_pin(&self, len: usize, pin: &str) -> R<()> {
 -        let p = opt_pin(&Some(pin.to_string()));
 +        let p = opt_pin(&Some(pin.to_string()))?;
-@@ -1720 +1763 @@ impl FidoSession {
+         rc(unsafe { fido_dev_set_pin_minlen(self.d()?, len, pin_ptr(&p)) })
+     }
+     pub fn force_pin_change(&self, pin: &str) -> R<()> {
 -        let p = opt_pin(&Some(pin.to_string()));
 +        let p = opt_pin(&Some(pin.to_string()))?;
-@@ -1745 +1788 @@ impl FidoSession {
+         rc(unsafe { fido_dev_force_pin_change(self.d()?, pin_ptr(&p)) })
+     }
+     /// -uvs / -uvd. The device call is a toggle; we only toggle when the current
+@@ -1742,7 +1800,7 @@ impl FidoSession {
+     }
+     pub fn delete_passkey(&self, cred_id_b64: &str, pin: &str) -> R<()> {
+         let id = b64_decode(cred_id_b64)?;
 -        let p = opt_pin(&Some(pin.to_string()));
 +        let p = opt_pin(&Some(pin.to_string()))?;
+         rc(unsafe { fido_credman_del_dev_rk(self.d()?, id.as_ptr(), id.len(), pin_ptr(&p)) })
+     }
+     pub fn list_bio(&self, pin: &str) -> R<BioInfo> {

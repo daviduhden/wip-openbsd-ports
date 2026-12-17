@@ -1,0 +1,17 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+fido2-manage manages FIDO2 authenticators through the base libfido2 and
+/dev/fido devices. Grant a user access to the device by the normal device
+permissions/group policy; the package installs no setuid helper. The PIN
+is hidden on the terminal by default, but supplying -pin or -newpin puts
+it in the process argument list where local users may observe it. Avoid
+those options on shared systems.
+
+Optional diagnostic logging through T2_FIDO_LOG/T2_FIDO_DEBUG may record
+device protocol details; keep logs private and opt-in. The GUI, note
+helpers and bundled token2-fido2-token command are not built or packaged.
+No pledge/unveil policy is installed. Only static review has been
+performed; generated metadata, native libfido2 symbols, PIN/termios and
+device tests remain outstanding.

@@ -35,3 +35,12 @@ The pledge call is made after unveil is locked and leaves execpromises
 unset. No claim is made that external programs are confined by this policy.
 Do not restore exec without reviewing the process and filesystem boundaries
 together.
+
+TLS trust setup fails closed for unreadable or malformed configured
+certificate bundles, invalid client certificate/key pairs and rejected
+cipher lists. A missing certificate_file (ENOENT) is treated as empty
+trust input so the default absent ~/.mutt_certificates does not break
+startup; an explicitly configured missing filename is not distinguished
+from that default and system trust roots remain active when
+ssl_use_system_certs is enabled. Verify configured bundle typos and
+system-root interaction on a native OpenBSD host.

@@ -1,0 +1,73 @@
+Fail closed when configured trust certificates, client identity or
+cipher list cannot be loaded. Treat a missing default certificate file
+as empty trust input but reject parse and permission errors.
+
+Index: conn/openssl.c
+--- conn/openssl.c.orig
++++ conn/openssl.c
+@@ -131,7 +131,7 @@ static bool ssl_load_certificates(SSL_CT
+   const char *const c_certificate_file = cs_subset_path(NeoMutt->sub, "certificate_file");
+   FILE *fp = mutt_file_fopen(c_certificate_file, "r");
+   if (!fp)
+-    return 0;
++    return errno == ENOENT;
+ 
+   X509 *cert = NULL;
+   while (NULL != PEM_read_X509(fp, &cert, NULL, NULL))
+@@ -602,17 +602,26 @@ static int ssl_init(void)
+  * @param ssldata SSL socket data
+  * @param conn    Connection to a server
+  */
+-static void ssl_get_client_cert(struct SslSockData *ssldata, struct Connection *conn)
++static bool ssl_get_client_cert(struct SslSockData *ssldata, struct Connection *conn)
+ {
+   const char *const c_ssl_client_cert = cs_subset_path(NeoMutt->sub, "ssl_client_cert");
+   if (!c_ssl_client_cert)
+-    return;
++    return true;
+ 
+   mutt_debug(LL_DEBUG2, "Using client certificate %s\n", c_ssl_client_cert);
+   SSL_CTX_set_default_passwd_cb_userdata(ssldata->sctx, &conn->account);
+   SSL_CTX_set_default_passwd_cb(ssldata->sctx, ssl_passwd_cb);
+-  SSL_CTX_use_certificate_file(ssldata->sctx, c_ssl_client_cert, SSL_FILETYPE_PEM);
+-  SSL_CTX_use_PrivateKey_file(ssldata->sctx, c_ssl_client_cert, SSL_FILETYPE_PEM);
++  if ((SSL_CTX_use_certificate_file(ssldata->sctx, c_ssl_client_cert,
++                                    SSL_FILETYPE_PEM) != 1) ||
++      (SSL_CTX_use_PrivateKey_file(ssldata->sctx, c_ssl_client_cert,
++                                   SSL_FILETYPE_PEM) != 1) ||
++      (SSL_CTX_check_private_key(ssldata->sctx) != 1))
++  {
++    mutt_error(_("Unable to load client certificate %s"), c_ssl_client_cert);
++    ssl_dprint_err_stack();
++    return false;
++  }
++  return true;
+ }
+ 
+ /**
+@@ -1260,14 +1269,22 @@ static int ssl_setup(struct Connection *
+ 
+   const char *const c_certificate_file = cs_subset_path(NeoMutt->sub, "certificate_file");
+   if (c_certificate_file && !ssl_load_certificates(sockdata(conn)->sctx))
+-    mutt_debug(LL_DEBUG1, "Error loading trusted certificates\n");
++  {
++    mutt_error(_("Error loading trusted certificates"));
++    goto free_ctx;
++  }
+ 
+-  ssl_get_client_cert(sockdata(conn), conn);
++  if (!ssl_get_client_cert(sockdata(conn), conn))
++    goto free_ctx;
+ 
+   const char *const c_ssl_ciphers = cs_subset_string(NeoMutt->sub, "ssl_ciphers");
+   if (c_ssl_ciphers)
+   {
+-    SSL_CTX_set_cipher_list(sockdata(conn)->sctx, c_ssl_ciphers);
++    if (SSL_CTX_set_cipher_list(sockdata(conn)->sctx, c_ssl_ciphers) != 1)
++    {
++      mutt_error(_("Invalid SSL cipher list"));
++      goto free_ctx;
++    }
+   }
+ 
+   if (!ssl_set_verify_partial(sockdata(conn)->sctx))

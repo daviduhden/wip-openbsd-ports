@@ -16,16 +16,16 @@ Index: desktop/pyproject.toml
 +    "werkzeug >= 3.1.8, < 3.2",
      "python-gnupg",
 -    "onionshare_cli",
-+    "onionshare_cli == 2.7.2",
++    "onionshare_cli == 2.7.3",
  ]
-
+ 
  [project.urls]
 @@ -36,7 +36,6 @@ documentation = "https://docs.onionshare
-
+ 
  [project.scripts]
  onionshare = 'onionshare:main'
 -onionshare-cli = "onionshare_cli:main"
-
+ 
  [tool.setuptools]
  packages = [
 @@ -47,6 +46,7 @@ packages = [
@@ -34,12 +34,12 @@ Index: desktop/pyproject.toml
      "onionshare.tab.mode.chat_mode",
 +    "onionshare.tab.mode.download_mode",
  ]
-
+ 
  [tool.setuptools.package-data]
 @@ -58,9 +58,6 @@ onionshare = [
      "resources/countries/*",
  ]
-
+ 
 -[tool.poetry.dependencies]
 -onionshare_cli = { path = "../cli", develop = true }
 -

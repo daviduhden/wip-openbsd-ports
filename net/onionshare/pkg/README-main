@@ -31,3 +31,9 @@ This update is untested on OpenBSD. In particular test all five modes,
 authenticated/public sharing, symbolic-link handling, Unix-socket and TCP
 fallbacks, Tor shutdown and cleanup, bridge transports, WebSocket chat, and
 GUI/PySide6 compatibility before relying on it for privacy.
+
+OnionShare starts its own Tor process with a generated torrc; the fixed
+net/tor rc.d Sandbox profile does not apply to that child. Transport
+helpers are resolved through the invoking user's PATH, so run with a
+trusted PATH. When a requested bridge transport is missing, startup fails
+with an error instead of removing policy-relevant torrc lines.

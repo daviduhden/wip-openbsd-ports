@@ -1,6 +1,7 @@
-Remove torrc template lines for optional transport plugins whose
-executables are not installed; this prevents Tor from failing
-configuration validation for unavailable bridges.
+Remove unset transport plugin lines and refuse requested bridges
+whose pluggable transport executable is missing.
+Do not edit the generated torrc to silently bypass a requested bridge.
+Recognize legacy obfs/meek transport aliases.
 
 Index: cli/onionshare_cli/onion.py
 --- cli/onionshare_cli/onion.py.orig
@@ -22,3 +23,43 @@ Index: cli/onionshare_cli/onion.py
              torrc_template = torrc_template.replace(
                  "{{obfs4proxy_path}}", str(self.obfs4proxy_file_path)
              )
+@@ -338,6 +348,39 @@ class Onion(object):
+                 "{{webtunnel_path}}", str(self.webtunnel_file_path)
+             )
+ 
++            if self.settings.get("bridges_enabled"):
++                transport_paths = {
++                    "obfs2": self.obfs4proxy_file_path,
++                    "obfs3": self.obfs4proxy_file_path,
++                    "obfs4": self.obfs4proxy_file_path,
++                    "meek": self.obfs4proxy_file_path,
++                    "meek_lite": self.obfs4proxy_file_path,
++                    "scramblesuit": self.obfs4proxy_file_path,
++                    "snowflake": self.snowflake_file_path,
++                    "webtunnel": self.webtunnel_file_path,
++                }
++                bridge_type = self.settings.get("bridges_type")
++                required = set()
++                if bridge_type == "built-in":
++                    builtin_pt = self.settings.get("bridges_builtin_pt")
++                    if builtin_pt in ("obfs4", "meek"):
++                        required.add("obfs4")
++                    elif builtin_pt == "snowflake":
++                        required.add("snowflake")
++                    elif builtin_pt == "webtunnel":
++                        required.add("webtunnel")
++                elif bridge_type in ("moat", "custom"):
++                    key = "bridges_moat" if bridge_type == "moat" else "bridges_custom"
++                    for line in (self.settings.get(key) or "").splitlines():
++                        words = line.split()
++                        if words and words[0] in transport_paths:
++                            required.add(words[0])
++                for transport in sorted(required):
++                    if not transport_paths[transport]:
++                        raise TorErrorInvalidSetting(
++                            f"Missing pluggable transport executable for {transport}"
++                        )
++
+             with open(self.tor_torrc, "w") as f:
+                 self.common.log("Onion", "connect", "Writing torrc template file")
+                 f.write(torrc_template)

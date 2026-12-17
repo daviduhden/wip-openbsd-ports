@@ -68,6 +68,7 @@ LIB_DEPENDS = devel/abseil-cpp \
 		devel/protobuf \
 		net/zeromq \
 		net/libunbound \
+		security/libsodium \
 		comms/libhidapi
 
 TEST_DEPENDS = lang/python/3

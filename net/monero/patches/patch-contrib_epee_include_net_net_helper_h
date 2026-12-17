@@ -1,0 +1,28 @@
+Do not downgrade autodetect connections to plaintext after a TLS
+certificate verification failure.
+
+Index: contrib/epee/include/net/net_helper.h
+--- contrib/epee/include/net/net_helper.h.orig
++++ contrib/epee/include/net/net_helper.h
+@@ -231,7 +231,8 @@ namespace net_utils
+ 					// SSL Options
+ 					if (m_ssl_options.support == epee::net_utils::ssl_support_t::e_ssl_support_enabled || m_ssl_options.support == epee::net_utils::ssl_support_t::e_ssl_support_autodetect)
+ 					{
+-						if (!m_ssl_options.handshake(m_io_service, *m_ssl_socket, boost::asio::ssl::stream_base::client, {}, addr, timeout, [this] { return shutdown_requested(); }))
++						bool verification_failed = false;
++						if (!m_ssl_options.handshake(m_io_service, *m_ssl_socket, boost::asio::ssl::stream_base::client, {}, addr, timeout, [this] { return shutdown_requested(); }, &verification_failed))
+ 						{
+ 							if (shutdown_requested())
+ 							{
+@@ -244,6 +245,11 @@ namespace net_utils
+ 								m_ssl_socket->next_layer().shutdown(boost::asio::ip::tcp::socket::shutdown_both, ignored_ec);
+ 								m_ssl_socket->next_layer().close();
+ 								m_connected = false;
++								if (verification_failed)
++								{
++									MERROR("TLS certificate verification failed; not reconnecting without TLS");
++									return CONNECT_FAILURE;
++								}
+ 								return CONNECT_NO_SSL;
+ 							}
+ 							else

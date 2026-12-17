@@ -1,0 +1,18 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+The rc.d(8) service runs monerod(1) as the _monerod user with state under
+/var/monero and logs under /var/log/monero. The service starts monerod in
+the foreground and lets rc.subr(8) manage backgrounding and the process
+ID; do not add --detach to rc.conf.local(8) flags when rc_bg=YES is used.
+
+The node has no pledge or unveil policy: it needs broad network, LMDB
+and hardware access. Keep its RPC bound to loopback unless remote access
+is intended, and enable --restricted-rpc or authentication for exposed
+RPC. The sample configuration leaves the default loopback RPC binding.
+
+OpenBSD RandomX secure JIT is preserved: the port pins RANDOMX_FLAG_SECURE
+so MONERO_RANDOMX_UMASK cannot disable it, and uses RW-to-RX transitions
+without requiring USE_WXNEEDED. Native build, selftest, LMDB, TLS, vnd
+and rc.d checks remain outstanding.

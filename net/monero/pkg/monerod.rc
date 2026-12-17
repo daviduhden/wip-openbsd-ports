@@ -2,7 +2,7 @@
 
 daemon="${TRUEPREFIX}/bin/monerod"
 daemon_user="_monerod"
-daemon_flags="--detach --config-file=${SYSCONFDIR}/monero/monerod.conf"
+daemon_flags="--config-file=${SYSCONFDIR}/monero/monerod.conf"
 
 . /etc/rc.d/rc.subr
 

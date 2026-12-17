@@ -1,11 +1,14 @@
 Validate shell-bound options and preserve quoted curl requests.
 Keep uploads on HTTPS after certificate errors and in LWP fallbacks.
 Verify peer identity against OpenBSD's base certificate bundle.
+Reject non-file hwinfo paths and avoid shell interpolation for package
+and monitoring requests. Quote every curl field sourced from options
+or probe archives.
 
 Index: hw-probe.pl
 --- hw-probe.pl.orig
 +++ hw-probe.pl
-@@ -190,6 +190,27 @@ GetOptions("h|help!" => \$Opt{"Help"},
+@@ -190,6 +190,28 @@ GetOptions("h|help!" => \$Opt{"Help"},
    "output=s" => \$Opt{"OutputDir"}
  ) or die "\n".$ShortUsage;
  
@@ -24,7 +27,8 @@ Index: hw-probe.pl
 +}
 +
 +# The path is placed on a command line that can run as root.
-+if(defined $Opt{"HWInfoPath"} and not -x $Opt{"HWInfoPath"})
++if(defined $Opt{"HWInfoPath"}
++and (not -f $Opt{"HWInfoPath"} or not -x $Opt{"HWInfoPath"}))
 +{
 +    printMsg("ERROR", "hwinfo path is not an executable file");
 +    exitStatus(1);
@@ -33,7 +37,7 @@ Index: hw-probe.pl
  if($#ARGV_COPY==-1)
  { # Run from STDIN
      if (-t STDIN)
-@@ -2766,6 +2787,13 @@ sub runCmd($)
+@@ -2766,6 +2788,13 @@ sub runCmd($)
      return `LC_ALL=$LOCALE $AddPath$Cmd`;
  }
  
@@ -47,7 +51,7 @@ Index: hw-probe.pl
  sub generateGroup()
  {
      my $GroupURL = $URL."/get_group.php";
-@@ -2774,11 +2802,27 @@ sub generateGroup()
+@@ -2774,11 +2803,27 @@ sub generateGroup()
      
      if(checkCmd("curl"))
      {
@@ -78,8 +82,28 @@ Index: hw-probe.pl
      }
      
      print $Log;
-@@ -2814,7 +2858,7 @@ sub remindGroup()
-         $Log = qx/$CurlCmd 2>&1/;
+@@ -2810,11 +2855,25 @@ sub remindGroup()
+     
+     if(checkCmd("curl"))
+     {
+-        my $CurlCmd = "curl -s -S -f -POST -F hwaddr=".$Sys{"HWaddr"}." -H \"Expect:\" $GroupURL"; # --http1.0
+-        $Log = qx/$CurlCmd 2>&1/;
++        # List form avoids shell interpolation of the recorded hardware id.
++        my @Cmd = ("curl", "-s", "-S", "-f", "-POST",
++                   "-F", "hwaddr=".$Sys{"HWaddr"},
++                   "-H", "Expect:", $GroupURL);
++        if(open(my $CurlFH, "-|", @Cmd))
++        {
++            local $/;
++            $Log = <$CurlFH>;
++            $Log = "" unless defined $Log;
++            close($CurlFH);
++        }
++        else
++        {
++            printMsg("ERROR", "failed to run curl");
++            exitStatus(1);
++        }
      }
      else {
 -        $Log = postRequest($GroupURL, { "hwaddr"=>$Sys{"HWaddr"} }, "NoSSL");
@@ -87,7 +111,7 @@ Index: hw-probe.pl
      }
      
      print $Log;
-@@ -2826,9 +2870,9 @@ sub remindGroup()
+@@ -2826,9 +2885,9 @@ sub remindGroup()
      }
  }
  
@@ -99,7 +123,7 @@ Index: hw-probe.pl
      
      require LWP::UserAgent;
      
-@@ -2838,10 +2882,9 @@ sub postRequest($$$)
+@@ -2838,10 +2897,9 @@ sub postRequest($$$)
          $UAgent->proxy([ [ 'http', 'https' ] => "http://".$Opt{"Proxy"} ]);
      }
      
@@ -113,7 +137,20 @@ Index: hw-probe.pl
      }
      
      my $Res = $UAgent->post(
-@@ -2966,13 +3009,13 @@ sub uploadData()
+@@ -2922,10 +2980,10 @@ sub uploadData()
+     my @Cmd = ("curl", "-s", "-S", "-f", "-POST");
+     my %Data = ();
+     
+-    @Cmd = (@Cmd, "-F file=\@".$Pkg);
++    @Cmd = (@Cmd, "-F", "file=\@".shellSingleQuote($Pkg));
+     $Data{"file"} = [$Pkg];
+     
+-    @Cmd = (@Cmd, "-F hwaddr=$HWaddr");
++    @Cmd = (@Cmd, "-F", "hwaddr=".shellSingleQuote($HWaddr));
+     $Data{"hwaddr"} = $HWaddr;
+     
+     if($Opt{"Debug"})
+@@ -2966,13 +3024,13 @@ sub uploadData()
      
      if($Opt{"PC_Name"})
      {
@@ -125,11 +162,32 @@ Index: hw-probe.pl
      if($Opt{"Group"})
      {
 -        @Cmd = (@Cmd, "-F group='".$Opt{"Group"}."'");
-+        @Cmd = (@Cmd, "-F group=".shellSingleQuote($Opt{"Group"}));
++    @Cmd = (@Cmd, "-F", "group=".shellSingleQuote($Opt{"Group"}));
          $Data{"group"} = $Opt{"Group"};
      }
      
-@@ -3005,20 +3048,13 @@ sub uploadData()
+@@ -2988,37 +3046,30 @@ sub uploadData()
+         $Data{"bsd"} = "1";
+     }
+     
+-    @Cmd = (@Cmd, "-F tool_ver=\'$TOOL_VERSION\'");
++    @Cmd = (@Cmd, "-F", "tool_ver=".shellSingleQuote($TOOL_VERSION));
+     $Data{"tool_ver"} = $TOOL_VERSION;
+ 
+-    @Cmd = (@Cmd, "-F tool_rel=\'$TOOL_RELEASE\'");
++    @Cmd = (@Cmd, "-F", "tool_rel=".shellSingleQuote($TOOL_RELEASE));
+     $Data{"tool_rel"} = $TOOL_RELEASE;
+     
+-    @Cmd = (@Cmd, "-F salt=\'$Salt\'");
++    @Cmd = (@Cmd, "-F", "salt=".shellSingleQuote($Salt));
+     $Data{"salt"} = $Salt;
+     
+     # fix curl error 22: "The requested URL returned error: 417 Expectation Failed"
+     @Cmd = (@Cmd, "-H", "Expect:");
+     # @Cmd = (@Cmd, "--http1.0");
+     
+-    @Cmd = (@Cmd, $UploadURL);
++    @Cmd = (@Cmd, shellSingleQuote($UploadURL));
      
      my $CurlCmd = join(" ", @Cmd);
      
@@ -151,7 +209,7 @@ Index: hw-probe.pl
      }
      else {
          $Err = 1;
-@@ -3037,7 +3073,7 @@ sub uploadData()
+@@ -3037,7 +3088,7 @@ sub uploadData()
              }
          }
  
@@ -160,7 +218,7 @@ Index: hw-probe.pl
          {
              if(index($WWWLog, "probe=") != -1)
              {
-@@ -3067,20 +3103,13 @@ sub uploadData()
+@@ -3067,20 +3118,13 @@ sub uploadData()
              $Log = runCmd("$CurlCmd 2>&1");
              $Err = $?;
  
@@ -182,7 +240,7 @@ Index: hw-probe.pl
              {
                  if(index($WWWLog, "probe=") != -1)
                  {
-@@ -3107,12 +3136,6 @@ sub uploadData()
+@@ -3107,12 +3151,6 @@ sub uploadData()
          exitStatus(1);
      }
      
@@ -195,7 +253,44 @@ Index: hw-probe.pl
      $Log=~s/\s*Private access:\s*http.+?token\=(\w+)\s*/\n/;
      print $Log;
      
-@@ -3208,7 +3231,7 @@ sub setupMonitoring()
+@@ -3176,29 +3214,29 @@ sub setupMonitoring()
+         $Status = "Disabled";
+     }
+     
+-    @Cmd = (@Cmd, "-F group=".$Opt{"Group"});
++    @Cmd = (@Cmd, "-F", "group=".shellSingleQuote($Opt{"Group"}));
+     $Data{"group"} = $Opt{"Group"};
+     
+-    @Cmd = (@Cmd, "-F hwaddr=".$Sys{"HWaddr"});
++    @Cmd = (@Cmd, "-F", "hwaddr=".shellSingleQuote($Sys{"HWaddr"}));
+     $Data{"hwaddr"} = $Sys{"HWaddr"};
+     
+-    @Cmd = (@Cmd, "-F enable=$Enable");
++    @Cmd = (@Cmd, "-F", "enable=".shellSingleQuote(defined($Enable) ? $Enable : ""));
+     $Data{"enable"} = $Enable;
+     
+     my $Salt = getSha512L($SALT_CLIENT, 10);
+     
+-    @Cmd = (@Cmd, "-F salt=$Salt");
++    @Cmd = (@Cmd, "-F", "salt=".shellSingleQuote($Salt));
+     $Data{"salt"} = $Salt;
+     
+     if($RecentProbe)
+     {
+-        @Cmd = (@Cmd, "-F init_probe=$RecentProbe");
++        @Cmd = (@Cmd, "-F", "init_probe=".shellSingleQuote($RecentProbe));
+         $Data{"init_probe"} = $RecentProbe;
+     }
+     
+-    @Cmd = (@Cmd, "-H \"Expect:\"");
++    @Cmd = (@Cmd, "-H", "Expect:");
+     
+-    @Cmd = (@Cmd, $MonitoringURL);
++    @Cmd = (@Cmd, shellSingleQuote($MonitoringURL));
+     
+     my $Log = "";
+     
+@@ -3208,7 +3246,7 @@ sub setupMonitoring()
          $Log = qx/$CurlCmd 2>&1/;
      }
      else {
@@ -204,7 +299,38 @@ Index: hw-probe.pl
      }
      
      print "\n";
-@@ -19526,12 +19549,6 @@ sub scenario()
+@@ -3468,7 +3506,12 @@ sub copyFiles($$)
+ sub isPkg($)
+ {
+     my $Path = $_[0];
+-    return ($Path=~/\.(tar\.xz|txz|tar\.gz|tgz)\Z/ or `file "$Path"`=~/(XZ|gzip) compressed data/);
++    return 1 if $Path=~/\.(tar\.xz|txz|tar\.gz|tgz)\Z/;
++    open(my $FileFH, "-|", "file", "--", $Path) or return 0;
++    local $/;
++    my $Out = <$FileFH>;
++    close($FileFH);
++    return defined($Out) && $Out=~/(XZ|gzip) compressed data/;
+ }
+ 
+ sub updateHost($$$)
+@@ -4655,13 +4698,13 @@ sub probeHW()
+         if(defined $Opt{"HWInfoPath"})
+         {
+             my $HWInfoDir = dirname(dirname($Opt{"HWInfoPath"}));
+-            $HWInfoCmd = $Opt{"HWInfoPath"};
++            $HWInfoCmd = shellSingleQuote($Opt{"HWInfoPath"});
+ 
+             if(-d "$HWInfoDir/lib64") {
+-                $HWInfoCmd = "LD_LIBRARY_PATH=\"$HWInfoDir/lib64\" ".$HWInfoCmd;
++                $HWInfoCmd = "LD_LIBRARY_PATH=".shellSingleQuote("$HWInfoDir/lib64")." ".$HWInfoCmd;
+             }
+             elsif(-d "$HWInfoDir/lib") {
+-                $HWInfoCmd = "LD_LIBRARY_PATH=\"$HWInfoDir/lib\" ".$HWInfoCmd;
++                $HWInfoCmd = "LD_LIBRARY_PATH=".shellSingleQuote("$HWInfoDir/lib")." ".$HWInfoCmd;
+             }
+         }
+         
+@@ -19526,12 +19569,6 @@ sub scenario()
          generateGroup();
      }
      

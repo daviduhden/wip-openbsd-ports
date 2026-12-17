@@ -1,0 +1,23 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+hw-probe collects hardware information by running many external system
+utilities. It is usually run with root privileges to read hardware
+details. With no arguments on a non-interactive stdin, upstream selects
+-all and -upload automatically, sending collected data to its public
+database; review options and use -no-upload before non-interactive runs
+unless uploading is intended.
+
+Treat --source archives and other input files as untrusted; hw-probe
+parses them and does not run inside a sandbox. The port validates options
+that reach root command lines, quotes upload/monitoring values, uses
+list-form invocations for group/remind requests and file(1), keeps HTTPS
+certificate and hostname verification enabled, and uses the base
+/etc/ssl/cert.pem trust bundle for LWP requests. Upload and monitoring
+still build shell command strings, with option/archive-derived fields
+quoted; native review of remaining static command construction remains.
+The -hwinfo-path option requires an executable regular file and runs with
+the caller's privileges, including root when hw-probe is elevated. Only
+static review has been performed; native execution and denial tests
+remain outstanding.

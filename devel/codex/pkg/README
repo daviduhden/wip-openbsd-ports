@@ -108,3 +108,16 @@ The maintainer sandbox regression checks that managed profiles reject a
 command before execution, with an explicit full-access control. Exit 77
 means that OS command isolation is unsupported, even when rejection checks
 pass; it is not evidence of a working sandbox.
+
+The V8 GN build marks build-time helpers such as mksnapshot with
+PT_OPENBSD_WXNEEDED. Although installed Codex binaries do not request
+WXNEEDED, building V8 requires the WRKOBJDIR filesystem to be mounted
+wxallowed on OpenBSD. Native ELF, mprotect failure handling and
+snapshot-helper validation remain pending.
+
+The legacy custom-CA client builder can fall back to system root
+certificates when an explicitly configured CODEX_CA_CERTIFICATE or
+SSL_CERT_FILE bundle is unreadable or malformed. Such fallback still
+performs normal certificate verification, but it does not enforce the
+configured enterprise trust anchors. Keep the CA bundle readable and
+verify the custom-CA path on native OpenBSD before relying on it.

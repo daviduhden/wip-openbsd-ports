@@ -1,17 +1,19 @@
-OpenBSD uses the generic ps-based process identity. Keep its lstart
-string independent of the invoking client's locale and timezone so
-start/stop from different terminals can verify the same daemon. Other
-platforms are unchanged.
+Use /bin/ps on OpenBSD for daemon process identity and keep its lstart
+string independent of the invoking client's locale and timezone.
+Other platforms retain PATH lookup for ps.
 
 Index: codex-rs/app-server-daemon/src/backend/pid.rs
 --- codex-rs/app-server-daemon/src/backend/pid.rs.orig
 +++ codex-rs/app-server-daemon/src/backend/pid.rs
-@@ -824,8 +824,11 @@ async fn read_process_start_time(pid: u3
-
+@@ -824,8 +824,14 @@ async fn read_process_start_time(pid: u3
+ 
  #[cfg(unix)]
  async fn read_process_details(pid: u32) -> Result<(String, String)> {
 -    let output = Command::new("ps")
 -        .args(["-p", &pid.to_string(), "-o", "stat=", "-o", "lstart="])
++    #[cfg(target_os = "openbsd")]
++    let mut command = Command::new("/bin/ps");
++    #[cfg(not(target_os = "openbsd"))]
 +    let mut command = Command::new("ps");
 +    command.args(["-p", &pid.to_string(), "-o", "stat=", "-o", "lstart="]);
 +    #[cfg(target_os = "openbsd")]

@@ -1,11 +1,30 @@
 Reject restricted launches when OpenBSD cannot provide a sandbox.
-Never interpret the absent backend as permission to run a managed or
-restricted command without isolation.
+Never treat the absent backend as permission to run a managed or
+restricted command without isolation. Report the refusal clearly.
 
 Index: codex-rs/sandboxing/src/manager.rs
 --- codex-rs/sandboxing/src/manager.rs.orig
 +++ codex-rs/sandboxing/src/manager.rs
-@@ -535,6 +535,33 @@ impl SandboxManager {
+@@ -271,7 +271,17 @@ impl std::fmt::Display for SandboxTransf
+                 "sandbox policy cwd URI `{cwd}` is not valid on this host: {source}"
+             ),
+             Self::SandboxUnavailable => {
+-                write!(f, "sandbox intent cannot be enforced on this executor")
++                #[cfg(target_os = "openbsd")]
++                {
++                    write!(
++                        f,
++                        "OpenBSD has no supported command sandbox; sandbox intent cannot be enforced on this executor"
++                    )
++                }
++                #[cfg(not(target_os = "openbsd"))]
++                {
++                    write!(f, "sandbox intent cannot be enforced on this executor")
++                }
+             }
+             Self::MissingLinuxSandboxExecutable => {
+                 write!(f, "missing codex-linux-sandbox executable path")
+@@ -535,6 +545,35 @@ impl SandboxManager {
          {
              *preference = SandboxablePreference::Require;
          }
@@ -27,10 +46,12 @@ Index: codex-rs/sandboxing/src/manager.rs
 +                    file_system_policy.kind,
 +                    codex_protocol::permissions::FileSystemSandboxKind::Restricted
 +                ) && !file_system_policy.has_full_disk_read_access())
-+                || should_require_platform_sandbox(
++                || should_require_platform_sandbox_for_convention(
 +                    &file_system_policy,
 +                    network_policy,
 +                    enforce_managed_network,
++                    self.executor_path_convention
++                        .unwrap_or(PathConvention::native()),
 +                )
 +            {
 +                return Err(SandboxTransformError::SandboxUnavailable);

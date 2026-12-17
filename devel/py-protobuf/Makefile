@@ -1,8 +1,13 @@
 COMMENT =		Google data interchange format (protocol buffers)
 
-MODPY_DISTV =	7.37.0
+PYMAJOR =		7
+PROTOBUF_VERSION =	37.0
 
-DISTNAME =	protobuf-${MODPY_DISTV}
+V =			${PYMAJOR}.${PROTOBUF_VERSION}
+MODPY_DISTV =		${V:S/-//g}
+TAG =			v${PROTOBUF_VERSION:S/rc-/rc/}
+
+DISTNAME =		protobuf-${MODPY_DISTV}
 PKGNAME =		py-protobuf-${MODPY_DISTV}
 
 # C11
@@ -20,6 +25,8 @@ MODULES =		lang/python
 
 MODPY_PI =		Yes
 MODPY_PYBUILD =	setuptools
+
+BUILD_DEPENDS =		devel/protobuf
 
 # No tests in sources on PyPi
 NO_TEST =		Yes

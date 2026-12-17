@@ -1,0 +1,42 @@
+Let ghc-boot use base's executablePath where base has one and the
+bootstrap compiler's base predates getexecpath(3).  See the hunk comment
+for why MIN_VERSION_base cannot express this.
+
+Index: libraries/ghc-boot/GHC/BaseDir.hs
+--- libraries/ghc-boot/GHC/BaseDir.hs.orig
++++ libraries/ghc-boot/GHC/BaseDir.hs
+@@ -24,11 +24,8 @@ import Data.List (stripPrefix)
+ import Data.Maybe (listToMaybe)
+ import System.FilePath
+
+-#if !defined(openbsd_HOST_OS)
+-import System.Environment (executablePath)
+-#else
+ import System.Environment (getExecutablePath)
+-#endif
++import qualified System.Environment as Base (executablePath)
+
+ -- | Expand occurrences of the @$topdir@ interpolation in a string.
+ expandTopDir :: FilePath -> String -> String
+@@ -45,13 +42,15 @@ expandPathVar var value str
+ expandPathVar var value (x:xs) = x : expandPathVar var value xs
+ expandPathVar _ _ [] = []
+
+-#if defined(openbsd_HOST_OS)
+--- Polyfill for base-4.17 executablePath and OpenBSD which doesn't
+--- have executablePath. The best it can do is use argv[0] which is
+--- good enough for most uses of getBaseDir.
++-- Use base's executablePath when the compiler provides one, as the in-tree
++-- base does thanks to getexecpath(3).  The bootstrap compiler's base predates
++-- that support and reports Nothing on OpenBSD, so fall back to
++-- getExecutablePath.  A MIN_VERSION_base test cannot tell them apart because
++-- OpenBSD support was added without a base version bump.
+ executablePath :: Maybe (IO (Maybe FilePath))
+-executablePath = Just (Just <$> getExecutablePath)
+-#endif
++executablePath = case Base.executablePath of
++  Just query -> Just query
++  Nothing    -> Just (Just <$> getExecutablePath)
+
+ -- | Calculate the location of the base dir
+ getBaseDir :: IO (Maybe String)

@@ -47,6 +47,7 @@ LIB_DEPENDS = devel/boost,-md \
 		devel/protobuf \
 		net/zeromq \
 		net/libunbound \
+		security/libsodium \
 		converters/libiconv \
 		comms/libhidapi
 
@@ -55,11 +56,17 @@ MONERO_PATCHES += patch-cmake_FindLibunwind_cmake
 MONERO_PATCHES += patch-cmake_FindReadline_cmake
 MONERO_PATCHES += patch-cmake_CheckTrezor_cmake
 MONERO_PATCHES += patch-CMakeLists_txt
+MONERO_PATCHES += patch-contrib_epee_include_net_abstract_tcp_server2_inl
+MONERO_PATCHES += patch-contrib_epee_include_net_connection_basic_hpp
+MONERO_PATCHES += patch-contrib_epee_include_net_net_helper_h
+MONERO_PATCHES += patch-contrib_epee_include_net_net_ssl_h
+MONERO_PATCHES += patch-contrib_epee_src_net_ssl_cpp
 MONERO_PATCHES += patch-contrib_depends_toolchain_cmake_in
 MONERO_PATCHES += patch-contrib_epee_src_CMakeLists_txt
 MONERO_PATCHES += patch-contrib_epee_src_readline_buffer_cpp
 MONERO_PATCHES += patch-external_db_drivers_liblmdb_mdb_c
 MONERO_PATCHES += patch-src_device_device_io_hid_cpp
+MONERO_PATCHES += patch-src_crypto_rx-slow-hash_c
 MONERO_PATCHES += patch-src_serialization_binary_archive_h
 
 post-patch:
@@ -68,7 +75,8 @@ post-patch:
 		sh ${FILESDIR}/apply-monero-patches.sh
 
 do-configure:
-	cd ${MONERO_WRKSRC} && cmake -S ${MONERO_WRKSRC} -B ${MONERO_WRKBUILD} \
+	cd ${MONERO_WRKSRC} && ${SETENV} ${CONFIGURE_ENV} cmake \
+		-S ${MONERO_WRKSRC} -B ${MONERO_WRKBUILD} \
 		-GNinja \
 		-DCMAKE_BUILD_TYPE=Release \
 		-Wno-dev \
@@ -77,12 +85,14 @@ do-configure:
 		-DBUILD_DOCUMENTATION=OFF
 
 do-build:
-	cmake --build ${MONERO_WRKBUILD}
-	cd ${WRKSRC} && cmake -S ${WRKSRC} -B ${LWS_WRKBUILD} \
+	${SETENV} ${MAKE_ENV} cmake --build ${MONERO_WRKBUILD}
+	cd ${WRKSRC} && ${SETENV} ${CONFIGURE_ENV} cmake \
+		-S ${WRKSRC} -B ${LWS_WRKBUILD} \
+		-GNinja \
 		-DCMAKE_BUILD_TYPE=Release \
 		-DMONERO_SOURCE_DIR=${MONERO_WRKSRC} \
 		-DMONERO_BUILD_DIR=${MONERO_WRKBUILD}
-	cmake --build ${LWS_WRKBUILD}
+	${SETENV} ${MAKE_ENV} cmake --build ${LWS_WRKBUILD}
 
 do-install:
 	${INSTALL_PROGRAM} ${LWS_WRKBUILD}/src/monero-lws-daemon ${PREFIX}/bin/

@@ -1,0 +1,28 @@
+Add a per-handshake verification failure output parameter and document
+that autodetect verification failures fail closed.
+
+Index: contrib/epee/include/net/net_ssl.h
+--- contrib/epee/include/net/net_ssl.h.orig
++++ contrib/epee/include/net/net_ssl.h
+@@ -120,9 +120,8 @@ namespace net_utils
+     boost::asio::ssl::context create_context() const;
+ 
+     /*! \note If `this->support == autodetect && this->verification != none`,
+-          then the handshake will not fail when peer verification fails. The
+-          assumption is that a re-connect will be attempted, so a warning is
+-          logged instead of failure.
++          a failed peer verification terminates the handshake and reports
++          verification_failed when the caller supplies that output flag.
+ 
+         \note It is strongly encouraged that clients using `system_ca`
+           verification provide a non-empty `host` for rfc2818 verification.
+@@ -147,7 +146,8 @@ namespace net_utils
+       boost::asio::const_buffer buffer = {},
+       const std::string& host = {},
+       std::chrono::milliseconds timeout = std::chrono::seconds(15),
+-      const std::function<bool()>& abort_requested = nullptr) const;
++      const std::function<bool()>& abort_requested = nullptr,
++      bool* verification_failed = nullptr) const;
+   };
+ 
+         // https://security.stackexchange.com/questions/34780/checking-client-hello-for-https-classification

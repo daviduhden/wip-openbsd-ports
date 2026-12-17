@@ -1,0 +1,20 @@
+Do not downgrade autodetect peer connections to plaintext after a
+TLS certificate verification failure.
+
+Index: contrib/epee/include/net/abstract_tcp_server2.inl
+--- contrib/epee/include/net/abstract_tcp_server2.inl.orig
++++ contrib/epee/include/net/abstract_tcp_server2.inl
+@@ -1830,9 +1830,11 @@ namespace net_utils
+     {
+       // Handshake
+       MDEBUG("Handshaking SSL...");
+-      if (!new_connection_l->handshake(boost::asio::ssl::stream_base::client))
++      bool verification_failed = false;
++      if (!new_connection_l->handshake(boost::asio::ssl::stream_base::client, {}, &verification_failed))
+       {
+-        if (ssl_support == epee::net_utils::ssl_support_t::e_ssl_support_autodetect)
++        if (ssl_support == epee::net_utils::ssl_support_t::e_ssl_support_autodetect &&
++            !verification_failed)
+         {
+           boost::system::error_code ignored_ec;
+           sock_.shutdown(boost::asio::ip::tcp::socket::shutdown_both, ignored_ec);

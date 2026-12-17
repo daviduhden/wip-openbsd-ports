@@ -1,0 +1,18 @@
+Keep RandomX secure JIT enabled on OpenBSD regardless of the mask.
+Disallow MONERO_RANDOMX_UMASK from clearing RANDOMX_FLAG_SECURE.
+
+Index: src/crypto/rx-slow-hash.c
+--- src/crypto/rx-slow-hash.c.orig
++++ src/crypto/rx-slow-hash.c
+@@ -118,6 +118,11 @@ static inline int disabled_flags(void) {
+     }
+   }
+ 
++#ifdef __OpenBSD__
++  /* Do not let MONERO_RANDOMX_UMASK disable secure JIT on OpenBSD. */
++  flags &= ~RANDOMX_FLAG_SECURE;
++#endif
++
+   return flags;
+ }
+ 

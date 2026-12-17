@@ -1,0 +1,21 @@
+Forward the per-handshake verification failure result from connection
+callers.
+
+Index: contrib/epee/include/net/connection_basic.hpp
+--- contrib/epee/include/net/connection_basic.hpp.orig
++++ contrib/epee/include/net/connection_basic.hpp
+@@ -131,10 +131,12 @@ class connection_basic { // not-template
+ 		ssl_support_t get_ssl_support() const { return m_ssl_support; }
+ 		void disable_ssl() { m_ssl_support = epee::net_utils::ssl_support_t::e_ssl_support_disabled; }
+ 
+-		bool handshake(boost::asio::ssl::stream_base::handshake_type type, boost::asio::const_buffer buffer = {})
++		bool handshake(boost::asio::ssl::stream_base::handshake_type type, boost::asio::const_buffer buffer = {}, bool* verification_failed = nullptr)
+ 		{
+ 			//m_state != nullptr verified in constructor
+-			return m_state->ssl_options().handshake(strand_.context(), socket_, type, buffer);
++			return m_state->ssl_options().handshake(
++				strand_.context(), socket_, type, buffer, {},
++				std::chrono::seconds(15), std::function<bool()>(), verification_failed);
+ 		}
+ 
+ 		template<typename MutableBufferSequence, typename ReadHandler>

@@ -1,0 +1,15 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+The monero-lws daemon runs as the _monerod service user and shares that
+account with net/monero. A compromise of this network-facing REST server
+could therefore read monerod state and keys under /var/monero. Keep the
+REST listeners on loopback, use TLS and credentials for remote access,
+and separate the services into different accounts if that co-tenancy
+risk is unacceptable.
+
+The port applies the same OpenBSD RandomX secure-JIT patch as net/monero
+and builds the bundled Monero source with the port's patched CMake
+assembly and Ninja configuration. No pledge/unveil policy is provided;
+native build, runtime and TLS checks remain outstanding.

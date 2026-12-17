@@ -1,0 +1,17 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+Simplex Chat is a terminal client that stores its profile and keys under
+the user's home or configured directory. It has no pledge/unveil policy;
+the client needs network access, arbitrary user-selected files and
+subprocesses for message/media handling. Run it as an ordinary user and
+protect the profile directory and backups.
+
+The port builds the vendored SimpleXMQ library with the same OpenBSD
+sandbox patches used by net/simplexmq. Those patches apply to the SMP and
+XFTP server processes, not to simplex-chat itself. Resolver/time files
+are unveiled read-only for the server sandbox, root sandbox paths and NUL
+bytes are rejected, and PostgreSQL sandbox paths are selected when either
+queue or message storage uses PostgreSQL. Native chat, server, media and
+PostgreSQL validation remain outstanding.

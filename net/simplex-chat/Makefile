@@ -5,7 +5,7 @@ DEBUG ?= 0
 GH_ACCOUNT = simplex-chat
 GH_PROJECT = simplex-chat
 # Upstream master snapshot.
-GH_COMMIT = f596a3cacd06cc4a4dd2e66973d0d368e9fcad65
+GH_COMMIT = 0777fb0d08f1d1f941e0627ecf264905dea097fa
 
 V = 7.2.0.0
 REVISION = 0
@@ -16,7 +16,7 @@ WRKDIST = ${WRKDIR}/${GH_PROJECT}-${GH_COMMIT}
 WRKSRC = ${WRKDIST}
 ONLY_FOR_ARCHS = amd64 arm64
 
-# Use Chat's exact upstream Cabal pin, also used by standalone MQ.
+# Use Chat's exact upstream Cabal pin; standalone MQ tracks its own snapshot.
 DIST_TUPLE += github simplex-chat simplexmq \
 		ab2e289de9d02ca229c26c05df2660c3075819e6 ../simplexmq
 DIST_TUPLE += github supranational blst \

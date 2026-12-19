@@ -1,2 +1,10 @@
 logs/
 audit/
+
+# Local-only credential material; never commit real secrets.
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx

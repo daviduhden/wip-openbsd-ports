@@ -24,7 +24,7 @@ Index: pyproject.toml
    "setuptools>=80",
  ]
  coverage = [
-@@ -320,9 +318,6 @@ standalone.lazy-exclude-modules = [
+@@ -330,9 +328,6 @@ standalone.lazy-exclude-modules = [
    "filelock._soft._read_write._lock",
  ]
 

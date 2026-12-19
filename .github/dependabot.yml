@@ -1,0 +1,23 @@
+version: 2
+updates:
+  # Workflow actions are the only dependencies maintained automatically as
+  # GitHub version updates. OpenBSD ports metadata and vendored Cargo lockfiles
+  # are updated through the native port workflow and their Dependabot alerts.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "ci"
+    groups:
+      github-actions:
+        applies-to: version-updates
+        patterns:
+          - "*"
+      github-actions-security:
+        applies-to: security-updates
+        patterns:
+          - "*"

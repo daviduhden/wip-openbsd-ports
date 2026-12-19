@@ -13,7 +13,7 @@ Index: contrib/epee/src/net_ssl.cpp
  #include <openssl/pem.h>
  #include "misc_log_ex.h"
  #include "net/net_helper.h"
-@@ -316,7 +317,9 @@ boost::asio::ssl::context ssl_options_t:
+@@ -315,7 +316,9 @@ boost::asio::ssl::context ssl_options_t:
    ssl_context.set_options(boost::asio::ssl::context::no_tlsv1_1);
  
    // only allow a select handful of tls v1.3 and v1.2 ciphers to be used
@@ -24,7 +24,7 @@ Index: contrib/epee/src/net_ssl.cpp
  
    // set options on the SSL context for added security
    SSL_CTX *ctx = ssl_context.native_handle();
-@@ -537,13 +540,8 @@ void ssl_options_t::configure(
+@@ -536,13 +539,8 @@ void ssl_options_t::configure(
  
        if (!verified && !has_fingerprint(ctx))
        {
@@ -40,7 +40,7 @@ Index: contrib/epee/src/net_ssl.cpp
        }
        return true;
      });
-@@ -557,8 +555,10 @@ bool ssl_options_t::handshake(
+@@ -556,8 +554,10 @@ bool ssl_options_t::handshake(
    boost::asio::const_buffer buffer,
    const std::string& host,
    std::chrono::milliseconds timeout,
@@ -52,7 +52,7 @@ Index: contrib/epee/src/net_ssl.cpp
    configure(socket, type, host);
  
    auto start_handshake = [&]{
-@@ -671,6 +671,14 @@ bool ssl_options_t::handshake(
+@@ -670,6 +670,14 @@ bool ssl_options_t::handshake(
  
    if (ec)
    {

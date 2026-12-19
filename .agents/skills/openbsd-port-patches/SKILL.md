@@ -101,6 +101,17 @@ Read [UPDATE.md](../../../docs/UPDATE.md) and the port's Makefile, existing patc
     patches and an upstream-ready diff are separate deliverables: upstream
     generally does not need OpenBSD package layout or ports-only dependency
     policy.
+12. During patch regeneration, do not expand an established context width or
+    normalize blank-context lines; when upstream only shifted line numbers,
+    update the affected hunk headers and preserve the remaining patch bytes.
+    Inspect generated diffs for accidental changes, run
+    `.agents/skills/openbsd-port-patches/scripts/check-patch-style.ksh` on
+    every retained patch, and replay the complete sorted series against a
+    pristine extraction with zero fuzz before replacing tracked files. Record
+    byte-identical regenerated patches and changed patches separately in the
+    update ledger. Include dependency-subtree patches under
+    `files/<dependency>/` in the replayed series and verify each against that
+    dependency's exact extraction root, not only top-level `patches/`.
 
 When the host cannot run OpenBSD `make update-patches`, rebase local-only
 changes on a pristine extraction of the exact new upstream sources in a

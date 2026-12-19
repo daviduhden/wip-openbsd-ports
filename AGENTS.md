@@ -55,7 +55,10 @@ update. The minimum policy is:
    release source; do not infer it from a tag or a registry summary alone.
    `tools/detect-new-versions.pl` is only a discovery aid: verify manual,
    lookup-error, prerelease and capped entries individually and check
-   official prerequisites outside this overlay. A collection-wide
+   official prerequisites outside this overlay. For a repeated collection
+   update, refresh the official `-current` snapshot to an immutable commit
+   and compare it with the previous snapshot before carrying forward earlier
+   dispositions. A collection-wide
    latest-stable request supersedes an older local compatibility pin only
    when no maintained consumer bound or prerequisite blocks the update;
    record the blocker and retain the highest compatible release otherwise.
@@ -112,10 +115,13 @@ update. The minimum policy is:
    archive, including patch releases.
    Preserve established smaller context widths and blank-context style; when
    upstream only shifted line numbers, update the affected hunk headers
-   instead of rewriting otherwise unchanged patch bytes. When a local policy
-   moves into a shared helper, replace the obsolete per-file patches with one
-   patch on that helper. Account for byte-identical regenerated patches in
-   the same evidence ledger as changed patches, following the update skill.
+   instead of rewriting otherwise unchanged patch bytes. Do not normalize
+   blank context or expand an established context width while regenerating;
+   inspect each generated diff and run the complete sorted series against a
+   pristine extraction with zero fuzz. When a local policy moves into a
+   shared helper, replace the obsolete per-file patches with one patch on
+   that helper. Account for byte-identical regenerated patches in the same
+   evidence ledger as changed patches, following the update skill.
 7. Review the port `Makefile` and installed `pkg/README` after each update:
    dependencies, `WANTLIB`, services, configuration, security notes and
    obsolete version statements must match the new source.
@@ -129,6 +135,11 @@ update. The minimum policy is:
    version-specific patches reached the selected dependencies.
    Record inherited metadata drift separately from changes introduced by
    this update, following the update skill's collection record.
+   Treat checked-in port inputs such as `files/Cargo.lock` separately from
+   reserved generated outputs: when upstream or a reviewed security update
+   changes such an input, include the selected lock in the port diff and
+   verify it against the patched build specification; never use it to replace
+   native `crates.inc` or `distinfo` regeneration.
    Verify that the reserved files in the starting worktree are unchanged
    before delivering an update with native regeneration deferred.
    Record the order of native regeneration and validation when consumers

@@ -256,14 +256,24 @@ evidence that the new source can be fetched through the framework.
 
 Discover the full selection with `ksh ./fetch-ports.ksh --list` when the
 host has no `/bin/ksh`; do not change the script's native shebang to work
-around the host. Assign read-only research by disjoint port sets when
-subagents are available, then reconcile their source and official-tree
-evidence before editing. Keep a row for every inventoried port, including
-unchanged, pinned, unavailable and blocked cases. Never infer completion
-from a registry's latest-version field alone. `tools/detect-new-versions.pl`
-is only a candidate discovery aid: rate-limited or lookup-error GitHub
-entries, manual ports, prerelease channels and cross-port caps must be
-checked against upstream tags/releases and the official snapshot.
+around the host. Refresh the official `-current` snapshot to an immutable
+commit, diff it against the previous snapshot, and reopen only the affected
+ports and shared prerequisites before carrying forward earlier dispositions.
+Assign read-only research by disjoint port sets when subagents are
+available, require them not to modify the worktree, then reconcile their
+source and official-tree evidence before editing. Keep a row for every
+inventoried port, including unchanged, pinned, unavailable and blocked
+cases. Never infer completion from a registry's latest-version field alone.
+`tools/detect-new-versions.pl` is only a candidate discovery aid:
+rate-limited or lookup-error GitHub entries, manual ports, prerelease
+channels and cross-port caps must be checked against upstream tags/releases
+and the official snapshot. For every retained patch, inspect generated
+diffs for unintended context-width or blank-context changes, then replay
+the complete sorted series against a pristine extraction; do not overwrite
+a clean patch representation with formatting-only diff noise. Replay
+dependency-subtree patches under `files/<dependency>/` against that
+dependency's exact layout, including Hackage revision `.cabal` files and
+separate testsuite archives named by `distinfo`.
 
 For each row, record local/official/selected versions, exact source
 references, retained customizations, adopted and declined official changes,

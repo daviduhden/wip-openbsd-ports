@@ -13,7 +13,7 @@ Index: litellm/llms/custom_httpx/http_handler.py
              return ssl_cert_file
 
      return ssl_verify if ssl_verify is not None else True
-@@ -411,11 +411,11 @@ def get_ssl_configuration(
+@@ -414,11 +414,11 @@ def get_ssl_configuration(
      ssl_ecdh_curve: Final = os.getenv("SSL_ECDH_CURVE", litellm.ssl_ecdh_curve)
 
      cafile = None

@@ -1,0 +1,15 @@
+Use the AWS SDK default HTTPS client instead of the legacy
+Rustls 0.21 stack.
+
+Index: litellm-rust/crates/python-bridge/Cargo.toml
+--- litellm-rust/crates/python-bridge/Cargo.toml.orig
++++ litellm-rust/crates/python-bridge/Cargo.toml
+@@ -72,7 +72,7 @@ rstest.workspace = true
+ sqlx = { workspace = true, features = ["migrate"] }
+ tokio-tungstenite.workspace = true
+ wiremock.workspace = true
+-aws-sdk-secretsmanager = "1.117.0"
++aws-sdk-secretsmanager = { version = "1.117.0", default-features = false, features = ["default-https-client", "rt-tokio"] }
+
+ [[bench]]
+ name = "serialization"

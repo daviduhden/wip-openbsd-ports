@@ -1,10 +1,9 @@
 COMMENT =		AWS SDK for Python
 
-# 1.45.x requires py-botocore>=1.45; the official py-botocore is 1.44.23.
-MODPY_DISTV =	1.44.23
+MODPY_DISTV =	1.45.5
 DISTNAME =	boto3-${MODPY_DISTV}
 PKGNAME =		py-${DISTNAME}
-REVISION =	0
+REVISION =	1
 
 CATEGORIES =		net devel
 
@@ -24,7 +23,8 @@ RUN_DEPENDS =	devel/py-jmespath>=0.7.1,<2.0.0 \
 		net/py-botocore=${MODPY_DISTV} \
 		net/py-s3transfer>=0.19.0,<0.20.0
 
-# No tests in the PyPI sdist.
+# The PyPI sdist contains no tests; keep the explicit local override even
+# though the official port dropped NO_TEST.
 NO_TEST =	Yes
 
 .include <bsd.port.mk>

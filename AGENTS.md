@@ -15,8 +15,10 @@ with `MULTI_PACKAGES` (`games/assaultcube`, `net/onionshare`). Never assume a
 single build system or module: Python, Go, Cargo, Cabal, CMake, Meson,
 autoconf, and custom make ports all exist here.
 
-Read `docs/BUILDING.md` for setup and per-port workflows, and `docs/UPDATE.md`
-for version updates. The specialized procedures are in `.agents/skills/`:
+Read `docs/BUILDING.md` for setup and per-port workflows, `docs/UPDATE.md`
+for version updates, and `docs/GITHUB-SECURITY.md` for GitHub security
+configuration and maintainer administration. The specialized procedures are
+in `.agents/skills/`:
 
 | Skill | Use when |
 | --- | --- |
@@ -29,6 +31,7 @@ for version updates. The specialized procedures are in `.agents/skills/`:
 | `openbsd-port-cvs` | Preparing CVS diffs or source archives for OpenBSD. |
 | `openbsd-port-security` | Auditing crypto, sandboxing, privileges, or service exposure. |
 | `openbsd-ports-sync` | Moving tested sources between this Git checkout and `/usr/ports`. |
+| `github-repository-security` | Updating `.github/` security policy, reporting, Dependabot, scanning, or workflow hardening. |
 
 ## Mandatory integral update procedure
 
@@ -457,31 +460,100 @@ prefixed with `category/port:` when the change is port-specific. Do not commit
 `audit/`, `logs/`, work directories, packages, or downloaded distfiles. Report
 what was tested, what was not, and which checks require a real OpenBSD host.
 
+## GitHub repository security
+
+Use `.agents/skills/github-repository-security/SKILL.md` for changes to
+`.github/SECURITY.md`, `.github/VULNERABILITY_REPORT.yml`,
+`.github/ISSUE_TEMPLATE/`, `.github/dependabot.yml`, `.github/workflows/`,
+`.yamllint`, secret-scanning hygiene, or repository protection guidance.
+Record maintainer procedures and administrative commands in
+[docs/GITHUB-SECURITY.md](docs/GITHUB-SECURITY.md). GitHub Private
+Vulnerability Reporting is the preferred vulnerability channel; do not direct
+security reports to public issues. Keep the custom reporting form, issue
+template contact link, policy, and README/CONTRIBUTING references consistent
+without inventing contacts, deadlines, bounties, or supported versions.
+
+The repository maintains these workflows:
+
+- `.github/workflows/agent-knowledge-validation.yml` is manually dispatched
+  and validates a selected commit range.
+- `.github/workflows/dependency-review.yml` reviews pull requests targeting
+  `main`.
+- `.github/workflows/static-analysis.yml` runs YAML, Perl, test, and workflow
+  checks on pull requests and pushes to `main`, plus ShellCheck SARIF uploads
+  under the independent `shellcheck` category.
+
+Security configuration rules:
+
+- Keep `.github/dependabot.yml` limited to real supported ecosystems. This
+  repository uses `github-actions` only. Do not add Cargo version updates for
+  port `files/Cargo.lock` inputs whose `crates.inc` and `distinfo` require
+  native OpenBSD regeneration, and do not add `ignore` entries that hide
+  security updates. Do not configure labels that do not exist in the
+  repository.
+- Do not enable dependency review license checks without an established
+  repository license policy. `fail-on-severity: high` does not make the check
+  a required status check until a ruleset requires it.
+- CodeQL default setup is configured remotely for `actions`. Do not add an
+  advanced CodeQL workflow or `github/codeql-action/analyze` while default
+  setup is enabled. To move to advanced setup, disable default setup first.
+  CodeQL does not support Perl or shell, so do not invent unsupported language
+  matrix entries.
+- ShellCheck and actionlint are linters, not specialized security analyzers.
+  Keep third-party SARIF in distinct categories, remove ShellCheck converter
+  `fixes` entries before upload, and validate generated SARIF. Perl coverage
+  remains syntax checking and repository tests.
+- Pin workflow-downloaded tools by version and verified SHA-256:
+  `actionlint` 1.7.12 (`8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8`)
+  and `shellcheck-sarif` 0.8.0
+  (`da936c09925112ba0b96550acfeb8bc439c8780babca87e5ab6091cef3c539b5`).
+  Update the URL, version, and checksum together after upstream verification.
+- Never expose secrets, commit credential files, or run repository write
+  tokens on untrusted fork code. If a credential is found, report its
+  location without reproducing its value and recommend revocation; never
+  rewrite history or dismiss alerts as remediation.
+- Do not claim remote workflow, SARIF upload, Dependabot, advisory, scanning,
+  or ruleset success from static validation alone.
+- Do not change remote GitHub repository settings, publish advisories, or
+  request CVEs without explicit authorization. Keep recommended rulesets
+  compatible with single-maintainer work: protect the default branch from
+  deletion and force pushes without blocking ordinary direct pushes, and add
+  a repository-admin bypass before requiring pull requests or status checks.
+- Artifact attestations, SBOM attestations, release provenance, and OIDC are
+  not configured because this repository publishes no built artifacts or
+  cloud deployments. Keep the GitHub SPDX SBOM export on demand rather than
+  committing a stale SBOM. Do not add OpenSSF Scorecard solely to chase scores
+  or external telemetry.
+
 ## Immutable GitHub Actions pins
 
-The only workflow is `.github/workflows/agent-knowledge-validation.yml`.
-Third-party actions stay pinned to immutable full-length commit SHAs, never
+External actions stay pinned to immutable full-length commit SHAs, never
 floating tags, branches, or short SHAs. The trailing comment records the
 reviewed upstream release for human comparison:
 
 | Action | Release | Commit SHA |
 | --- | --- | --- |
 | `actions/checkout` | `v7.0.1` | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
+| `actions/dependency-review-action` | `v5.0.1` | `bbc44d14a204704ccc493733616cd1e93a0321ec` |
+| `github/codeql-action/upload-sarif` | `v4.39.7` | `536ab0cf61cdc964bbc218ac93b5274e7c297b2c` |
 | `actions/upload-artifact` | `v7.0.2` | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
 | `actions/cache` | `v6.1.0` | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` |
 
-These pins were verified against upstream stable releases on 2026-11-07.
-`upload-artifact` and `cache` are not used yet; keep the map for the next
-workflow that needs them.
+The original checkout, upload-artifact, and cache pins were verified against
+upstream stable releases on 2026-11-07; dependency-review-action and
+codeql-action pins were verified on 2026-12-19. `upload-artifact` and `cache`
+are not used yet; keep the map for the next workflow that needs them.
 
 - Write each pin as `owner/action@<40-hex-sha> # vX.Y.Z`.
 - Confirm the stable upstream release and its immutable commit before editing.
   Replace the SHA and the trailing version comment in the same change.
-- Preserve triggers, permissions, job names, concurrency, and step behavior.
-  Do not add automatic triggers or unrelated workflow changes.
+- For pin-only updates, preserve triggers, permissions, job names, concurrency,
+  and step behavior. Add automatic triggers only as a reviewed security
+  workflow change, not as an unrelated edit.
 - Review `git diff --check` and the complete workflow diff, then run
-  `actionlint .github/workflows/*.yml` and `yamllint` when a tracked
-  configuration exists. These are static checks, not a workflow run.
+  `yamllint --strict .github`, `actionlint .github/workflows/*.yml`, and
+  `zizmor --no-progress .github/workflows .github/dependabot.yml` when
+  available. These are static checks, not a workflow run.
 
 ## Maintaining these instructions
 
@@ -493,8 +565,10 @@ workflow that needs them.
 - Keep the contribution workflow, validation commands, and local links in
   [CONTRIBUTING.md](CONTRIBUTING.md) aligned with this file,
   [README.md](README.md), [docs/BUILDING.md](docs/BUILDING.md),
-  [docs/UPDATE.md](docs/UPDATE.md), and the skills; keep
-  [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) consistent with repository policy.
+  [docs/UPDATE.md](docs/UPDATE.md), [docs/GITHUB-SECURITY.md](docs/GITHUB-SECURITY.md),
+  and the skills; keep [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) consistent
+  with repository policy and [.github/SECURITY.md](.github/SECURITY.md)
+  aligned with vulnerability reporting practice.
 - Keep this documentation out of release tracking and version inventories.
   Update it as part of the change that alters the convention, without
   rewriting unaffected sections.
@@ -532,10 +606,12 @@ complete diff. The validator checks changed paths, substantive instruction
 diffs, basic skill structure, and resolvable local Markdown links; it cannot
 judge semantic relevance, which requires human review. Its default comparison
 is against `HEAD`; use `--scope range --base BASE_REF --head HEAD_REF` for
-branch review. The GitHub workflow runs only on manual `workflow_dispatch`.
-It requires a base ref, validates the resolved commit range and runs the
-contract and tooling suites. Use worktree mode for the current checkout;
-range mode reads the requested head tree independently of that checkout.
+branch review. The agent knowledge validation workflow runs only on manual
+`workflow_dispatch`. It requires a base ref, validates the resolved commit
+range and runs the contract and tooling suites. Security workflows also run
+on their documented pull request and default-branch triggers. Use worktree
+mode for the current checkout; range mode reads the requested head tree
+independently of that checkout.
 
 Tasks that modify repository files are blocked from completion until changes include at
 least one relevant, substantive instruction or skill update, the validator
@@ -565,9 +641,10 @@ adopting repositories. Repository-specific requirements belong in the
 documented TOML configuration or a stable `AKX...` extension, never in a
 private fork of the shared rules. Do not reintroduce Python for project
 tooling: `lang/python` and the `py-*` ports are upstream port content, not
-repository scripts. The manually dispatched GitHub workflow checks a
+repository scripts. The manually dispatched agent knowledge workflow checks a
 selected commit range and runs the contract and tooling suites with
-read-only repository permissions.
+read-only repository permissions; the dependency review and static analysis
+workflows use their own minimal permissions.
 
 ### Mandatory Definition of Done
 

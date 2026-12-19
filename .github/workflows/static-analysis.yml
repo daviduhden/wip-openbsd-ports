@@ -1,0 +1,100 @@
+name: Static Analysis
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: static-analysis-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository-checks:
+    name: Repository Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Korn shell
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ksh
+      - name: Validate YAML syntax and style
+        run: yamllint --strict .github
+      - name: Check Perl syntax
+        run: git ls-files -z '*.pl' '*.pm' '*.t' | xargs -0 -r -n1 perl -c
+      - name: Run agent knowledge contract tests
+        run: prove -v tests/agent_knowledge_validator
+      - name: Run repository tool tests
+        run: prove -v tools/t
+      - name: Download actionlint
+        env:
+          ACTIONLINT_VERSION: "1.7.12"
+          ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+        run: |
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          base="https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}"
+          curl --fail --location --silent --show-error \
+            "${base}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" \
+            -o "$archive"
+          echo "${ACTIONLINT_SHA256}  ${archive}" | sha256sum --check --strict
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Lint GitHub Actions workflows
+        run: actionlint
+
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write # Required to upload ShellCheck SARIF results from this job.
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run ShellCheck and generate SARIF
+        env:
+          SHELLCHECK_SARIF_VERSION: "0.8.0"
+          SHELLCHECK_SARIF_SHA256: "da936c09925112ba0b96550acfeb8bc439c8780babca87e5ab6091cef3c539b5"
+        run: |
+          status=0
+          git ls-files -z '*.sh' | xargs -0 -r shellcheck -f json -s sh > "$RUNNER_TEMP/sh.json" || status=1
+          git ls-files -z '*.ksh' | xargs -0 -r shellcheck -f json -s ksh > "$RUNNER_TEMP/ksh.json" || status=1
+          jq -s 'add // []' "$RUNNER_TEMP/sh.json" "$RUNNER_TEMP/ksh.json" > "$RUNNER_TEMP/shellcheck.json"
+          tool="$RUNNER_TEMP/shellcheck-sarif"
+          base="https://github.com/psastras/sarif-rs/releases/download/shellcheck-sarif-v${SHELLCHECK_SARIF_VERSION}"
+          curl --fail --location --silent --show-error \
+            "${base}/shellcheck-sarif-x86_64-unknown-linux-gnu" \
+            -o "$tool"
+          echo "${SHELLCHECK_SARIF_SHA256}  ${tool}" | sha256sum --check --strict
+          chmod +x "$tool"
+          "$tool" < "$RUNNER_TEMP/shellcheck.json" \
+            | jq 'del(.runs[].results[].fixes) | ."$schema" = "https://json.schemastore.org/sarif-2.1.0.json"' \
+            > shellcheck.sarif
+          echo "SHELLCHECK_STATUS=${status}" >> "$GITHUB_ENV"
+      - name: Upload ShellCheck SARIF
+        if: >-
+          always() &&
+          (github.event_name != 'pull_request' ||
+           github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: shellcheck.sarif
+          category: shellcheck
+      - name: Fail on ShellCheck findings
+        if: env.SHELLCHECK_STATUS != '0'
+        run: exit 1

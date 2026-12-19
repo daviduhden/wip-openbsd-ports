@@ -11,10 +11,11 @@ Contributors are responsible for ensuring that their changes work as intended an
 ## Plan the change
 
 Read [AGENTS.md](AGENTS.md), [README.md](README.md),
-[docs/BUILDING.md](docs/BUILDING.md), [docs/UPDATE.md](docs/UPDATE.md), and
+[docs/BUILDING.md](docs/BUILDING.md), [docs/UPDATE.md](docs/UPDATE.md),
+[docs/GITHUB-SECURITY.md](docs/GITHUB-SECURITY.md), and
 [docs/agent-knowledge-validation.md](docs/agent-knowledge-validation.md).
 Load the narrowest relevant skill under `.agents/skills/*/SKILL.md` before
-working on a port.
+working on a port or repository security configuration.
 
 Use `./fetch-ports.ksh --list` as the authoritative inventory. Ports use
 `category/port` paths, with nested `category/group/port` subports where
@@ -35,6 +36,14 @@ Do not hand-edit generated `distinfo`, `pkg/PLIST*`, `crates.inc`,
 `modules.inc`, or `cabal.inc` files. Regenerate them in a matching OpenBSD
 tree or record them as deferred with the required validation. Keep unrelated
 ports and overlay files unchanged.
+
+## Report security issues
+
+Do not open public issues, pull requests, or discussions for security
+vulnerabilities. Follow [.github/SECURITY.md](.github/SECURITY.md) and use
+[GitHub Private Vulnerability Reporting](https://github.com/daviduhden/wip-openbsd-ports/security/advisories/new)
+as the preferred private channel. Ordinary bugs and feature requests remain
+welcome through public GitHub issues.
 
 ## Validate changes
 
@@ -76,5 +85,8 @@ prefixed by `category/port:` for port-specific changes. Do not commit
 `audit/`, `logs/`, work directories, packages, or downloaded distfiles. Use
 US English for documentation, comments, and user-facing output, preserve
 unrelated local changes, and do not add AI author/co-author attribution.
-Follow [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and keep workflows manual-only
-with immutable action pins.
+Follow [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), keep the agent knowledge
+validation workflow manual-only, keep security workflows on their documented
+minimal triggers, and pin external actions to immutable commit SHAs. Validate
+changed YAML with `yamllint --strict .github` and `actionlint
+.github/workflows/*.yml`.

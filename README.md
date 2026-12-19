@@ -20,6 +20,10 @@ ksh fetch-ports.ksh --copy-only /path/to/ports net/simplexmq net/simplex-chat
 - [Update versions and regenerate metadata](docs/UPDATE.md)
 - [Contribute and follow repository conventions](AGENTS.md)
 - [Validate agent and skill changes](docs/agent-knowledge-validation.md)
+- [GitHub security configuration and maintainer procedures](docs/GITHUB-SECURITY.md)
+- [Security policy and private vulnerability reporting](.github/SECURITY.md)
 
 Use a matching OpenBSD tree for package and runtime validation. Inspect
-local changes and destination permissions before overlaying ports.
+local changes and destination permissions before overlaying ports. Report
+security vulnerabilities privately through GitHub Private Vulnerability
+Reporting; do not open a public issue with vulnerability details.

@@ -5,7 +5,7 @@ app-server startup remain usable.
 Index: codex-rs/core/src/session/mod.rs
 --- codex-rs/core/src/session/mod.rs.orig
 +++ codex-rs/core/src/session/mod.rs
-@@ -821,6 +821,15 @@ impl Session {
+@@ -822,6 +822,15 @@ impl Session {
              ));
          }
          args.config.validate_windows_mxc_requirement()?;

@@ -4,7 +4,7 @@ Run checks before saving settings or restarting the daemon.
 Index: codex-rs/app-server-daemon/src/lib.rs
 --- codex-rs/app-server-daemon/src/lib.rs.orig
 +++ codex-rs/app-server-daemon/src/lib.rs
-@@ -301,6 +301,10 @@ pub async fn run_pid_update_loop(
+@@ -303,6 +303,10 @@ pub async fn run_pid_update_loop(
      restore_release: Option<String>,
  ) -> Result<()> {
      ensure_supported_platform()?;
@@ -15,7 +15,7 @@ Index: codex-rs/app-server-daemon/src/lib.rs
      #[cfg(windows)]
      backend::windows::ensure_not_elevated()?;
      update_loop::run(http_client_factory, restore_release).await
-@@ -329,6 +333,10 @@ pub async fn update(
+@@ -331,6 +335,10 @@ pub async fn update(
      http_client_factory: codex_http_client::HttpClientFactory,
  ) -> Result<UpdateOutput> {
      ensure_supported_platform()?;
@@ -26,7 +26,7 @@ Index: codex-rs/app-server-daemon/src/lib.rs
      #[cfg(windows)]
      backend::windows::ensure_not_elevated()?;
      let daemon = Daemon::from_environment()?;
-@@ -368,7 +376,7 @@ impl Daemon {
+@@ -375,7 +383,7 @@ impl Daemon {
              .as_path()
              .to_path_buf();
          let state_dir = codex_home.as_path().join(STATE_DIR_NAME);
@@ -35,7 +35,7 @@ Index: codex-rs/app-server-daemon/src/lib.rs
          // Old CLIs must not mistake a daemon-owned installation for their backend.
          let (pid_file, update_pid_file) =
              if managed_codex_bin.starts_with(codex_home.as_path().join("packages/standalone")) {
-@@ -460,6 +468,11 @@ impl Daemon {
+@@ -466,6 +474,11 @@ impl Daemon {
              .load_settings()
              .await
              .map_err(StartError::at("load_settings"))?;
@@ -47,7 +47,7 @@ Index: codex-rs/app-server-daemon/src/lib.rs
          let (status, backend, pid, info) = if let Ok(info) = client::probe(&self.socket_path).await
          {
              (
-@@ -518,6 +531,7 @@ impl Daemon {
+@@ -524,6 +537,7 @@ impl Daemon {
                  self.wait_until_ready().await?,
              )
          };
@@ -55,7 +55,7 @@ Index: codex-rs/app-server-daemon/src/lib.rs
          if backend.is_some()
              && let Err(err) = managed.ensure_managed_updater(&settings).await
          {
-@@ -541,6 +555,8 @@ impl Daemon {
+@@ -547,6 +561,8 @@ impl Daemon {
          prepare_install::prepare(self, &settings).await?;
          let mut managed = self.clone();
          managed.managed_codex_bin = self.current_managed_codex_bin()?;
@@ -64,7 +64,7 @@ Index: codex-rs/app-server-daemon/src/lib.rs
          if !settings.auto_update_enabled {
              backend::pid_update_loop_backend(self.backend_paths(&settings))
                  .stop()
-@@ -564,6 +580,7 @@ impl Daemon {
+@@ -570,6 +586,7 @@ impl Daemon {
          }
          let pid = managed.start_managed_backend(&settings).await?;
          let info = self.wait_until_ready().await?;
@@ -72,7 +72,7 @@ Index: codex-rs/app-server-daemon/src/lib.rs
          if let Err(err) = managed.ensure_managed_updater(&settings).await {
              eprintln!(
                  "warning: failed to ensure managed updater after app-server restart: {err:#}"
-@@ -868,6 +885,8 @@ impl Daemon {
+@@ -874,6 +891,8 @@ impl Daemon {
 
          if backend.is_some() {
              self.ensure_managed_codex_bin()?;
@@ -81,7 +81,7 @@ Index: codex-rs/app-server-daemon/src/lib.rs
          }
          settings.remote_control_enabled = remote_control_enabled;
          settings.save(&self.settings_file).await?;
-@@ -883,6 +902,7 @@ impl Daemon {
+@@ -889,6 +908,7 @@ impl Daemon {
                  .await?;
              let _ = self.start_managed_backend(&settings).await?;
              let info = self.wait_until_ready().await?;
@@ -89,7 +89,7 @@ Index: codex-rs/app-server-daemon/src/lib.rs
              if let Err(err) = self.ensure_managed_updater(&settings).await {
                  eprintln!(
                      "warning: failed to ensure managed updater after remote-control change: {err:#}"
-@@ -915,11 +935,10 @@ impl Daemon {
+@@ -921,11 +941,10 @@ impl Daemon {
          let mut managed = self.clone();
          managed.managed_codex_bin = self.current_managed_codex_bin()?;
          managed.ensure_managed_codex_bin()?;
@@ -102,7 +102,7 @@ Index: codex-rs/app-server-daemon/src/lib.rs
          #[cfg(unix)]
          {
              use std::os::unix::fs::FileTypeExt;
-@@ -1035,6 +1054,11 @@ impl Daemon {
+@@ -1041,6 +1060,11 @@ impl Daemon {
 
      async fn ensure_managed_updater(&self, settings: &DaemonSettings) -> Result<bool> {
          let updater = backend::pid_update_loop_backend(self.backend_paths(settings));
@@ -111,10 +111,10 @@ Index: codex-rs/app-server-daemon/src/lib.rs
 +            updater.stop().await?;
 +            return Ok(false);
 +        }
-         let allowed = if settings.auto_update_enabled {
-             crate::update_policy::allowed(self).await
-         } else {
-@@ -1089,6 +1113,12 @@ impl Daemon {
+         // On a policy read error leave the worker alive. Its scheduled check
+         // retries policy loading before it can install anything.
+         if !settings.auto_update_enabled || !crate::update_policy::allowed(self).await? {
+@@ -1092,6 +1116,12 @@ impl Daemon {
          ))
      }
 

@@ -11,10 +11,10 @@ Index: codex-rs/cli/src/main.rs
  use clap::Args;
  use clap::CommandFactory;
  use clap::Parser;
-@@ -874,6 +876,11 @@ fn resolve_windows_update_command_from_p
+@@ -880,6 +882,11 @@ fn resolve_windows_update_command_from_p
  }
 
- fn run_update_command() -> anyhow::Result<()> {
+ async fn run_update_command(root_config_overrides: &CliConfigOverrides) -> anyhow::Result<()> {
 +    if cfg!(target_os = "openbsd") {
 +        anyhow::bail!(
 +            "Codex is managed by OpenBSD packages; update with pkg_add -u, then restart the daemon"
@@ -22,4 +22,4 @@ Index: codex-rs/cli/src/main.rs
 +    }
      #[cfg(debug_assertions)]
      {
-         anyhow::bail!(
+         let _ = root_config_overrides;

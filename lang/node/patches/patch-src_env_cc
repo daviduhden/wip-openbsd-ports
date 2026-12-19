@@ -3,7 +3,7 @@ Remove the obsolete OpenBSD executable path workaround.
 Index: src/env.cc
 --- src/env.cc.orig
 +++ src/env.cc
-@@ -943,15 +943,2 @@ std::string Environment::GetExecPath(con
+@@ -957,15 +957,2 @@ std::string Environment::GetExecPath(con
 
 -  // On OpenBSD process.execPath will be relative unless we
 -  // get the full path before process.execPath is used.

@@ -3,7 +3,7 @@ Avoid query-state name collisions in the Ada URL parser.
 Index: deps/ada/ada.h
 --- deps/ada/ada.h.orig
 +++ deps/ada/ada.h
-@@ -6893,7 +6893,7 @@ enum class state {
+@@ -7133,7 +7133,7 @@ enum class state {
    /**
     * @see https://url.spec.whatwg.org/#query-state
     */

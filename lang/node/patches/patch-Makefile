@@ -3,7 +3,7 @@ Build the pledge addon as part of the Node.js install target.
 Index: Makefile
 --- Makefile.orig
 +++ Makefile
-@@ -198,7 +198,7 @@ config.gypi: configure configure.py src/
+@@ -208,7 +208,7 @@ config.gypi: configure configure.py src/
  	fi
 
  .PHONY: install
@@ -12,7 +12,7 @@ Index: Makefile
  	$(PYTHON) tools/install.py $@ --dest-dir '$(DESTDIR)' --prefix '$(PREFIX)'
 
  .PHONY: uninstall
-@@ -474,6 +474,12 @@ test/addons/.buildstamp: $(ADDONS_PREREQ
+@@ -484,6 +484,12 @@ test/addons/.buildstamp: $(ADDONS_PREREQ
  # TODO(bnoordhuis) Force rebuild after gyp update.
  build-addons: | $(NODE_EXE) test/addons/.buildstamp ## Build addons for Node.js.
 

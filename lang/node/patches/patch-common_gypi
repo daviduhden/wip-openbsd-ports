@@ -23,7 +23,7 @@ Index: common.gypi
          'conditions': [
            ['enable_lto=="true"', {
              'cflags': ['<(lto)'],
-@@ -614,7 +616,7 @@
+@@ -615,7 +617,7 @@
              'standalone_static_library': 1,
            }],
            ['OS=="openbsd"', {
@@ -32,7 +32,7 @@ Index: common.gypi
              'ldflags': [ '-Wl,-z,wxneeded' ],
            }],
            [ 'OS=="zos"', {
-@@ -630,7 +632,7 @@
+@@ -631,7 +633,7 @@
                  'cflags': [ '-m64' ],
                  'ldflags': [ '-m64' ],
                }],
@@ -41,7 +41,7 @@ Index: common.gypi
                  'conditions': [
                    [ 'clang==0', {
                      'cflags': [ '-mminimal-toc' ],
-@@ -659,7 +661,7 @@
+@@ -660,7 +662,7 @@
                  'cflags': [ '-m64' ],
                  'ldflags': [ '-m64' ],
                }],

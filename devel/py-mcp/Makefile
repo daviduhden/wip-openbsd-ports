@@ -1,6 +1,6 @@
 COMMENT =	model context protocol SDK
 
-MODPY_DISTV =	2.3.0
+MODPY_DISTV =	2.4.0
 DISTNAME =	mcp-${MODPY_DISTV}
 PKGNAME =	py-${DISTNAME}
 
@@ -25,7 +25,7 @@ TEST_DEPENDS =	devel/py-dirty-equals \
 		net/py-websockets
 
 RUN_DEPENDS =	devel/py-jsonschema>=4.20.0 \
-		devel/py-mcp-types=2.3.0 \
+		devel/py-mcp-types=2.4.0 \
 		devel/py-opentelemetry-api>=1.28.0 \
 		devel/py-pydantic>=2.12.0 \
 		devel/py-typing-extensions>=4.13.0 \
@@ -38,7 +38,7 @@ RUN_DEPENDS =	devel/py-jsonschema>=4.20.0 \
 		www/py-starlette>=0.48.0 \
 		www/py-uvicorn>=0.31.1
 
-MAKE_ENV +=	UV_DYNAMIC_VERSIONING_BYPASS=2.3.0
+MAKE_ENV +=	UV_DYNAMIC_VERSIONING_BYPASS=2.4.0
 
 # The installed mcp entry point imports its CLI dependencies.
 RUN_DEPENDS +=	devel/py-typer>=0.16.0 sysutils/py-dotenv>=1.0.0

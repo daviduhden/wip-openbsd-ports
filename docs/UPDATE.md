@@ -387,6 +387,12 @@ first run needs network access for test-only dependencies.
 
 ### GHC, cabal-install and cabal-bundler links
 
+Both bootstrap scripts verify staged inputs before compiling. In a
+disposable work tree, remove one staged revision symlink and check that
+the build fails on that file without downloading it. Restore the link and
+repeat with networking disabled. The separate Hadrian `fetch` command
+remains available to maintainers preparing a new bootstrap archive.
+
 These three ports share one Haskell package set.  Update `lang/ghc`
 first, then align `devel/cabal-install` and `devel/cabal-bundler` with
 its boot packages.  Record the bootstrap compiler version

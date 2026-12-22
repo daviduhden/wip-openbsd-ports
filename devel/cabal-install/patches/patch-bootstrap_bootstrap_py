@@ -1,0 +1,29 @@
+Use HTTPS for explicit fetches. During builds, verify the inputs
+staged by the port and fail if any are missing.
+
+Index: bootstrap/bootstrap.py
+--- bootstrap/bootstrap.py.orig
++++ bootstrap/bootstrap.py
+@@ -155,10 +155,10 @@ def download_with_retry(url, output_path
+     raise Exception(f"Failed to download after {retries} attempts.")
+
+ def package_url(package: PackageName, version: Version) -> str:
+-    return f'http://hackage.haskell.org/package/{package}-{version}/{package}-{version}.tar.gz'
++    return f'https://hackage.haskell.org/package/{package}-{version}/{package}-{version}.tar.gz'
+
+ def package_cabal_url(package: PackageName, version: Version, revision: int) -> str:
+-    return f'http://hackage.haskell.org/package/{package}-{version}/revision/{revision}.cabal'
++    return f'https://hackage.haskell.org/package/{package}-{version}/revision/{revision}.cabal'
+
+ def verify_sha256(expected_hash: SHA256Hash, f: Path):
+     h = hash_file(hashlib.sha256(), f.open('rb'))
+@@ -481,7 +481,8 @@ def main() -> None:
+
+         if args.bootstrap_sources is None:
+           plan = gen_fetch_plan(info)
+-          fetch_from_plan(plan, TARBALLS)
++          for path, source in plan.items():
++              verify_sha256(source.sha256, TARBALLS / path)
+
+         bootstrap(info, ghc)
+         cabal_path = (BINDIR / 'cabal').resolve()

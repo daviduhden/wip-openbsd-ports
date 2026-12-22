@@ -1,4 +1,4 @@
-Avoid -qg incompatible with 9.2 runtime
+Omit -qg for the OpenBSD bootstrap runtime.
 
 Index: hadrian/hadrian.cabal
 --- hadrian/hadrian.cabal.orig

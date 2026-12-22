@@ -1,9 +1,10 @@
 COMMENT =	command-line interface for Cabal and Hackage
 
-DISTNAME =	cabal-install-3.18.2.0
+V =		3.18.2.0
+DISTNAME =	cabal-install-${V}
 CATEGORIES =	devel
 GH_ACCOUNT =	haskell
-GH_TAGNAME =	cabal-install-v3.18.2.0
+GH_TAGNAME =	cabal-install-v${V}
 GH_PROJECT =	cabal
 
 HOMEPAGE =	https://github.com/haskell/cabal
@@ -92,11 +93,14 @@ post-extract:
 
 do-build:
 	@cd ${WRKBUILD} && \
-	${MODPY_BIN} bootstrap/bootstrap.py -d ${FILESDIR}/openbsd.json --no-archive
+	${MODPY_BIN} bootstrap/bootstrap.py -d ${FILESDIR}/openbsd.json --no-archive \
+		-w ${LOCALBASE}/bin/ghc -j ${MAKE_JOBS}
+	test "$$(${WRKBUILD}/_build/bin/cabal --numeric-version)" = "${V}"
 
 do-install:
 	@install -m755 ${WRKBUILD}/_build/bin/cabal ${PREFIX}/bin
 	${PREFIX}/bin/cabal man --raw > ${WRKSRC}/cabal.1
+	test -s ${WRKSRC}/cabal.1
 	${INSTALL_MAN} ${WRKSRC}/cabal.1 ${PREFIX}/man/man1/cabal.1
 
 .include <bsd.port.mk>

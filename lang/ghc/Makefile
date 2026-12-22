@@ -198,6 +198,7 @@ post-patch:
 		echo 'LD_LIBRARY_PATH=${BOOTSTRAP_SHLIBS} \' && \
 		printf 'exec ${WRKDIR}/bootstrap/bin/%s "$$@"\n' "$$f"; \
 	done
+	test "$$(${WRKDIR}/bin/ghc --numeric-version)" = "${BIN_VER:R}"
 # - Stage the Hackage tarballs and cabal revisions used by bootstrap.py
 	mkdir -p ${WRKSRC}/_build/tarballs
 .for _package _version _revision in ${_PLAN_DEPS}
@@ -225,6 +226,7 @@ do-build:
 	cd ${WRKSRC} && \
 	${HADRIAN} binary-dist-dir
 	ln -sf ${WRKSRC}/_build/bindist/ghc-${GHC_VERSION}{-*-unknown-openbsd,}
+	test "$$(${WRKSRC}/_build/bindist/ghc-${GHC_VERSION}/bin/ghc --numeric-version)" = "${GHC_VERSION}"
 
 do-install:
 	cd ${WRKSRC}/_build/bindist/ghc-${GHC_VERSION} && \

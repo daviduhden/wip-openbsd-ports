@@ -1,5 +1,6 @@
-Quick hack to avoid rebuilding bootstrap. We can do better by not
-munging VERSION
+Check boot packages by name because OpenBSD bootstrap versions can
+differ from the upstream plan. Verify staged files without fetching
+during builds. Keep the explicit fetch command for make bootstrap.
 
 Index: hadrian/bootstrap/bootstrap.py
 --- hadrian/bootstrap/bootstrap.py.orig
@@ -9,10 +10,20 @@ Index: hadrian/bootstrap/bootstrap.py
 
  def check_builtin(dep: BuiltinDep, ghc: Compiler) -> None:
 -    subprocess_run([str(ghc.ghc_pkg_path), 'describe', f'{dep.package}-{dep.version}'],
--                   check=True, stdout=subprocess.DEVNULL)
-+#    subprocess_run([str(ghc.ghc_pkg_path), 'describe', f'{dep.package}-{dep.version}'],
-+#                   check=True, stdout=subprocess.DEVNULL)
-     print(f'Using {dep.package}-{dep.version} from GHC...')
++    subprocess_run([str(ghc.ghc_pkg_path), 'describe', dep.package],
+                    check=True, stdout=subprocess.DEVNULL)
+-    print(f'Using {dep.package}-{dep.version} from GHC...')
++    print(f'Using {dep.package} from GHC...')
      return
 
  def resolve_dep(dep : BootstrapDep) -> Path:
+@@ -486,7 +486,8 @@ Alternatively, you could use `bootstrap.
+
+         if args.bootstrap_sources is None:
+           plan = gen_fetch_plan(info)
+-          fetch_from_plan(plan, TARBALLS)
++          for path, source in plan.items():
++              verify_sha256(source.sha256, TARBALLS / path)
+
+         bootstrap(info, ghc)
+         hadrian_path = (BINDIR / 'hadrian').resolve()

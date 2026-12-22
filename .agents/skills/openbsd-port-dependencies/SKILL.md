@@ -138,6 +138,15 @@ plan.  A GHC boot package version or API change may require bounds patches
 and a focused source adaptation rather than fetching an incompatible
 major version.
 
+Check both bootstrap scripts for an implicit fetch in the default build
+path. Verify every staged plan entry before compilation, including revision
+zero, and preserve the separate Hadrian fetch subcommand for maintainers.
+Test a missing input with network access blocked. Check the compiler from
+the bootstrap wrappers against `BIN_VER:R` (the final suffix is a distfile
+date) and the bindist compiler against `GHC_VERSION`. When integrating
+private toolchain changes, compare the Cabal source tag and Hackage plan
+before importing bounds or semaphore API patches.
+
 For `devel/cabal-bundler`, use the `devel/cabal` module and verify that
 every `MODCABAL_MANIFEST` revision belongs to the `cabal.project`
 `index-state`.  Patch package bounds and only the minimal `allow-newer`

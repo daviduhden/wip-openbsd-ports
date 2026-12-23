@@ -28,13 +28,14 @@ Index: tests/XFTPServerTests.hs
  import Control.Monad
  import Control.Monad.Except
  import Control.Monad.IO.Unlift
-@@ -37,14 +39,15 @@ import ServerTests (logSize)
+@@ -36,15 +38,16 @@ import ServerTests (logSize)
  import Simplex.FileTransfer.Client hiding (createXFTPChunk)
  import qualified Simplex.FileTransfer.Client as A
  import Simplex.FileTransfer.Description (kb)
 -import Simplex.FileTransfer.Protocol (FileCmd (..), FileCommand (..), FileInfo (..), SFileParty (..), XFTPFileId, xftpBlockSize, xftpEncodeAuthTransmission)
 +import Simplex.FileTransfer.Protocol (FileCmd (..), FileCommand (..), FileInfo (..), FileResponse (FROk), SFileParty (..), XFTPFileId, xftpBlockSize, xftpDecodeTClient, xftpEncodeAuthTransmission)
  import Simplex.FileTransfer.Server.Env (AFStoreType, XFTPServerConfig (..))
+ import Simplex.FileTransfer.Server.StoreLog (serverFileName)
 -import Simplex.FileTransfer.Transport (XFTPClientHandshake (..), XFTPClientHello (..), XFTPErrorType (..), XFTPRcvChunkSpec (..), XFTPServerHandshake (..), receiveFile, data VersionXFTP)
 +import Simplex.FileTransfer.Transport (XFTPClientHandshake (..), XFTPClientHello (..), XFTPErrorType (..), XFTPRcvChunkSpec (..), XFTPServerHandshake (..), pattern VersionXFTP)
 +import qualified Simplex.FileTransfer.Transport as FT
@@ -42,8 +43,8 @@ Index: tests/XFTPServerTests.hs
  import qualified Simplex.Messaging.Crypto as C
  import qualified Simplex.Messaging.Crypto.Lazy as LC
  import Simplex.Messaging.Encoding (smpDecode, smpEncode)
--import Simplex.Messaging.Protocol (BasicAuth, EntityId (..), RecipientId, SenderId, data NoEntity)
-+import Simplex.Messaging.Protocol (BasicAuth, EntityId (..), RecipientId, SenderId, pattern NoEntity)
+-import Simplex.Messaging.Protocol (BasicAuth, RecipientId, SenderId, data NoEntity)
++import Simplex.Messaging.Protocol (BasicAuth, RecipientId, SenderId, pattern NoEntity)
  import Simplex.Messaging.Server.Expiration (ExpirationConfig (..))
  import Simplex.Messaging.Transport (CertChainPubKey (..), TLS (..), TransportPeer (..), closeTLS, defaultSupportedParams, defaultSupportedParamsHTTPS)
  import Simplex.Messaging.Transport.Client (TransportClientConfig (..), TransportHost (..), defaultTransportClientConfig, runTLSTransportClient)
@@ -97,7 +98,7 @@ Index: tests/XFTPServerTests.hs
 +  (sId, [rId]) <- createXFTPChunk c spKey file [rcvKey] Nothing
 +  liftIO $ do
 +    command <- either (error . show) pure $ xftpEncodeAuthTransmission (thParams c) spKey ("", sId, FileCmd SFSender FPUT)
-+    let path = xftpServerFiles </> B.unpack (B64.encode $ unEntityId sId)
++    let path = xftpServerFiles </> serverFileName sId
 +        firstBlockSize = 16384
 +        waitForFirstBlock = do
 +          exists <- doesFileExist path
@@ -132,7 +133,7 @@ Index: tests/XFTPServerTests.hs
 
  testFileStorageQuota :: HasTestEnv => AFStoreType -> Expectation
  testFileStorageQuota fsType = withXFTPServerConfigOn (updateXFTPCfg (cfgFS fsType) $ \c -> c {fileSizeQuota = Just $ chSize * 2}) $
-@@ -675,4 +724,3 @@ testStaleWebSession =
+@@ -664,4 +713,3 @@ testStaleWebSession =
        decoded <- either (error . show) pure $ C.unPad respBody
        decoded `shouldBe` smpEncode SESSION
 

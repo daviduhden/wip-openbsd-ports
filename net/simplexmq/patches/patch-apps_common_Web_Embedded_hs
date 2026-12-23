@@ -4,7 +4,7 @@ builds.
 Index: apps/common/Web/Embedded.hs
 --- apps/common/Web/Embedded.hs.orig
 +++ apps/common/Web/Embedded.hs
-@@ -2,14 +2,14 @@
+@@ -2,15 +2,15 @@
 
  module Web.Embedded where
 
@@ -17,10 +17,12 @@ Index: apps/common/Web/Embedded.hs
    EmbeddedContent
 -    { indexHtml = $(embedFile "apps/common/Web/static/index.html"),
 -      linkHtml = $(embedFile "apps/common/Web/static/link.html"),
+-      reportsHtml = $(embedFile "apps/common/Web/static/reports.html"),
 -      mediaContent = $(embedDir "apps/common/Web/static/media/"),
 -      wellKnown = $(embedDir "apps/common/Web/static/.well-known/")
 +    { indexHtml = $(embedFile =<< makeRelativeToProject "apps/common/Web/static/index.html"),
 +      linkHtml = $(embedFile =<< makeRelativeToProject "apps/common/Web/static/link.html"),
++      reportsHtml = $(embedFile =<< makeRelativeToProject "apps/common/Web/static/reports.html"),
 +      mediaContent = $(embedDir =<< makeRelativeToProject "apps/common/Web/static/media/"),
 +      wellKnown = $(embedDir =<< makeRelativeToProject "apps/common/Web/static/.well-known/")
      }

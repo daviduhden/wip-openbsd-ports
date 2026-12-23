@@ -22,8 +22,8 @@ Index: src/Simplex/FileTransfer/Server/Main.hs
 
  module Simplex.FileTransfer.Server.Main
    ( xftpServerCLI,
-@@ -37,8 +38,9 @@ import Simplex.FileTransfer.Transport (a
- import qualified Simplex.Messaging.Crypto as C
+@@ -36,8 +37,9 @@ import Simplex.FileTransfer.Server.Env (
+ import Simplex.FileTransfer.Transport (alpnSupportedXFTPhandshakes, supportedFileServerVRange)
  import Simplex.Messaging.Crypto.Entitlement (entitlementIssuerKeys)
  import Simplex.Messaging.Encoding.String
 -import Simplex.Messaging.Protocol (ProtoServerWithAuth (..), data XFTPServer)
@@ -33,7 +33,7 @@ Index: src/Simplex/FileTransfer/Server/Main.hs
  import Simplex.Messaging.Server.CLI
  import Simplex.Messaging.Server.Expiration
  import Simplex.Messaging.Server.Information (ServerPublicInfo (..))
-@@ -75,7 +77,12 @@ xftpServerCLI_ generateSite serveStaticF
+@@ -74,7 +76,12 @@ xftpServerCLI_ generateSite serveStaticF
          _ -> exitError $ "Error: server is not initialized (" <> iniFile <> " does not exist).\nRun `" <> executableName <> " init`."
      Start opts ->
        doesFileExist iniFile >>= \case
@@ -47,7 +47,7 @@ Index: src/Simplex/FileTransfer/Server/Main.hs
          _ -> exitError $ "Error: server is not initialized (" <> iniFile <> " does not exist).\nRun `" <> executableName <> " init`."
      Database cmd ->
        doesFileExist iniFile >>= \case
-@@ -91,6 +98,44 @@ xftpServerCLI_ generateSite serveStaticF
+@@ -90,6 +97,44 @@ xftpServerCLI_ generateSite serveStaticF
    where
      iniFile = combine cfgPath "file-server.ini"
      serverVersion = "SimpleX XFTP server v" <> simplexmqVersionCommit
@@ -92,7 +92,7 @@ Index: src/Simplex/FileTransfer/Server/Main.hs
      defaultServerPort = "443"
      executableName = "file-server"
      storeLogFilePath = combine logPath "file-server-store.log"
-@@ -391,7 +436,7 @@ cliCommandP cfgPath logPath iniFile =
+@@ -390,7 +435,7 @@ cliCommandP cfgPath logPath iniFile =
            ( long "sign-algorithm"
                <> short 'a'
                <> help "Signature algorithm used for TLS certificates: ED25519, ED448"

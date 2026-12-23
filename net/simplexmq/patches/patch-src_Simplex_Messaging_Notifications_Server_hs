@@ -15,7 +15,7 @@ Index: src/Simplex/Messaging/Notifications/Server.hs
  {-# OPTIONS_GHC -fno-warn-ambiguous-fields #-}
 
  module Simplex.Messaging.Notifications.Server
-@@ -68,7 +69,7 @@ import Simplex.Messaging.Notifications.S
+@@ -69,7 +70,7 @@ import Simplex.Messaging.Notifications.S
  import Simplex.Messaging.Notifications.Server.Store.Postgres
  import Simplex.Messaging.Notifications.Server.Store.Types
  import Simplex.Messaging.Notifications.Transport
@@ -24,7 +24,7 @@ Index: src/Simplex/Messaging/Notifications/Server.hs
  import qualified Simplex.Messaging.Protocol as SMP
  import Simplex.Messaging.Server
  import Simplex.Messaging.Server.Control (CPClientRole (..))
-@@ -111,7 +112,7 @@ ntfServer cfg@NtfServerConfig {transport
+@@ -112,7 +113,7 @@ ntfServer cfg@NtfServerConfig {transport
      liftIO $ putStrLn "Server started in 'maintenance' mode, exiting"
      stopServer
      liftIO $ exitSuccess

@@ -19,15 +19,15 @@ Index: tests/AgentTests/NotificationTests.hs
  {-# OPTIONS_GHC -fno-warn-ambiguous-fields #-}
 
  module AgentTests.NotificationTests where
-@@ -29,6 +30,7 @@ import AgentTests.FunctionalAPITests
+@@ -31,6 +32,7 @@ import AgentTests.FunctionalAPITests
      runRight,
      runRight_,
      sendMessage,
 +    shouldRespond,
+     subscribeConnection,
      switchComplete,
      fastSwitchComplete,
-     testServerMatrix2,
-@@ -39,11 +41,11 @@ import AgentTests.FunctionalAPITests
+@@ -42,11 +44,11 @@ import AgentTests.FunctionalAPITests
      withAgentClientsCfgServers2,
      (##>),
      (=##>),
@@ -44,7 +44,7 @@ Index: tests/AgentTests/NotificationTests.hs
    )
  import Control.Concurrent (ThreadId, killThread, threadDelay)
  import Control.Monad
-@@ -73,7 +75,7 @@ import Simplex.Messaging.Agent.Store.Age
+@@ -78,7 +80,7 @@ import Simplex.Messaging.Agent.Store.Age
  import Simplex.Messaging.Agent.Store.Common (withTransaction)
  import qualified Simplex.Messaging.Agent.Store.DB as DB
  import Simplex.Messaging.Agent.Store.Interface (closeDBStore, reopenDBStore)
@@ -53,7 +53,7 @@ Index: tests/AgentTests/NotificationTests.hs
  import qualified Simplex.Messaging.Crypto as C
  import Simplex.Messaging.Encoding.String
  import Simplex.Messaging.Notifications.Protocol
-@@ -143,7 +145,7 @@ notificationTests ps@(t, _) = do
+@@ -148,7 +150,7 @@ notificationTests ps@(t, _) = do
      let srv1 :: HasTestEnv => NtfServer
          srv1 = testNtfServer {keyHash = "1234"}
      it "should fail with incorrect fingerprint" $ do

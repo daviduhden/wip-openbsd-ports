@@ -14,8 +14,8 @@ Index: tests/XFTPWebTests.hs
 
  -- | Per-function tests for the xftp-web TypeScript XFTP client library.
  -- Each test calls the Haskell function and the corresponding TypeScript function
-@@ -30,7 +31,7 @@ import System.Random (randomIO)
- import Data.X509.Validation (Fingerprint (..))
+@@ -29,7 +30,7 @@ import Data.Word (Word8, Word16, Word32)
+ import System.Random (randomIO)
  import Simplex.FileTransfer.Client (prepareChunkSizes)
  import Simplex.FileTransfer.Client.Main (decodeWebURI, encodeWebURI)
 -import Simplex.FileTransfer.Description (FileDescription (..), FileSize (..), ValidFileDescription, data ValidFileDescription)
@@ -23,7 +23,7 @@ Index: tests/XFTPWebTests.hs
  import Simplex.FileTransfer.Protocol (FileParty (..), xftpBlockSize)
  import Simplex.FileTransfer.Transport (XFTPClientHello (..))
  import Simplex.FileTransfer.Types (FileHeader (..))
-@@ -54,6 +55,9 @@ import Simplex.Messaging.Agent.Protocol
+@@ -53,6 +54,9 @@ import Simplex.Messaging.Agent.Protocol
  import SMPAgentClient (agentCfg, initAgentServers, testDB)
  import qualified Simplex.Messaging.Crypto.File as CF
 
@@ -33,7 +33,7 @@ Index: tests/XFTPWebTests.hs
  xftpWebDir :: FilePath
  xftpWebDir = "xftp-web"
 
-@@ -617,7 +621,7 @@ tsKeyTests = describe "crypto/keys" $ do
+@@ -616,7 +620,7 @@ tsKeyTests = describe "crypto/keys" $ do
        let seed = B.pack [1 .. 32]
            sk = throwCryptoError $ Ed25519.secretKey seed
            pk = Ed25519.toPublic sk
@@ -42,7 +42,7 @@ Index: tests/XFTPWebTests.hs
            haskellDer = C.encodePubKey (C.PublicKeyEd25519 pk)
        tsDer <- callNode $ impKey <> jsOut ("K.encodePubKeyEd25519(" <> jsUint8 rawPub <> ")")
        tsDer `shouldBe` haskellDer
-@@ -626,7 +630,7 @@ tsKeyTests = describe "crypto/keys" $ do
+@@ -625,7 +629,7 @@ tsKeyTests = describe "crypto/keys" $ do
        let rawPriv = B.pack [1 .. 32]
            sk = throwCryptoError $ X25519.secretKey rawPriv
            pk = X25519.toPublic sk
@@ -51,7 +51,7 @@ Index: tests/XFTPWebTests.hs
            haskellDer = C.encodePubKey (C.PublicKeyX25519 pk)
        tsDer <- callNode $ impKey <> jsOut ("K.encodePubKeyX25519(" <> jsUint8 rawPub <> ")")
        tsDer `shouldBe` haskellDer
-@@ -658,7 +662,7 @@ tsKeyTests = describe "crypto/keys" $ do
+@@ -657,7 +661,7 @@ tsKeyTests = describe "crypto/keys" $ do
            pk = Ed25519.toPublic sk
            msg = "deterministic test" :: B.ByteString
            sig = Ed25519.sign sk pk msg
@@ -60,7 +60,7 @@ Index: tests/XFTPWebTests.hs
        actual <-
          callNode $
            impKey
-@@ -674,8 +678,8 @@ tsKeyTests = describe "crypto/keys" $ do
+@@ -673,8 +677,8 @@ tsKeyTests = describe "crypto/keys" $ do
            pk = Ed25519.toPublic sk
            msg = "cross-language sign test" :: B.ByteString
            sig = Ed25519.sign sk pk msg
@@ -71,7 +71,7 @@ Index: tests/XFTPWebTests.hs
        actual <-
          callNode $
            impKey
-@@ -711,8 +715,8 @@ tsKeyTests = describe "crypto/keys" $ do
+@@ -710,8 +714,8 @@ tsKeyTests = describe "crypto/keys" $ do
            msg = "original message" :: B.ByteString
            wrongMsg = "wrong message" :: B.ByteString
            sig = Ed25519.sign sk pk msg
@@ -82,7 +82,7 @@ Index: tests/XFTPWebTests.hs
        actual <-
          callNode $
            impKey
-@@ -734,8 +738,8 @@ tsKeyTests = describe "crypto/keys" $ do
+@@ -733,8 +737,8 @@ tsKeyTests = describe "crypto/keys" $ do
            sk2 = throwCryptoError $ X25519.secretKey seed2
            pk2 = X25519.toPublic sk2
            dhHs = X25519.dh pk2 sk1
@@ -93,7 +93,7 @@ Index: tests/XFTPWebTests.hs
        actual <-
          callNode $
            impKey <> jsOut ("K.dh(" <> jsUint8 rawPk2 <> ", " <> jsUint8 seed1 <> ")")
-@@ -748,8 +752,8 @@ tsKeyTests = describe "crypto/keys" $ do
+@@ -747,8 +751,8 @@ tsKeyTests = describe "crypto/keys" $ do
            pk1 = X25519.toPublic sk1
            sk2 = throwCryptoError $ X25519.secretKey seed2
            pk2 = X25519.toPublic sk2
@@ -104,7 +104,7 @@ Index: tests/XFTPWebTests.hs
        dh1 <-
          callNode $
            impKey <> jsOut ("K.dh(" <> jsUint8 rawPk2 <> ", " <> jsUint8 seed1 <> ")")
-@@ -1035,7 +1039,7 @@ tsFileCryptoTests = describe "crypto/fil
+@@ -1034,7 +1038,7 @@ tsFileCryptoTests = describe "crypto/fil
            padLen = encSize - 16 - fileSize' - 8
            padding = B.replicate (fromIntegral padLen) 0x23
            (padEnc, sb3) = LC.sbEncryptChunk sb2 padding
@@ -113,7 +113,7 @@ Index: tests/XFTPWebTests.hs
            hsEncrypted = B.concat [hdrEnc, srcEnc, padEnc, tag]
        tsEncrypted <-
          callNode $
-@@ -1070,7 +1074,7 @@ tsFileCryptoTests = describe "crypto/fil
+@@ -1069,7 +1073,7 @@ tsFileCryptoTests = describe "crypto/fil
            padLen = encSize - 16 - fileSize' - 8
            padding = B.replicate (fromIntegral padLen) 0x23
            (padEnc, sb3) = LC.sbEncryptChunk sb2 padding
@@ -122,7 +122,7 @@ Index: tests/XFTPWebTests.hs
            encrypted = B.concat [hdrEnc, srcEnc, padEnc, tag]
        tsResult <-
          callNode $
-@@ -1132,7 +1136,7 @@ tsFileCryptoTests = describe "crypto/fil
+@@ -1131,7 +1135,7 @@ tsFileCryptoTests = describe "crypto/fil
            padLen = encSize - 16 - fileSize' - 8
            padding = B.replicate (fromIntegral padLen) 0x23
            (padEnc, sb3) = LC.sbEncryptChunk sb2 padding
@@ -131,7 +131,7 @@ Index: tests/XFTPWebTests.hs
            encrypted = B.concat [hdrEnc, srcEnc, padEnc, tag]
            (chunk1, rest) = B.splitAt 50 encrypted
            (chunk2, chunk3) = B.splitAt 50 rest
-@@ -1169,7 +1173,7 @@ tsFileCryptoTests = describe "crypto/fil
+@@ -1168,7 +1172,7 @@ tsFileCryptoTests = describe "crypto/fil
            padLen = encSize - 16 - fileSize' - 8
            padding = B.replicate (fromIntegral padLen) 0x23
            (padEnc, sb3) = LC.sbEncryptChunk sb2 padding
@@ -140,7 +140,7 @@ Index: tests/XFTPWebTests.hs
            encrypted = B.concat [hdrEnc, srcEnc, padEnc, tag]
        tsResult <-
          callNode $
-@@ -1444,7 +1448,7 @@ tsTransmissionTests = describe "protocol
+@@ -1443,7 +1447,7 @@ tsTransmissionTests = describe "protocol
            tInner = smpEncode corrId <> smpEncode entityId <> cmdBytes
            tForAuth = smpEncode sessionId <> tInner
            sig = Ed25519.sign sk pk tForAuth
@@ -149,7 +149,7 @@ Index: tests/XFTPWebTests.hs
            authenticator = smpEncode rawSig
            -- implySessId = False: tToSend = tForAuth (sessionId on wire)
            encoded = authenticator <> tForAuth
-@@ -1747,13 +1751,13 @@ tsHandshakeTests = describe "protocol/ha
+@@ -1746,13 +1750,13 @@ tsHandshakeTests = describe "protocol/ha
            dhSeed = B.pack [41 .. 72]
            dhSk = throwCryptoError $ X25519.secretKey dhSeed
            dhPk = X25519.toPublic dhSk
@@ -165,7 +165,7 @@ Index: tests/XFTPWebTests.hs
            -- AlgorithmIdentifier for Ed25519 (7 bytes)
            algId = B.pack [0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70]
            -- BIT STRING wrapper (3 + 64 = 67 bytes)
-@@ -1775,15 +1779,15 @@ tsHandshakeTests = describe "protocol/ha
+@@ -1774,15 +1778,15 @@ tsHandshakeTests = describe "protocol/ha
        let signSeed = B.pack [1 .. 32]
            signSk = throwCryptoError $ Ed25519.secretKey signSeed
            signPk = Ed25519.toPublic signSk
@@ -184,7 +184,7 @@ Index: tests/XFTPWebTests.hs
            algId = B.pack [0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70]
            bitString = B.pack [0x03, 0x41, 0x00] <> sigRaw
            content = spkiDer <> algId <> bitString
-@@ -1854,7 +1858,7 @@ tsIdentityTests = describe "crypto/ident
+@@ -1853,7 +1857,7 @@ tsIdentityTests = describe "crypto/ident
        let signSeed = B.pack [1 .. 32]
            signSk = throwCryptoError $ Ed25519.secretKey signSeed
            signPk = Ed25519.toPublic signSk
@@ -193,7 +193,7 @@ Index: tests/XFTPWebTests.hs
            leafCertDer = mkFakeCertDer signPkRaw
            idCertDer = B.pack [1 .. 50]
            keyHash = C.sha256Hash idCertDer
-@@ -1862,11 +1866,11 @@ tsIdentityTests = describe "crypto/ident
+@@ -1861,11 +1865,11 @@ tsIdentityTests = describe "crypto/ident
            dhSeed = B.pack [41 .. 72]
            dhSk = throwCryptoError $ X25519.secretKey dhSeed
            dhPk = X25519.toPublic dhSk
@@ -207,7 +207,7 @@ Index: tests/XFTPWebTests.hs
            algId = B.pack [0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70]
            bitString = B.pack [0x03, 0x41, 0x00] <> dhSigRaw
            signedKeyDer = B.pack [0x30, 0x76] <> spkiDer <> algId <> bitString
-@@ -1874,7 +1878,7 @@ tsIdentityTests = describe "crypto/ident
+@@ -1873,7 +1877,7 @@ tsIdentityTests = describe "crypto/ident
            challenge = B.pack [101 .. 132]
            sessionId = B.pack [201 .. 232]
            challengeSig = Ed25519.sign signSk signPk (challenge <> sessionId)
@@ -216,7 +216,7 @@ Index: tests/XFTPWebTests.hs
        tsResult <-
          callNode $
            impId
-@@ -1906,7 +1910,7 @@ tsIdentityTests = describe "crypto/ident
+@@ -1905,7 +1909,7 @@ tsIdentityTests = describe "crypto/ident
        let signSeed = B.pack [1 .. 32]
            signSk = throwCryptoError $ Ed25519.secretKey signSeed
            signPk = Ed25519.toPublic signSk
@@ -225,7 +225,7 @@ Index: tests/XFTPWebTests.hs
            leafCertDer = mkFakeCertDer signPkRaw
            idCertDer = B.pack [1 .. 50]
            wrongKeyHash = B.replicate 32 0xff
-@@ -1914,18 +1918,18 @@ tsIdentityTests = describe "crypto/ident
+@@ -1913,18 +1917,18 @@ tsIdentityTests = describe "crypto/ident
            dhSeed = B.pack [41 .. 72]
            dhSk = throwCryptoError $ X25519.secretKey dhSeed
            dhPk = X25519.toPublic dhSk
@@ -247,7 +247,7 @@ Index: tests/XFTPWebTests.hs
        tsResult <-
          callNode $
            impId
-@@ -1957,7 +1961,7 @@ tsIdentityTests = describe "crypto/ident
+@@ -1956,7 +1960,7 @@ tsIdentityTests = describe "crypto/ident
        let signSeed = B.pack [1 .. 32]
            signSk = throwCryptoError $ Ed25519.secretKey signSeed
            signPk = Ed25519.toPublic signSk
@@ -256,7 +256,7 @@ Index: tests/XFTPWebTests.hs
            leafCertDer = mkFakeCertDer signPkRaw
            idCertDer = B.pack [1 .. 50]
            keyHash = C.sha256Hash idCertDer
-@@ -1965,11 +1969,11 @@ tsIdentityTests = describe "crypto/ident
+@@ -1964,11 +1968,11 @@ tsIdentityTests = describe "crypto/ident
            dhSeed = B.pack [41 .. 72]
            dhSk = throwCryptoError $ X25519.secretKey dhSeed
            dhPk = X25519.toPublic dhSk
@@ -270,7 +270,7 @@ Index: tests/XFTPWebTests.hs
            algId = B.pack [0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70]
            bitString = B.pack [0x03, 0x41, 0x00] <> dhSigRaw
            signedKeyDer = B.pack [0x30, 0x76] <> spkiDer <> algId <> bitString
-@@ -1977,7 +1981,7 @@ tsIdentityTests = describe "crypto/ident
+@@ -1976,7 +1980,7 @@ tsIdentityTests = describe "crypto/ident
            sessionId = B.pack [201 .. 232]
            wrongChallenge = B.pack [1 .. 32]
            wrongSig = Ed25519.sign signSk signPk (wrongChallenge <> sessionId)
@@ -279,7 +279,7 @@ Index: tests/XFTPWebTests.hs
        tsResult <-
          callNode $
            impId
-@@ -2009,7 +2013,7 @@ tsIdentityTests = describe "crypto/ident
+@@ -2008,7 +2012,7 @@ tsIdentityTests = describe "crypto/ident
        let signSeed = B.pack [1 .. 32]
            signSk = throwCryptoError $ Ed25519.secretKey signSeed
            signPk = Ed25519.toPublic signSk
@@ -288,7 +288,7 @@ Index: tests/XFTPWebTests.hs
            leafCertDer = mkFakeCertDer signPkRaw
            idCertDer = B.pack [1 .. 50]
            keyHash = C.sha256Hash idCertDer
-@@ -2020,18 +2024,18 @@ tsIdentityTests = describe "crypto/ident
+@@ -2019,18 +2023,18 @@ tsIdentityTests = describe "crypto/ident
            dhSeed = B.pack [41 .. 72]
            dhSk = throwCryptoError $ X25519.secretKey dhSeed
            dhPk = X25519.toPublic dhSk
@@ -310,7 +310,7 @@ Index: tests/XFTPWebTests.hs
        tsResult <-
          callNode $
            impId
-@@ -2372,11 +2376,11 @@ tsClientTests = describe "protocol/clien
+@@ -2371,11 +2375,11 @@ tsClientTests = describe "protocol/clien
    let privARaw = B.pack [1 .. 32]
        privA = throwCryptoError $ X25519.secretKey privARaw
        pubA = X25519.toPublic privA
@@ -324,7 +324,7 @@ Index: tests/XFTPWebTests.hs
        nonce24 = B.pack [0 .. 23]
 
    describe "cbAuthenticate" $ do
-@@ -2491,13 +2495,13 @@ tsClientTests = describe "protocol/clien
+@@ -2490,13 +2494,13 @@ tsClientTests = describe "protocol/clien
 
    describe "transport chunk encryption" $ do
      let dhSecret = C.dh' (C.PublicKeyX25519 pubA) (C.PrivateKeyX25519 privB)
@@ -340,7 +340,7 @@ Index: tests/XFTPWebTests.hs
            expected = cipher <> tag
        tsResult <-
          callNode $
-@@ -2516,7 +2520,7 @@ tsClientTests = describe "protocol/clien
+@@ -2515,7 +2519,7 @@ tsClientTests = describe "protocol/clien
        let plaintext = B.pack ([200 .. 255] <> [0 .. 99])
            state0 = either (error . show) id $ LC.cbInit dhSecret (C.unsafeCbNonce nonce24)
            (cipher, state1) = LC.sbEncryptChunk state0 plaintext
@@ -349,7 +349,7 @@ Index: tests/XFTPWebTests.hs
            encData = cipher <> tag
        tsResult <-
          callNode $
-@@ -2593,7 +2597,7 @@ tsDownloadTests = describe "download" $
+@@ -2592,7 +2596,7 @@ tsDownloadTests = describe "download" $
        privBRaw = B.pack [33 .. 64]
        privB = throwCryptoError $ X25519.secretKey privBRaw
        pubB = X25519.toPublic privB
@@ -358,7 +358,7 @@ Index: tests/XFTPWebTests.hs
        nonce24 = B.pack [0 .. 23]
        -- File-level key/nonce (different from transport)
        fileKey32 = B.pack [1 .. 32]
-@@ -2605,7 +2609,7 @@ tsDownloadTests = describe "download" $
+@@ -2604,7 +2608,7 @@ tsDownloadTests = describe "download" $
      it "derives DH secret matching Haskell" $ do
        -- Simulate: client has privA, server sends pubB
        let hsDhSecret = C.dh' (C.PublicKeyX25519 pubB) (C.PrivateKeyX25519 privA)
@@ -367,7 +367,7 @@ Index: tests/XFTPWebTests.hs
        tsDhSecret <-
          callNode $
            impDl
-@@ -2621,12 +2625,12 @@ tsDownloadTests = describe "download" $
+@@ -2620,12 +2624,12 @@ tsDownloadTests = describe "download" $
      it "transport decrypt with digest verification" $ do
        -- Haskell: transport-encrypt a chunk
        let dhSecret = C.dh' (C.PublicKeyX25519 pubA) (C.PrivateKeyX25519 privB)
@@ -382,7 +382,7 @@ Index: tests/XFTPWebTests.hs
            encData = cipher <> tag
        tsResult <-
          callNode $
-@@ -2645,12 +2649,12 @@ tsDownloadTests = describe "download" $
+@@ -2644,12 +2648,12 @@ tsDownloadTests = describe "download" $
 
      it "rejects wrong digest" $ do
        let dhSecret = C.dh' (C.PublicKeyX25519 pubA) (C.PrivateKeyX25519 privB)
@@ -397,7 +397,7 @@ Index: tests/XFTPWebTests.hs
            encData = cipher <> tag
        tsResult <-
          callNode $
-@@ -2669,11 +2673,11 @@ tsDownloadTests = describe "download" $
+@@ -2668,11 +2672,11 @@ tsDownloadTests = describe "download" $
 
      it "allows null digest (skip verification)" $ do
        let dhSecret = C.dh' (C.PublicKeyX25519 pubA) (C.PrivateKeyX25519 privB)
@@ -411,7 +411,7 @@ Index: tests/XFTPWebTests.hs
            encData = cipher <> tag
        tsResult <-
          callNode $
-@@ -2703,14 +2707,14 @@ tsDownloadTests = describe "download" $
+@@ -2702,14 +2706,14 @@ tsDownloadTests = describe "download" $
            padLen = encSize - 16 - fileSize' - 8
            padding = B.replicate (fromIntegral padLen) 0x23
            (padEnc, sb3) = LC.sbEncryptChunk sb2 padding
@@ -429,7 +429,7 @@ Index: tests/XFTPWebTests.hs
            transportEncData = transportCipher <> transportTag
        -- Step 3: TS decrypts transport, then file-level
        tsResult <-
-@@ -2748,7 +2752,7 @@ tsDownloadTests = describe "download" $
+@@ -2747,7 +2751,7 @@ tsDownloadTests = describe "download" $
            padLen = encSize - 16 - fileSize' - 8
            padding = B.replicate (fromIntegral padLen) 0x23
            (padEnc, sb3) = LC.sbEncryptChunk sb2 padding
@@ -438,7 +438,7 @@ Index: tests/XFTPWebTests.hs
            fileEncrypted = B.concat [hdrEnc, srcEnc, padEnc, fileTag]
        -- Split file-encrypted data into two "chunks" and transport-encrypt each
        let splitPt = B.length fileEncrypted `div` 2
-@@ -2756,19 +2760,19 @@ tsDownloadTests = describe "download" $
+@@ -2755,19 +2759,19 @@ tsDownloadTests = describe "download" $
            fileChunk2 = B.drop splitPt fileEncrypted
            -- Transport encrypt chunk 1 (with separate DH / nonce per chunk)
            dhSecret1 = C.dh' (C.PublicKeyX25519 pubA) (C.PrivateKeyX25519 privB)
@@ -462,7 +462,7 @@ Index: tests/XFTPWebTests.hs
            transportEnc2 = t2cipher <> t2tag
        -- TS: transport-decrypt each chunk, then file-level decrypt the concatenation
        tsResult <-
-@@ -2806,7 +2810,7 @@ tsDownloadTests = describe "download" $
+@@ -2805,7 +2809,7 @@ tsDownloadTests = describe "download" $
            chunkData = "FGET round-trip test data" :: B.ByteString
            state0 = either (error . show) id $ LC.cbInit dhSecret (C.unsafeCbNonce nonce24)
            (cipher, state1) = LC.sbEncryptChunk state0 chunkData
@@ -471,7 +471,7 @@ Index: tests/XFTPWebTests.hs
            encData = cipher <> tag
            -- Simulate server response: FILE <serverPubKey> <nonce>
            -- Server sends pubA (client has privB to do DH)
-@@ -2844,7 +2848,7 @@ tsDownloadTests = describe "download" $
+@@ -2843,7 +2847,7 @@ tsDownloadTests = describe "download" $
            padLen = encSize - 16 - fileSize' - 8
            padding = B.replicate (fromIntegral padLen) 0x23
            (padEnc, sb3) = LC.sbEncryptChunk sb2 padding

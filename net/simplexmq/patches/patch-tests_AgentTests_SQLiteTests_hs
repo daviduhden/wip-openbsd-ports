@@ -31,7 +31,7 @@ Index: tests/AgentTests/SQLiteTests.hs
  import Control.Monad (forM_, replicateM_, when)
  import Control.Monad.Trans.Except
  import Crypto.Random (ChaChaDRG)
-@@ -45,16 +47,16 @@ import Simplex.Messaging.Agent.Store
+@@ -47,16 +49,16 @@ import Simplex.Messaging.Agent.Store
  import Simplex.Messaging.Agent.Store.AgentStore
  import Simplex.Messaging.Agent.Store.Migrations.App (appMigrations)
  import Simplex.Messaging.Agent.Store.SQLite
@@ -51,7 +51,7 @@ Index: tests/AgentTests/SQLiteTests.hs
  import qualified Simplex.Messaging.Protocol as SMP
  import Simplex.Messaging.Agent.Store.Entity
  import System.Random
-@@ -70,11 +72,10 @@ withStore :: SpecWith DBStore -> Spec
+@@ -72,11 +74,10 @@ withStore :: SpecWith DBStore -> Spec
  withStore = before createStore' . after removeStore
 
  withStore2 :: SpecWith (DBStore, DBStore) -> Spec
@@ -65,7 +65,7 @@ Index: tests/AgentTests/SQLiteTests.hs
        s2 <- connectSQLiteStore $ DBOpts dbFilePath [] "" False False DB.TQOff
        pure (s1, s2)
 
-@@ -92,11 +93,8 @@ createEncryptedStore key keepKey = do
+@@ -94,11 +95,8 @@ createEncryptedStore key keepKey = do
 
  removeStore :: DBStore -> IO ()
  removeStore db@DBStore {dbFilePath} = do
@@ -78,10 +78,10 @@ Index: tests/AgentTests/SQLiteTests.hs
 
  storeTests :: Spec
  storeTests = do
-@@ -109,6 +107,20 @@ storeTests = do
-     describe "db setup" $ do
+@@ -112,6 +110,20 @@ storeTests = do
        testCompiledThreadsafe
        testForeignKeysEnabled
+       testShortByteStringField
 +      it "rolls back a failed savepoint without losing the outer transaction" $ \st -> do
 +        withTransaction st $ \db -> do
 +          DB.execute_ db "CREATE TABLE savepoint_test (id INTEGER PRIMARY KEY)"
@@ -99,7 +99,7 @@ Index: tests/AgentTests/SQLiteTests.hs
      describe "execSQL" $ do
        testExecSQL
        testExecSQLInvalidUtf8
-@@ -148,6 +160,19 @@ storeTests = do
+@@ -151,6 +163,19 @@ storeTests = do
        describe "deleteRatchetKeyHashesExpired" testDeleteRatchetKeyHashesExpired
        it "should keep only the newest skipped message keys" testGetSkippedMsgKeys
        describe "Work items" $ do
@@ -119,7 +119,7 @@ Index: tests/AgentTests/SQLiteTests.hs
          it "should getPendingQueueMsg" testGetPendingQueueMsg
          it "should getPendingServerCommand" testGetPendingServerCommand
          it "should getNextRcvChunkToDownload" testGetNextRcvChunkToDownload
-@@ -941,6 +966,8 @@ testGetNextSndChunkToUpload st = do
+@@ -951,6 +976,8 @@ testGetNextSndChunkToUpload st = do
      -- create file 2
      Right fId2 <- createSndFile db g 1 (CryptoFile "filepath" Nothing) 1 "filepath" testFileSbKey testFileCbNonce Nothing Nothing
      updateSndFileEncrypted db 2 (FileDigest "abc") [(XFTPChunkSpec "filepath" 1 1, FileDigest "ghi")]

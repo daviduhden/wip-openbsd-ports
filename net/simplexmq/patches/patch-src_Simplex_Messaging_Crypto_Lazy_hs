@@ -10,7 +10,7 @@ Index: src/Simplex/Messaging/Crypto/Lazy.hs
 +{-# LANGUAGE PatternSynonyms #-}
 
  module Simplex.Messaging.Crypto.Lazy
-@@ -52,5 +53,5 @@ import Data.Int (Int64)
+@@ -54,5 +55,5 @@ import Data.Int (Int64)
  import Data.List.NonEmpty (NonEmpty (..))
  import Foreign (sizeOf)
 -import Simplex.Messaging.Crypto (CbNonce, CryptoError (..), DhSecret (..), DhSecretX25519, SbKey, SbKeyNonce, data CbNonce, data SbKey)

@@ -31,9 +31,12 @@ unprivileged port using PF and keep SimpleX TLS termination on the server.
 The server `start` commands apply `pledge(2)` and `unveil(2)`. They allow
 only the configuration and state directories, the XFTP file store, configured
 web static and TLS paths, the random devices used by the cryptographic
-library, and the system CA file when the `[NAMES]` resolver is enabled. The
-path list is locked before listeners, credentials, and stores are opened,
-and the final promise set is `stdio rpath wpath cpath inet dns`; `exec`,
+library, and the system CA file when the `[NAMES]` resolver is enabled.
+The configured `WEB.static_path` is writable (`rwc`) because `start`
+regenerates the server static pages there each time; keep it in a private
+directory. The path list is locked before listeners, credentials, and
+stores are opened, and the final promise set is
+`stdio rpath wpath cpath inet dns`; `exec`,
 `error`, `proc`, and `prot_exec` are not requested. Empty sandbox paths and
 invalid sandbox permissions reject startup instead of widening access.
 `init`, `cert`, and `delete` are not sandboxed because they create files or
@@ -56,10 +59,10 @@ with store_messages=journal must export its messages with smp-server
 package is built without PostgreSQL storage support). See the upstream
 CHANGELOG for the migration commands.
 
-This standalone 7.2.0.0 package tracks its own upstream master snapshot;
-SimpleX Chat builds the separate commit pinned by its own Cabal project.
-The standalone snapshot builds its secp256k1 code from the upstream pinned
-submodule. The port applies GHC 9.10 compatibility and OpenBSD patches to
+This standalone 7.2.0.1 package tracks upstream tag v7.2.0; SimpleX Chat
+builds the separate commit pinned by its own Cabal project. The standalone
+snapshot builds its secp256k1 and libntruprime code from the upstream pinned
+submodules. The port applies GHC 9.10 compatibility and OpenBSD patches to
 build this snapshot with the packaged GHC.
 
 The OpenBSD port defaults XFTP certificate generation to ED25519 because

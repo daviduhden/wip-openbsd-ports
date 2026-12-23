@@ -151,16 +151,17 @@ Index: tests/SMPProxyTests.hs
 
  agentDeliverMessageViaProxy :: (HasTestEnv, C.AlgorithmI a, C.AuthAlgorithm a) => (NonEmpty SMPServer, SMPProxyMode, Bool) -> (NonEmpty SMPServer, SMPProxyMode, Bool) -> C.SAlgorithm a -> ByteString -> ByteString -> AgentMsgId -> IO ()
  agentDeliverMessageViaProxy aTestCfg@(aSrvs, _, aViaProxy) bTestCfg@(bSrvs, _, bViaProxy) alg msg1 msg2 baseId =
-@@ -338,7 +339,7 @@ agentDeliverMessagesViaProxyConc agentSe
+@@ -336,7 +337,8 @@ agentDeliverMessagesViaProxyConc agentSe
            forever $
              get bob >>= \case
                ("", _, A.SENT _ _) -> pure ()
--              ("", _, Msg' mId' _ _) -> runExceptT' $ ackMessage alice bobId mId' Nothing
-+              ("", _, Msg' mId' _ _) -> runExceptT' $ ackMessage bob aliceId mId' Nothing
+-              ("", _, Msg' mId' _ _) -> runExceptT' $ ackMessageAsync alice "" bobId mId' Nothing
++              ("", _, Msg' mId' _ _) -> runExceptT' $ ackMessageAsync bob "" aliceId mId' Nothing
++              ("", _, OK) -> pure ()
                huh -> fail (show huh)
        bSender <- async $ forM_ msgs $ runExceptT' . A.sendMessage bob aliceId pqEnc noMsgFlags
        aRecipient <-
-@@ -446,7 +447,15 @@ agentViaProxyRetryNoSession = do
+@@ -445,7 +447,15 @@ agentViaProxyRetryNoSession = do
            pure ()
    where
      withServer2 = withSmpServerConfigOn (transport @TLS) proxyCfgS2 testPort2

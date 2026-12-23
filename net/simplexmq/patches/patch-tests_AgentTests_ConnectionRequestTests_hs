@@ -16,8 +16,8 @@ Index: tests/AgentTests/ConnectionRequestTests.hs
  import Simplex.Messaging.Crypto.Ratchet
  import Simplex.Messaging.Encoding
  import Simplex.Messaging.Encoding.String
--import Simplex.Messaging.Protocol (EntityId (..), ProtocolServer (..), QueueMode (..), currentSMPClientVersion, supportedSMPClientVRange, data VersionSMPC)
-+import Simplex.Messaging.Protocol (EntityId (..), ProtocolServer (..), QueueMode (..), currentSMPClientVersion, supportedSMPClientVRange, pattern VersionSMPC)
+-import Simplex.Messaging.Protocol (EntityId (..), ProtocolServer (..), QueueMode (..), currentSMPClientVersion, data VersionSMPC)
++import Simplex.Messaging.Protocol (EntityId (..), ProtocolServer (..), QueueMode (..), currentSMPClientVersion, pattern VersionSMPC)
  import Simplex.Messaging.ServiceScheme (ServiceScheme (..))
  import Simplex.Messaging.Version
  import Test.Hspec hiding (fit, it)

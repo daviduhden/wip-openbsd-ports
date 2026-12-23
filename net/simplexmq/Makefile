@@ -4,12 +4,11 @@ DEBUG ?= 0
 
 GH_ACCOUNT = simplex-chat
 GH_PROJECT = simplexmq
-# Standalone master snapshot; Chat keeps its upstream MQ pin.
+# Standalone stable tag v7.2.0 commit; Chat keeps its upstream MQ pin.
 SIMPLEXMQ_INDEPENDENT = Yes
-GH_COMMIT = 63690e6cf80a6406a832cc9824009ff0b1067cf1
+GH_COMMIT = 9a6f7a6d949ffa00d59ebf0320fde148ed87fa58
 
-V = 7.2.0.0
-REVISION = 0
+V = 7.2.0.1
 DISTNAME = ${GH_PROJECT}-${V}
 DISTFILES = ${GH_DISTFILE}
 SITES = ${SITES_GITHUB}
@@ -34,6 +33,8 @@ DIST_TUPLE += github supranational blst \
 		db3defd0d501cc2bb1cdd59cb955d1a421821441 cbits/blst
 DIST_TUPLE += github simplex-chat libbbs \
 		5a51a4307e7983d76165e654f34507def5ed409f cbits/libbbs
+DIST_TUPLE += github simplex-chat libntruprime \
+		bf8c0b1015e2c1bde7a35c910e32917ed85cbe1f cbits/libntruprime
 DIST_TUPLE += github bitcoin-core secp256k1 \
 		6e2c8bc4ecdc6e71dbe7a368f360d8d453ce435d cbits/libsecp256k1
 
@@ -49,7 +50,7 @@ WANTLIB = c crypto ffi gmp iconv m pthread sqlcipher util z zstd
 
 MODULES = devel/cabal
 MODCABAL_STEM = simplexmq
-MODCABAL_VERSION = 7.2.0.0
+MODCABAL_VERSION = 7.2.0.1
 MODCABAL_EXECUTABLES = smp-server xftp-server
 
 .if ${DEBUG} == 1

@@ -17,14 +17,14 @@ Index: src/Simplex/FileTransfer/Transport.hs
 +    pattern VersionXFTP,
      XFTPErrorType (..),
      XFTPRcvChunkSpec (..),
-@@ -66,5 +66,5 @@ import Simplex.Messaging.Protocol (Block
+@@ -67,5 +67,5 @@ import Simplex.Messaging.Protocol (Block
  import Simplex.Messaging.Transport (ALPN, CertChainPubKey, ServiceCredentials, SessionId, THandle (..), THandleParams (..), TransportError (..), TransportPeer (..))
  import Simplex.Messaging.Transport.HTTP2.File
 -import Simplex.Messaging.Util (bshow, isAsyncCancellation, tshow, (<$?>), (<$$>))
 +import Simplex.Messaging.Util (bshow, tshow, (<$?>), (<$$>))
  import Simplex.Messaging.Version
  import Simplex.Messaging.Version.Internal
-@@ -200,5 +200,7 @@ receiveFile getBody chunk = ExceptT $ ru
+@@ -201,5 +201,7 @@ receiveFile getBody chunk = ExceptT $ ru
      handlers =
        [ E.Handler $ \(e :: HTTP2Error) -> logWarn (err e) $> Left TIMEOUT,
 -        E.Handler $ \(e :: E.SomeException) -> if isAsyncCancellation e then E.throwIO e else logError (err e) $> Left FILE_IO

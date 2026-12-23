@@ -1,0 +1,31 @@
+Add GHC 9.10 compatibility imports to the new reports test module.
+Use PatternSynonyms and pattern imports for constructor namespace items.
+
+Index: tests/ReportsTests.hs
+--- tests/ReportsTests.hs.orig
++++ tests/ReportsTests.hs
+@@ -6,6 +6,7 @@
+ {-# LANGUAGE LambdaCase #-}
+ {-# LANGUAGE NamedFieldPuns #-}
+ {-# LANGUAGE OverloadedStrings #-}
++{-# LANGUAGE PatternSynonyms #-}
+ {-# LANGUAGE RankNTypes #-}
+ {-# LANGUAGE ScopedTypeVariables #-}
+ {-# LANGUAGE TupleSections #-}
+@@ -54,14 +55,14 @@ import SMPAgentClient (agentCfg, initAge
+ import SMPClient (AServerConfig (..), cfgMS, serverBracket, testKeyHash, testPort, testPrometheusMetricsFile)
+ import Simplex.Messaging.Agent (AgentClient, createConnection)
+ import Simplex.Messaging.Agent.Protocol (ConnReqUriData (..), ConnShortLink (..), ConnectionLink (..), ConnectionMode (..), ConnectionRequestUri (..), ContactConnType (..), CreatedConnLink (..), LinkKey (..), SConnectionMode (..), SMPQueueAddress (..), SMPQueueUri (..), ShortLinkScheme (..), UserConnLinkData (..), UserContactData (..), UserLinkData (..), supportedSMPAgentVRange)
+-import Simplex.Messaging.Client (data NRMInteractive)
++import Simplex.Messaging.Client (pattern NRMInteractive)
+ import Simplex.Messaging.Compression (compressionLevel)
+ import qualified Simplex.Messaging.Crypto as C
+ import qualified Simplex.Messaging.Crypto.Ratchet as CR
+ import Simplex.Messaging.Crypto.ShortLink (contactShortLinkKdf, decryptLinkData, encodeSignLinkData, encryptLinkData, newOwnerAuth)
+ import Simplex.Messaging.Encoding
+ import Simplex.Messaging.Encoding.String
+-import Simplex.Messaging.Protocol (BlockingInfo (..), BlockingReason (..), BrokerMsg (..), EncDataBytes (..), EntityId (..), ErrorType (..), QueueMode (..), RecipientId, SMPServer, SParty (..), SenderId, SubscriptionMode (..), supportedSMPClientVRange, data NoCorrId, data NoEntity, data SMPServer)
++import Simplex.Messaging.Protocol (BlockingInfo (..), BlockingReason (..), BrokerMsg (..), EncDataBytes (..), EntityId (..), ErrorType (..), QueueMode (..), RecipientId, SMPServer, SParty (..), SenderId, SubscriptionMode (..), supportedSMPClientVRange, pattern NoCorrId, pattern NoEntity, pattern SMPServer)
+ import Simplex.Messaging.Protocol.Types (ClientNotice (..))
+ import Simplex.Messaging.Server (BlockQueueError (..), blockSenderQueue, runSMPServerEnv, unblockSenderQueue)
+ import Simplex.Messaging.Server.Env.STM (AStoreType (..), Client (Client, clientTHParams, sndQ), Env (server, serverStats), Server (Server, subscribers), ServerConfig (..), ServerSubscribers (ServerSubscribers, queueSubscribers), lookupSubscribedClient, msgStore, newClient, newEnv, readWriteQueueStore, upsertSubscribedClient)

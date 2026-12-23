@@ -4,7 +4,7 @@ GHC 9.10.
 Index: tests/NtfServerTests.hs
 --- tests/NtfServerTests.hs.orig
 +++ tests/NtfServerTests.hs
-@@ -40,7 +40,7 @@ import ServerTests
+@@ -42,7 +42,7 @@ import ServerTests
      tPut1,
      (#==),
      _SEND',

@@ -13,7 +13,7 @@ Index: src/Simplex/Messaging/Protocol.hs
      ProtocolEncoding (..),
      Command (..),
      SubscriptionMode (..),
-@@ -112,22 +112,22 @@ module Simplex.Messaging.Protocol
+@@ -112,23 +112,23 @@ module Simplex.Messaging.Protocol
      ProtocolServer (..),
      ProtoServer,
      SMPServer,
@@ -35,6 +35,7 @@ Index: src/Simplex/Messaging/Protocol.hs
      CorrId (..),
 -    data NoCorrId,
 +    pattern NoCorrId,
+     senderIdFromCorrId,
      EntityId (..),
 -    data NoEntity,
 +    pattern NoEntity,

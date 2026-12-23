@@ -25,8 +25,8 @@ Index: src/Simplex/Messaging/Transport/Server.hs
  import Control.Logger.Simple
  import Control.Monad
  import qualified Crypto.PubKey.ECC.Prim as ECC
-@@ -73,7 +75,7 @@ import Network.Socket
- import qualified Network.TLS as T
+@@ -73,7 +75,7 @@ import qualified Network.TLS as T
+ import qualified Simplex.Messaging.Crypto as C
  import Simplex.Messaging.Transport
  import Simplex.Messaging.Transport.Shared
 -import Simplex.Messaging.Util (catchAll_, labelMyThread, stateTVar', tshow, unlessM)

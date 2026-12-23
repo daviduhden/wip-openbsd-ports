@@ -1,12 +1,13 @@
 COMMENT =		coding agent for AI models
 
-# Newer 1.9.x releases pin litellm 1.112.2 (anyio>=4.14), which the
-# official py-anyio 4.10.0 does not satisfy.
+# Later releases pin litellm >=1.112.2 (anyio>=4.14), which the
+# official py-anyio 4.10.0 does not satisfy; 2.0.x also needs
+# html-to-markdown >=4.1.0. Keep 1.9.4 within the official bounds.
 MODPY_DISTV =		1.9.4
 GH_ACCOUNT =		swival
 GH_PROJECT =		swival
 GH_TAGNAME =		${MODPY_DISTV}
-REVISION =		0
+REVISION =		1
 
 CATEGORIES =		devel
 HOMEPAGE =		https://swival.dev/
@@ -19,10 +20,10 @@ MODPY_PYBUILD =		hatchling
 
 BUILD_DEPENDS =		devel/py-hatchling>=1.33.0
 
-# Upstream pins litellm 1.108.4; 1.108.33 is the packaged LTS bugfix.
+# Upstream pins litellm 1.108.4; 1.108.34 is the packaged LTS bugfix.
 RUN_DEPENDS =		converters/py-html-to-markdown>=3.22.0,<4 \
 			devel/py-google-cloud-aiplatform>=2.7.0,<3 \
-			devel/py-litellm=1.108.33 \
+			devel/py-litellm=1.108.34 \
 			devel/py-mcp>=2.3.0,<3 \
 			devel/py-prompt_toolkit>=3.0.53 \
 			devel/py-rich>=15.0.0 \

@@ -21,7 +21,7 @@ Index: pyproject.toml
 
  [build-system]
 -requires = ["maturin==1.15.0"]
-+requires = ["maturin==1.16.0"]
++requires = ["maturin==1.17.0"]
  build-backend = "maturin"
 
  [tool.maturin]

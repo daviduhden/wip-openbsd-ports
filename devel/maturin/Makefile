@@ -9,8 +9,7 @@ PERMIT_PACKAGE =	Yes
 
 WANTLIB +=	${MODCARGO_WANTLIB} crypto m ssl
 
-DISTNAME =	maturin-1.16.0
-REVISION =	0
+DISTNAME =	maturin-1.17.0
 SITES =		https://files.pythonhosted.org/packages/source/m/maturin/
 
 MODULES =	devel/cargo
@@ -28,8 +27,8 @@ MODCARGO_CRATES_KEEP =	zstd-sys
 # The PyPI sdist excludes tests, test-data and test-crates fixtures.
 NO_TEST =	Yes
 
-# Preserve strict upstream version checks; recognize base LibreSSL 4.4
-# in the port patch instead of the module's unknown-version fallback.
+# Preserve strict upstream version checks; openssl-sys 0.9.118
+# recognizes base LibreSSL 4.4 instead of using an unknown-version fallback.
 MODCARGO_CRATES_KEEP +=	openssl-sys
 MODCARGO_ENV +=		OPENSSL_NO_VENDOR=1 \
 			OPENSSL_INCLUDE_DIR=/usr/include \

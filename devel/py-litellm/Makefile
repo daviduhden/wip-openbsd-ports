@@ -2,7 +2,7 @@ COMMENT =	uniform API for multiple LLM providers
 
 # 1.109.0 requires anyio>=4.14; the ports tree still ships 4.10.
 # Select the newest release before that dependency floor.
-MODPY_DISTV =	1.108.33
+MODPY_DISTV =	1.108.34
 PORTROACH =	limit:^1\.108\.
 DISTNAME =	litellm-${MODPY_DISTV}
 PKGNAME =	py-${DISTNAME}
@@ -50,7 +50,7 @@ MODCARGO_CARGOTOML =	${WRKSRC}/litellm-rust/crates/python-bridge/Cargo.toml
 MODCARGO_CARGOLOCK =	${WRKSRC}/litellm-rust/Cargo.lock
 MODCARGO_CRATES_KEEP =	libsqlite3-sys
 
-BUILD_DEPENDS +=	devel/cmake/core devel/maturin=1.16.0
+BUILD_DEPENDS +=	devel/cmake/core devel/maturin=1.17.0
 LIB_DEPENDS =	textproc/oniguruma
 WANTLIB +=	${MODCARGO_WANTLIB} m onig
 

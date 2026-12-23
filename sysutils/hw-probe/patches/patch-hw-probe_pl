@@ -3,11 +3,21 @@ Keep uploads on HTTPS after certificate errors and in LWP fallbacks.
 Verify peer identity against OpenBSD's base certificate bundle.
 Reject non-file hwinfo paths and avoid shell interpolation for package
 and monitoring requests. Quote every curl field sourced from options
-or probe archives.
+or probe archives. Keep temporary probe paths out of the environment
+and avoid shell interpolation in archive and hash helpers.
 
 Index: hw-probe.pl
 --- hw-probe.pl.orig
 +++ hw-probe.pl
+@@ -81,7 +81,7 @@ my $GITHUB = "https://github.com/linuxhw
+ my $LOCALE = "C";
+ my $ORIG_DIR = cwd();
+ 
+-my $TMP_DIR = tempdir(CLEANUP=>1);
++my $TMP_DIR = tempdir("/tmp/hw-probe-XXXXXX", CLEANUP=>1);
+ my $TMP_LOCAL = ".tmp_".basename($TMP_DIR);
+ 
+ my $SNAP_DESKTOP = (defined $ENV{"BAMF_DESKTOP_FILE_HINT"});
 @@ -190,6 +190,28 @@ GetOptions("h|help!" => \$Opt{"Help"},
    "output=s" => \$Opt{"OutputDir"}
  ) or die "\n".$ShortUsage;
@@ -37,7 +47,17 @@ Index: hw-probe.pl
  if($#ARGV_COPY==-1)
  { # Run from STDIN
      if (-t STDIN)
-@@ -2766,6 +2788,13 @@ sub runCmd($)
+@@ -2203,7 +2225,8 @@ sub getSha512L($$)
+     }
+     else
+     { # No module installed
+-        $Hash = qx/echo -n \'$String\' | $USE_DIGEST_ALT 2>&1/;
++        my $Quoted = shellSingleQuote($String);
++        $Hash = qx/printf '%s' $Quoted | $USE_DIGEST_ALT 2>&1/;
+         if($Hash=~/([\da-f]{128})/) {
+             $Hash = $1;
+         }
+@@ -2766,6 +2789,13 @@ sub runCmd($)
      return `LC_ALL=$LOCALE $AddPath$Cmd`;
  }
  
@@ -51,7 +71,7 @@ Index: hw-probe.pl
  sub generateGroup()
  {
      my $GroupURL = $URL."/get_group.php";
-@@ -2774,11 +2803,27 @@ sub generateGroup()
+@@ -2774,11 +2804,27 @@ sub generateGroup()
      
      if(checkCmd("curl"))
      {
@@ -82,7 +102,7 @@ Index: hw-probe.pl
      }
      
      print $Log;
-@@ -2810,11 +2855,25 @@ sub remindGroup()
+@@ -2810,11 +2856,25 @@ sub remindGroup()
      
      if(checkCmd("curl"))
      {
@@ -111,7 +131,7 @@ Index: hw-probe.pl
      }
      
      print $Log;
-@@ -2826,9 +2885,9 @@ sub remindGroup()
+@@ -2826,9 +2886,9 @@ sub remindGroup()
      }
  }
  
@@ -123,7 +143,7 @@ Index: hw-probe.pl
      
      require LWP::UserAgent;
      
-@@ -2838,10 +2897,9 @@ sub postRequest($$$)
+@@ -2838,10 +2898,9 @@ sub postRequest($$$)
          $UAgent->proxy([ [ 'http', 'https' ] => "http://".$Opt{"Proxy"} ]);
      }
      
@@ -137,7 +157,7 @@ Index: hw-probe.pl
      }
      
      my $Res = $UAgent->post(
-@@ -2922,10 +2980,10 @@ sub uploadData()
+@@ -2922,10 +2981,10 @@ sub uploadData()
      my @Cmd = ("curl", "-s", "-S", "-f", "-POST");
      my %Data = ();
      
@@ -150,7 +170,7 @@ Index: hw-probe.pl
      $Data{"hwaddr"} = $HWaddr;
      
      if($Opt{"Debug"})
-@@ -2966,13 +3024,13 @@ sub uploadData()
+@@ -2966,13 +3025,13 @@ sub uploadData()
      
      if($Opt{"PC_Name"})
      {
@@ -166,7 +186,7 @@ Index: hw-probe.pl
          $Data{"group"} = $Opt{"Group"};
      }
      
-@@ -2988,37 +3046,30 @@ sub uploadData()
+@@ -2988,37 +3047,30 @@ sub uploadData()
          $Data{"bsd"} = "1";
      }
      
@@ -209,7 +229,7 @@ Index: hw-probe.pl
      }
      else {
          $Err = 1;
-@@ -3037,7 +3088,7 @@ sub uploadData()
+@@ -3037,7 +3089,7 @@ sub uploadData()
              }
          }
  
@@ -218,7 +238,7 @@ Index: hw-probe.pl
          {
              if(index($WWWLog, "probe=") != -1)
              {
-@@ -3067,20 +3118,13 @@ sub uploadData()
+@@ -3067,20 +3119,13 @@ sub uploadData()
              $Log = runCmd("$CurlCmd 2>&1");
              $Err = $?;
  
@@ -240,7 +260,7 @@ Index: hw-probe.pl
              {
                  if(index($WWWLog, "probe=") != -1)
                  {
-@@ -3107,12 +3151,6 @@ sub uploadData()
+@@ -3107,12 +3152,6 @@ sub uploadData()
          exitStatus(1);
      }
      
@@ -253,7 +273,7 @@ Index: hw-probe.pl
      $Log=~s/\s*Private access:\s*http.+?token\=(\w+)\s*/\n/;
      print $Log;
      
-@@ -3176,29 +3214,29 @@ sub setupMonitoring()
+@@ -3176,29 +3215,29 @@ sub setupMonitoring()
          $Status = "Disabled";
      }
      
@@ -290,7 +310,7 @@ Index: hw-probe.pl
      
      my $Log = "";
      
-@@ -3208,7 +3246,7 @@ sub setupMonitoring()
+@@ -3208,7 +3247,7 @@ sub setupMonitoring()
          $Log = qx/$CurlCmd 2>&1/;
      }
      else {
@@ -299,7 +319,7 @@ Index: hw-probe.pl
      }
      
      print "\n";
-@@ -3468,7 +3506,12 @@ sub copyFiles($$)
+@@ -3468,7 +3507,12 @@ sub copyFiles($$)
  sub isPkg($)
  {
      my $Path = $_[0];
@@ -313,7 +333,7 @@ Index: hw-probe.pl
  }
  
  sub updateHost($$$)
-@@ -4655,13 +4698,13 @@ sub probeHW()
+@@ -4655,13 +4699,13 @@ sub probeHW()
          if(defined $Opt{"HWInfoPath"})
          {
              my $HWInfoDir = dirname(dirname($Opt{"HWInfoPath"}));
@@ -330,7 +350,78 @@ Index: hw-probe.pl
              }
          }
          
-@@ -19526,12 +19569,6 @@ sub scenario()
+@@ -16950,13 +16994,14 @@ sub decodeACPI($$)
+     chdir($TmpDir);
+     
+     # list data
+-    my $DSL = runCmd("acpixtract -l \"$Dump\" 2>&1");
++    my $QuotedDump = shellSingleQuote($Dump);
++    my $DSL = runCmd("acpixtract -l $QuotedDump 2>&1");
+     $DSL .= "\n";
+     
+     $DSL=~s{\Q$Dump\E}{acpidump};
+     
+     # extract *.dat
+-    system("acpixtract -a \"$Dump\" >/dev/null 2>&1");
++    system("acpixtract -a $QuotedDump >/dev/null 2>&1");
+     
+     # decode *.dat
+     my @Files = listDir(".");
+@@ -16971,7 +17016,7 @@ sub decodeACPI($$)
+                 # next;
+             }
+ 
+-            runCmd("iasl -d \"$File\" 2>&1");
++            runCmd("iasl -d ".shellSingleQuote($File)." 2>&1");
+ 
+             my $DslFile = $Name.".dsl";
+             if(-f $DslFile)
+@@ -19453,31 +19498,38 @@ sub scenario()
+             my $PName = basename($FixProbe_Pkg);
+             chdir(dirname($Opt{"FixProbe"}));
+             
+-            my $Compress = "";
++            my @Compress;
++            my $XzOpt = undef;
+             
+             if($PName=~/gz\Z/) {
+-                $Compress .= "tar -czf ".$PName." hw.info";
++                @Compress = ("tar", "-czf", $PName, "hw.info");
+             }
+             else
+             { # XZ
+                 if($Opt{"LowCompress"})
+                 { # low CPU/RAM, high SPACE
+-                    $Compress .= "XZ_OPT=-0 ";
++                    $XzOpt = "-0";
+                     
+                     # high CPU, low RAM/SPACE
+                     # $Compress .= "XZ_OPT='--memlimit=15MiB' ";
+                 }
+                 elsif($Opt{"HighCompress"})
+                 { # high CPU/RAM, low SPACE
+-                    $Compress .= "XZ_OPT=-9 ";
++                    $XzOpt = "-9";
+                 }
+                 else {
+                     # default is -9
+                 }
+-                $Compress .= "tar -cJf ".$PName." hw.info";
++                @Compress = ("tar", "-cJf", $PName, "hw.info");
+             }
+             
+-            qx/$Compress/;
++            if(defined $XzOpt) {
++                local $ENV{"XZ_OPT"} = $XzOpt;
++                system(@Compress);
++            }
++            else {
++                system(@Compress);
++            }
+             
+             if($?)
+             {
+@@ -19526,12 +19578,6 @@ sub scenario()
          generateGroup();
      }
      

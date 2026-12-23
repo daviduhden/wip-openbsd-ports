@@ -18,6 +18,7 @@ RUN_DEPENDS =	net/curl \
 		sysutils/smartmontools \
 		sysutils/usbutil \
 		sysutils/usbutils \
+		www/p5-LWP-Protocol-https \
 		www/p5-libwww
 
 .if ${MACHINE_ARCH} == "amd64" || ${MACHINE_ARCH} == "i386"

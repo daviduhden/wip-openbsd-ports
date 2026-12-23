@@ -11,13 +11,15 @@ unless uploading is intended.
 
 Treat --source archives and other input files as untrusted; hw-probe
 parses them and does not run inside a sandbox. The port validates options
-that reach root command lines, quotes upload/monitoring values, uses
-list-form invocations for group/remind requests and file(1), keeps HTTPS
-certificate and hostname verification enabled, and uses the base
-/etc/ssl/cert.pem trust bundle for LWP requests. Upload and monitoring
-still build shell command strings, with option/archive-derived fields
-quoted; native review of remaining static command construction remains.
-The -hwinfo-path option requires an executable regular file and runs with
-the caller's privileges, including root when hw-probe is elevated. Only
-static review has been performed; native execution and denial tests
-remain outstanding.
+that reach root command lines, quotes upload/monitoring and hash/ACPI
+values, uses list-form invocations for group/remind/file(1) and archive
+compression, creates temporary probe files under /tmp instead of an
+inherited TMPDIR, keeps HTTPS certificate and hostname verification
+enabled, and uses the base /etc/ssl/cert.pem trust bundle for LWP
+requests with the www/p5-LWP-Protocol-https dependency. Upload and
+monitoring still build shell command strings from fixed prefixes and
+quoted option/archive-derived fields; native review of remaining static
+command construction remains. The -hwinfo-path option requires an
+executable regular file and runs with the caller's privileges, including
+root when hw-probe is elevated. Only static review has been performed;
+native execution and denial tests remain outstanding.

@@ -1,5 +1,7 @@
 Keep base doas for OpenBSD elevation and test the actual service rule.
 Accept FFS formatting only for an existing unmounted VeraCrypt device.
+Close inherited descriptors in the doas child before exec.
+Use the full doas prompt timeout without forcing warning state.
 
 Index: Core/Unix/CoreService.cpp
 --- Core/Unix/CoreService.cpp.orig
@@ -51,3 +53,42 @@ Index: Core/Unix/CoreService.cpp
  				{
  					// We are using -n to avoid prompting the user for a password.
  					// We are redirecting stderr to stdout and discarding both to avoid any output.
+@@ -1700,6 +1717,24 @@ namespace VeraCrypt
+ 					DupToStandardFd (childStdinFd, STDIN_FILENO);
+ 					DupToStandardFd (childStdoutFd, STDOUT_FILENO);
+
++#ifdef TC_OPENBSD
++					// Keep only stdio and the CLOEXEC error pipe in the
++					// doas child. Place the error pipe at fd 3 so
++					// closefrom(4) drops every unrelated descriptor.
++					if (childErrorFd != -1 && childErrorFd > STDERR_FILENO)
++					{
++						if (childErrorFd != 3)
++						{
++							if (dup2 (childErrorFd, 3) == -1)
++								throw SystemException (SRC_POS);
++							close (childErrorFd);
++							childErrorFd = 3;
++						}
++						throw_sys_if (fcntl (childErrorFd, F_SETFD, FD_CLOEXEC) == -1);
++					}
++					closefrom (4);
++#endif
++
+ 					const char *sudoArgs[] = { privilegeHelper.Path.c_str(), "-S", "-p", "", appPath.c_str(), TC_CORE_SERVICE_CMDLINE_OPTION, nullptr };
+ 					const char *doasArgs[] = { privilegeHelper.Path.c_str(), appPath.c_str(), TC_CORE_SERVICE_NO_FORK_CMDLINE_OPTION, nullptr };
+ 					const char *doasNoPasswordArgs[] = { privilegeHelper.Path.c_str(), "-n", appPath.c_str(), TC_CORE_SERVICE_NO_FORK_CMDLINE_OPTION, nullptr };
+@@ -1739,8 +1774,11 @@ namespace VeraCrypt
+ 		vector <char> adminPassword (request.AdminPassword.size() + 1);
+ 		int timeout = 6000;
+
+-		//	'request.FastElevation' is always false under Linux / FreeBSD when non-interactive auth checks work properly
+-		if (request.FastElevation)
++		//	'request.FastElevation' is always false under Linux / FreeBSD when non-interactive auth checks work properly.
++		//	doas has no cached credential probe; keep the full timeout and
++		//	supplied password even on the initial request.
++		bool fastElevation = request.FastElevation && !privilegeHelper.IsDoas();
++		if (fastElevation)
+ 		{
+ 			string dummyPassword = "dummy\n";
+ 			adminPassword = vector <char> (dummyPassword.size());

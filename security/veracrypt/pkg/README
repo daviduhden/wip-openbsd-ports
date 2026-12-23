@@ -29,9 +29,9 @@ when an OpenBSD FFS filesystem is created inside a volume. The ownership
 request accepts only OpenBSD vnd(4) character devices (/dev/vndNc and
 /dev/rvndNc); other files and devices are rejected. Filesystem checks
 are likewise limited to vnd(4) devices before the fsck command is built.
-Child helper processes close unrelated inherited descriptors. The doas
-rule must still be restricted to trusted users because the core service
-remains root-equivalent.
+Elevation and helper child processes close unrelated inherited
+descriptors before exec. The doas rule must still be restricted to
+trusted users because the core service remains root-equivalent.
 
 Filesystem creation
 ===================

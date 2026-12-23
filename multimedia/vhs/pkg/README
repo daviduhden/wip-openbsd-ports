@@ -3,11 +3,13 @@
 +-----------------------------------------------------------------------
 
 vhs serve starts an SSH server that evaluates arbitrary tape scripts in
-a shell. Unless VHS_AUTHORIZED_KEYS_PATH is configured, any reachable
-client is accepted. Bind it to localhost, protect it with a firewall and
-authorized keys, and never run it as root: the port refuses to serve as
-root unless both VHS_GID and VHS_UID are set, and requires them together.
-Supplementary groups are cleared before dropping privileges.
+a shell. The port requires VHS_AUTHORIZED_KEYS_PATH; setting
+VHS_ALLOW_UNAUTHENTICATED=1 explicitly accepts clients without keys and
+should only be used in an isolated, firewalled environment. Bind it to
+localhost, protect it with authorized keys, and never run it as root:
+the port refuses to serve as root unless both VHS_GID and VHS_UID are
+set, and requires them together. Supplementary groups are cleared before
+dropping privileges.
 
 Each served session uses a private temporary directory instead of a
 predictable name in /tmp. vhs publish is an explicit opt-in that sends a
@@ -20,6 +22,7 @@ Only static review has been performed for the serving patches.
 
 When root serving is explicitly configured, listener and host-key setup
 still runs before dropUserPrivileges in the current upstream flow, then
-each session drops groups, gid and uid. Prefer running vhs serve as a
-dedicated unprivileged user and verify startup privilege ordering on a
-native host.
+the server process drops groups, gid and uid once before serving. Prefer
+running vhs serve as a dedicated unprivileged user and verify startup
+privilege ordering on a native host. A pkg/PLIST entry for this README
+still requires native make fake/update-plist.

@@ -34,16 +34,18 @@ prefer the packages already used on the target system.
 
 The default descriptor policy marks inherited descriptors close-on-exec;
 it does not close descriptors that the exec error pipe or an askpass
-helper still needs before exec succeeds.
+helper still needs before exec succeeds. On OpenBSD the policy enumerates
+actual open descriptors with KERN_FILE_BYPID, including descriptors above
+a lowered RLIMIT_NOFILE; failure to enumerate or update a descriptor
+aborts rather than continuing with an incomplete scan.
 
 OpenBSD implementation notes
 ============================
 
 OpenBSD lacks close_range(2), so inherited descriptors above stderr are
-marked close-on-exec individually up to the RLIMIT_NOFILE hard limit,
-covering descriptors inherited above a lowered soft limit, while leaving
-the exec error pipe and askpass descriptors usable until exec.
-openpty(3) is linked from the base libutil library.
+marked close-on-exec individually from the KERN_FILE_BYPID snapshot while
+leaving stdio and the exec error pipe/askpass descriptors usable until
+exec. openpty(3) is linked from the base libutil library.
 
 Process start time and terminal device identity come from the OpenBSD
 KERN_PROC_PID sysctl using its six-element MIB and p_ustart/p_tdev

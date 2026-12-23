@@ -1,6 +1,7 @@
 Set FD_CLOEXEC instead of calling closefrom(2) before exec.
 Callers still use descriptors above stderr until exec succeeds: closing
 them early hid exec errors and broke the askpass pipe used by sudo -A.
+Enumerate open descriptors with KERN_FILE_BYPID on OpenBSD.
 Use the OpenBSD KERN_PROC_PID sysctl MIB with all six elements.
 
 Index: src/system/mod.rs
@@ -27,7 +28,7 @@ Index: src/system/mod.rs
  pub(crate) fn _exit(status: c_int) -> ! {
      // SAFETY: this function is safe to call
      unsafe { libc::_exit(status) }
-@@ -54,7 +53,49 @@ pub(crate) fn mark_fds_as_cloexec() -> i
+@@ -54,7 +53,92 @@ pub(crate) fn mark_fds_as_cloexec() -> i
      #[allow(clippy::diverging_sub_expression)]
      let res = unsafe {
          'a: {
@@ -38,39 +39,82 @@ Index: src/system/mod.rs
 +            // and closing them early would hide exec failures or break -A.
 +            #[cfg(target_os = "openbsd")]
 +            {
-+                let mut rlim = libc::rlimit {
-+                    rlim_cur: 0,
-+                    rlim_max: 0,
-+                };
-+                if libc::getrlimit(libc::RLIMIT_NOFILE, &mut rlim) == -1 {
++                // Enumerate actual descriptors rather than assuming they are
++                // below RLIMIT_NOFILE: callers can inherit fds above a
++                // subsequently lowered limit.
++                let entry_size = std::mem::size_of::<libc::kinfo_file>();
++                let mut mib = [
++                    libc::CTL_KERN,
++                    libc::KERN_FILE,
++                    libc::KERN_FILE_BYPID,
++                    std::process::id() as c_int,
++                    entry_size as c_int,
++                    c_int::MAX,
++                ];
++                let mut bytes: usize = 0;
++                if libc::sysctl(
++                    mib.as_mut_ptr(),
++                    mib.len() as c_uint,
++                    std::ptr::null_mut(),
++                    &mut bytes,
++                    std::ptr::null_mut(),
++                    0,
++                ) == -1
++                {
 +                    break 'a Err(io::Error::last_os_error());
 +                }
-+                // A descriptor may have been opened before the soft limit
-+                // was lowered. Inspect up to the hard limit (falling back to
-+                // _SC_OPEN_MAX if unlimited), clamping only at c_int::MAX.
-+                let raw_limit: c_long = if rlim.rlim_max == libc::RLIM_INFINITY {
-+                    libc::sysconf(libc::_SC_OPEN_MAX)
-+                } else {
-+                    rlim.rlim_max as c_long
-+                };
-+                let limit = if raw_limit > 0 {
-+                    raw_limit.min(c_int::MAX as c_long) as c_int
-+                } else {
-+                    1024
-+                };
-+                let mut fd = lowfd as c_int;
-+                while fd < limit {
++                let count = (bytes / entry_size).max(16);
++                if count > c_int::MAX as usize {
++                    break 'a Err(io::Error::from_raw_os_error(libc::EOVERFLOW));
++                }
++                let count = count as c_int;
++                mib[5] = count;
++                let mut entries: Vec<MaybeUninit<libc::kinfo_file>> = Vec::new();
++                if entries.try_reserve_exact(count as usize).is_err() {
++                    break 'a Err(io::Error::from_raw_os_error(libc::ENOMEM));
++                }
++                entries.resize_with(count as usize, MaybeUninit::uninit);
++                let capacity = std::mem::size_of_val(entries.as_slice());
++                let mut bytes = capacity;
++                if libc::sysctl(
++                    mib.as_mut_ptr(),
++                    mib.len() as c_uint,
++                    entries.as_mut_ptr().cast::<libc::c_void>(),
++                    &mut bytes,
++                    std::ptr::null_mut(),
++                    0,
++                ) == -1
++                {
++                    break 'a Err(io::Error::last_os_error());
++                }
++                if bytes > capacity || bytes % entry_size != 0 {
++                    break 'a Err(io::Error::from_raw_os_error(libc::EIO));
++                }
++                for entry in &entries[..bytes / entry_size] {
++                    // SAFETY: sysctl initialized the returned entries.
++                    let entry = entry.assume_init_ref();
++                    let fd = entry.fd_fd;
++                    if fd < lowfd {
++                        continue;
++                    }
++                    if (entry.fd_ofileflags & (libc::FD_CLOEXEC as u32)) != 0 {
++                        continue;
++                    }
 +                    let flags = libc::fcntl(fd, libc::F_GETFD);
 +                    if flags == -1 {
 +                        let err = io::Error::last_os_error();
-+                        if err.raw_os_error() != Some(libc::EBADF) {
-+                            break 'a Err(err);
++                        if err.raw_os_error() == Some(libc::EBADF) {
++                            continue;
 +                        }
-+                    } else if libc::fcntl(fd, libc::F_SETFD, flags | libc::FD_CLOEXEC) == -1
-+                    {
-+                        break 'a Err(io::Error::last_os_error());
++                        break 'a Err(err);
 +                    }
-+                    fd += 1;
++                    if libc::fcntl(fd, libc::F_SETFD, flags | libc::FD_CLOEXEC) == -1 {
++                        let err = io::Error::last_os_error();
++                        if err.raw_os_error() == Some(libc::EBADF) {
++                            continue;
++                        }
++                        break 'a Err(err);
++                    }
 +                }
 +                break 'a Ok(());
 +            }
@@ -78,7 +122,7 @@ Index: src/system/mod.rs
              break 'a cerr(libc::close_range(
                  lowfd as c_uint,
                  c_uint::MAX,
-@@ -828,6 +869,80 @@ impl Process {
+@@ -828,6 +912,80 @@ impl Process {
              i64::from(ki_start.tv_usec) * 1000,
          ))
      }

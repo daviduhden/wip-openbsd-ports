@@ -1,0 +1,175 @@
+Encode only the raw family signature and decode it before verification.
+Reject oversized family names and check key/TLS/allocation errors.
+
+Index: famtool.cpp
+--- famtool.cpp.orig
++++ famtool.cpp
+@@ -38,10 +38,15 @@ static std::shared_ptr<Verifier> LoadCer
+ {
+ 	std::shared_ptr<Verifier> verifier;
+ 	SSL_CTX * ctx = SSL_CTX_new (TLSv1_method ());
++	if (!ctx) return verifier;
+ 	int ret = SSL_CTX_use_certificate_file (ctx, filename.c_str (), SSL_FILETYPE_PEM); 
+ 	if (ret)
+ 	{
+ 		SSL * ssl = SSL_new (ctx);
++		if (!ssl) {
++			SSL_CTX_free (ctx);
++			return verifier;
++		}
+ 		X509 * cert = SSL_get_certificate (ssl);
+ 		if (cert)
+ 		{
+@@ -56,30 +61,32 @@ static std::shared_ptr<Verifier> LoadCer
+ 				if (family) family[0] = 0;
+ 			}
+ 			auto pkey = X509_get_pubkey (cert);
+-
+-			EC_KEY * ecKey = EVP_PKEY_get1_EC_KEY (pkey);
+-			if (ecKey)
++			if (pkey)
+ 			{
+-				auto group = EC_KEY_get0_group (ecKey);
+-				if (group)
++				EC_KEY * ecKey = EVP_PKEY_get1_EC_KEY (pkey);
++				if (ecKey)
+ 				{
+-					int curve = EC_GROUP_get_curve_name (group);
+-					if (curve == NID_X9_62_prime256v1)
++					auto group = EC_KEY_get0_group (ecKey);
++					if (group)
+ 					{
+-						uint8_t signingKey[64];
+-						BIGNUM * x = BN_new(), * y = BN_new();
+-						EC_POINT_get_affine_coordinates_GFp (group,
+-						EC_KEY_get0_public_key (ecKey), x, y, NULL);
+-						bn2buf (x, signingKey, 32);
+-						bn2buf (y, signingKey + 32, 32);
+-						BN_free (x); BN_free (y);
+-						verifier = std::make_shared<i2p::crypto::ECDSAP256Verifier>();
+-						verifier->SetPublicKey (signingKey);
++						int curve = EC_GROUP_get_curve_name (group);
++						if (curve == NID_X9_62_prime256v1)
++						{
++							uint8_t signingKey[64];
++							BIGNUM * x = BN_new(), * y = BN_new();
++							EC_POINT_get_affine_coordinates_GFp (group,
++							EC_KEY_get0_public_key (ecKey), x, y, NULL);
++							bn2buf (x, signingKey, 32);
++							bn2buf (y, signingKey + 32, 32);
++							BN_free (x); BN_free (y);
++							verifier = std::make_shared<i2p::crypto::ECDSAP256Verifier>();
++							verifier->SetPublicKey (signingKey);
++						}
+ 					}
++					EC_KEY_free (ecKey);
+ 				}
+-				EC_KEY_free (ecKey);
++				EVP_PKEY_free (pkey);
+ 			}
+-			EVP_PKEY_free (pkey);
+ 		}
+ 		SSL_free (ssl);
+ 	}
+@@ -90,45 +97,47 @@ static std::shared_ptr<Verifier> LoadCer
+ static bool CreateFamilySignature (const std::string& family, const IdentHash& ident, const std::string & filename, std::string & sig)
+ {
+ 	SSL_CTX * ctx = SSL_CTX_new (TLSv1_method ());
++	if (!ctx) return false;
+ 	int ret = SSL_CTX_use_PrivateKey_file (ctx, filename.c_str (), SSL_FILETYPE_PEM); 
+-	if (ret)
++	if (!ret) {
++		SSL_CTX_free (ctx);
++		return false;
++	}
++	SSL * ssl = SSL_new (ctx);
++	if (!ssl) {
++		SSL_CTX_free (ctx);
++		return false;
++	}
++	EVP_PKEY * pkey = SSL_get_privatekey (ssl);
++	EC_KEY * ecKey = pkey ? EVP_PKEY_get1_EC_KEY (pkey) : nullptr;
++	bool ok = false;
++	if (ecKey)
+ 	{
+-		SSL * ssl = SSL_new (ctx);
+-		EVP_PKEY * pkey = SSL_get_privatekey (ssl);
+-		EC_KEY * ecKey = EVP_PKEY_get1_EC_KEY (pkey);
+-		if (ecKey)
++		auto group = EC_KEY_get0_group (ecKey);
++		if (group)
+ 		{
+-			auto group = EC_KEY_get0_group (ecKey);
+-			if (group)
++			int curve = EC_GROUP_get_curve_name (group);
++			uint8_t signingPrivateKey[32], buf[50], signature[64];
++			if (curve == NID_X9_62_prime256v1 &&
++				family.length () + 32 <= sizeof (buf))
+ 			{
+-				int curve = EC_GROUP_get_curve_name (group);
+-				if (curve == NID_X9_62_prime256v1)
+-				{
+-					uint8_t signingPrivateKey[32], buf[50], signature[64];
+-					bn2buf (EC_KEY_get0_private_key (ecKey), signingPrivateKey, 32);
+-					ECDSAP256Signer signer (signingPrivateKey);
+-					size_t len = family.length ();
+-					memcpy (buf, family.c_str (), len);
+-					memcpy (buf + len, (const uint8_t *)ident, 32);
+-					len += 32;
+-					signer.Sign (buf, len, signature);
+-					len = Base64EncodingBufferSize (64);
+-					//char * b64 = new char[len+1];
+-					auto b64 = ByteStreamToBase64 (signature, len);
+-					//b64[len] = 0;
+-					sig = b64;
+-					//delete[] b64;
+-				}
+-				else
+-					return false;
++				bn2buf (EC_KEY_get0_private_key (ecKey), signingPrivateKey, 32);
++				ECDSAP256Signer signer (signingPrivateKey);
++				size_t len = family.length ();
++				memcpy (buf, family.c_str (), len);
++				memcpy (buf + len, (const uint8_t *)ident, 32);
++				len += 32;
++				signer.Sign (buf, len, signature);
++				auto b64 = ByteStreamToBase64 (signature, sizeof (signature));
++				sig = b64;
++				ok = true;
+ 			}
+ 		}
+-		SSL_free (ssl);
++		EC_KEY_free (ecKey);
+ 	}
+-	else
+-		return false;
++	SSL_free (ssl);
+ 	SSL_CTX_free (ctx);
+-	return true;
++	return ok;
+ }
+ 
+ int main(int argc, char * argv[])
+@@ -380,15 +389,16 @@ int main(int argc, char * argv[])
+ 
+ 		uint8_t buf[50];
+ 		size_t len = fam.length();
++		if (len + 32 > sizeof (buf)) {
++			std::cout << "family name too long" << std::endl;
++			return 1;
++		}
+ 		memcpy(buf, fam.c_str(), len);
+ 		memcpy(buf + len, (const uint8_t *) ident, 32);
+ 		len += 32;
+-		//uint8_t sigbuf[64];
+-		auto b64 = ByteStreamToBase64(reinterpret_cast<const uint8_t*>(sig.c_str()), sig.length());
+-		
+-		//Base64ToByteStream(sig.c_str(), sig.length(), sigbuf, 64);
+-		if (!v->Verify(buf, len,
+-			reinterpret_cast<const uint8_t*>(b64.data()))) {
++		uint8_t sigbuf[64];
++		if (Base64ToByteStream(sig, sigbuf, sizeof(sigbuf)) != sizeof(sigbuf) ||
++			!v->Verify(buf, len, sigbuf)) {
+ 			std::cout << "invalid signature" << std::endl;
+ 			return 1;
+ 		}

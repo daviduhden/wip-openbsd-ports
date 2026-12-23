@@ -1,5 +1,6 @@
 Verify the pinned i2pd family signing curve and reject malformed or
 missing family signatures instead of accepting them.
+Reject oversized names and check TLS/signing/decoding errors.
 
 Index: i2pd/libi2pd/Family.cpp
 --- i2pd/libi2pd/Family.cpp.orig
@@ -25,7 +26,29 @@ Index: i2pd/libi2pd/Family.cpp
  	Families::Families ()
  	{
  	}
-@@ -51,15 +65,8 @@ namespace data
+@@ -31,10 +45,21 @@ namespace data
+ 	void Families::LoadCertificate (const std::string& filename)
+ 	{
+ 		SSL_CTX * ctx = SSL_CTX_new (TLS_method ());
++		if (!ctx)
++		{
++			LogPrint (eLogError, "Family: Can't create TLS context");
++			return;
++		}
+ 		int ret = SSL_CTX_use_certificate_file (ctx, filename.c_str (), SSL_FILETYPE_PEM);
+ 		if (ret)
+ 		{
+ 			SSL * ssl = SSL_new (ctx);
++			if (!ssl)
++			{
++				LogPrint (eLogError, "Family: Can't create TLS session");
++				SSL_CTX_free (ctx);
++				return;
++			}
+ 			X509 * cert = SSL_get_certificate (ssl);
+ 			if (cert)
+ 			{
+@@ -51,15 +76,8 @@ namespace data
  					auto pkey = X509_get_pubkey (cert);
  					if (pkey)
  					{	
@@ -43,7 +66,18 @@ Index: i2pd/libi2pd/Family.cpp
  						{	
  							if (!m_SigningKeys.emplace (cn, std::make_pair(pkey, (int)m_SigningKeys.size () + 1)).second)
  							{
-@@ -121,21 +128,34 @@ namespace data
+@@ -68,7 +86,10 @@ namespace data
+ 							}
+ 						}
+ 						else
++						{
++							EVP_PKEY_free (pkey);
+ 							LogPrint (eLogWarning, "Family: elliptic curve ", curve, " is not supported");
++						}
+ 					}	
+ 				}
+ 			}
+@@ -121,21 +142,34 @@ namespace data
  			auto signatureBufLen = Base64ToByteStream (signature, signatureBuf, 64);
  			if (signatureBufLen == 64)
  			{
@@ -86,10 +120,16 @@ Index: i2pd/libi2pd/Family.cpp
  	}
  
  	FamilyID Families::GetFamilyID (const std::string& family) const
-@@ -156,15 +176,8 @@ namespace data
+@@ -151,20 +185,14 @@ namespace data
+ 		auto filename = i2p::fs::DataDirPath("family", (family + ".key"));
+ 		std::string sig;
+ 		SSL_CTX * ctx = SSL_CTX_new (TLS_method ());
++		if (!ctx) return sig;
+ 		int ret = SSL_CTX_use_PrivateKey_file (ctx, filename.c_str (), SSL_FILETYPE_PEM);
+ 		if (ret)
  		{
  			SSL * ssl = SSL_new (ctx);
- 			EVP_PKEY * pkey = SSL_get_privatekey (ssl);
+-			EVP_PKEY * pkey = SSL_get_privatekey (ssl);
 -			int curve = 0;
 -#if (OPENSSL_VERSION_NUMBER >= 0x030000000) // since 3.0.0
 -			char groupName[20];
@@ -99,8 +139,59 @@ Index: i2pd/libi2pd/Family.cpp
 -				curve = -1;
 -#endif	
 -			if (!curve || curve == NID_X9_62_prime256v1)
++			EVP_PKEY * pkey = ssl ? SSL_get_privatekey (ssl) : nullptr;
 +			int curve = GetFamilyKeyCurve (pkey);
-+			if (curve == NID_X9_62_prime256v1)
++			if (curve == NID_X9_62_prime256v1 && family.length () + 32 <= 100)
  			{
  				uint8_t buf[100], sign[72], signature[64];
  				size_t len = family.length ();
+@@ -172,25 +200,35 @@ namespace data
+ 				memcpy (buf + len, (const uint8_t *)ident, 32);
+ 				len += 32;
+ 
+-				size_t l = 72;
++				size_t l = sizeof (sign);
+ 				EVP_MD_CTX * mdctx = EVP_MD_CTX_create ();
+-				EVP_DigestSignInit (mdctx, NULL, EVP_sha256(), NULL, pkey);
+-				EVP_DigestSign (mdctx, sign, &l, buf, len);
+-				EVP_MD_CTX_destroy (mdctx);
+-
+-				const uint8_t * s1 = sign;
+-				ECDSA_SIG * sig1 = d2i_ECDSA_SIG (NULL, &s1, l);
+-				const BIGNUM * r, * s;
+-				ECDSA_SIG_get0 (sig1, &r, &s);
+-				i2p::crypto::bn2buf (r, signature, 32);
+-				i2p::crypto::bn2buf (s, signature + 32, 32);
+-				ECDSA_SIG_free(sig1);
+-				sig = ByteStreamToBase64 (signature, 64);
++				if (mdctx &&
++					EVP_DigestSignInit (mdctx, nullptr, EVP_sha256(), nullptr, pkey) == 1 &&
++					EVP_DigestSign (mdctx, sign, &l, buf, len) == 1)
++				{
++					const uint8_t * s1 = sign;
++					ECDSA_SIG * sig1 = d2i_ECDSA_SIG (nullptr, &s1, l);
++					if (sig1)
++					{
++						const BIGNUM * r = nullptr, * s = nullptr;
++						ECDSA_SIG_get0 (sig1, &r, &s);
++						if (r && s)
++						{
++							i2p::crypto::bn2buf (r, signature, 32);
++							i2p::crypto::bn2buf (s, signature + 32, 32);
++							sig = ByteStreamToBase64 (signature, 64);
++						}
++						ECDSA_SIG_free (sig1);
++					}
++				}
++				if (mdctx) EVP_MD_CTX_destroy (mdctx);
+ 			}	
++			else if (family.length () + 32 > 100)
++				LogPrint (eLogError, "Family: ", family, " is too long");
+ 			else
+ 				LogPrint (eLogWarning, "Family: elliptic curve ", curve, " is not supported");
+ 
+-			SSL_free (ssl);
++			if (ssl) SSL_free (ssl);
+ 		}
+ 		else
+ 			LogPrint (eLogError, "Family: Can't open keys file: ", filename);

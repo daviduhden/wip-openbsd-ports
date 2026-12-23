@@ -21,10 +21,11 @@ configuration and is installed as i2pd-autoconf, not GNU autoconf.
 Crypto notes
 ============
 The tools link a pinned i2pd library snapshot separate from net/i2pd.
-The port patches the pinned family-signature verifier and the
-AEAD-ChaCha20-Poly1305 path to validate the P-256 signing curve, check
-single-buffer EVP return values and reject malformed signatures. On
-LibreSSL the older snapshot still disables OpenSSL-PQ/ML-KEM and
-OpenSSL-SipHash support; its buffered vector Encrypt overload and
-non-AEAD ChaCha20 helper still ignore some EVP return values. Native
-build and functional tests remain outstanding.
+The port patches the pinned family-signature verifier and famtool
+encoding/decoding to validate the P-256 signing curve, encode only the
+64-byte raw signature, reject oversized family names, check single-buffer
+EVP return values and reject malformed signatures. On LibreSSL the older
+snapshot still disables OpenSSL-PQ/ML-KEM and OpenSSL-SipHash support; its
+buffered vector Encrypt overload and non-AEAD ChaCha20 helper still ignore
+some EVP return values. Native build and functional tests remain
+outstanding.

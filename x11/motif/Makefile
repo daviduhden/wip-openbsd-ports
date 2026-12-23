@@ -2,12 +2,11 @@ COMMENT =	Motif toolkit
 
 GH_ACCOUNT =	thentenaar
 GH_PROJECT =	motif
-GH_TAGNAME =	v2.5.2
-REVISION =       0
+GH_TAGNAME =	v2.6.0
 
-SHARED_LIBS +=  Xm                   6.3      # 5.1
-SHARED_LIBS +=  Mrm                  4.3      # 5.1
-SHARED_LIBS +=  Uil                  5.2      # 5.1
+SHARED_LIBS +=  Xm                   6.4      # 5.2
+SHARED_LIBS +=  Mrm                  4.4      # 5.2
+SHARED_LIBS +=  Uil                  5.3      # 5.2
 
 CATEGORIES =	x11
 HOMEPAGE =	https://github.com/thentenaar/motif

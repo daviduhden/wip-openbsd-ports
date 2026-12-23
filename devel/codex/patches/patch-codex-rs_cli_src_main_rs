@@ -11,7 +11,33 @@ Index: codex-rs/cli/src/main.rs
  use clap::Args;
  use clap::CommandFactory;
  use clap::Parser;
-@@ -880,6 +882,11 @@ fn resolve_windows_update_command_from_p
+@@ -487,11 +489,23 @@ type HostSandboxArgs = codex_cli::Seatbe
+ type HostSandboxArgs = codex_cli::LinuxSandboxCommand;
+ #[cfg(target_os = "windows")]
+ type HostSandboxArgs = codex_cli::WindowsCommand;
++#[cfg(target_os = "openbsd")]
++type HostSandboxArgs = codex_cli::LinuxSandboxCommand;
+
+-#[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
++#[cfg(not(any(
++    target_os = "macos",
++    target_os = "linux",
++    target_os = "windows",
++    target_os = "openbsd"
++)))]
+ type HostSandboxArgs = UnsupportedSandboxArgs;
+
+-#[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
++#[cfg(not(any(
++    target_os = "macos",
++    target_os = "linux",
++    target_os = "windows",
++    target_os = "openbsd"
++)))]
+ #[derive(Debug, Parser)]
+ struct UnsupportedSandboxArgs {
+     /// Layer $CODEX_HOME/<name>.config.toml on top of the base user config.
+@@ -884,6 +898,11 @@ fn resolve_windows_update_command_from_p
  }
 
  async fn run_update_command(root_config_overrides: &CliConfigOverrides) -> anyhow::Result<()> {
@@ -23,3 +49,26 @@ Index: codex-rs/cli/src/main.rs
      #[cfg(debug_assertions)]
      {
          let _ = root_config_overrides;
+@@ -1949,7 +1968,7 @@ async fn dispatch_cli(
+                 loader_overrides,
+             )
+             .await?;
+-            #[cfg(target_os = "linux")]
++            #[cfg(any(target_os = "linux", target_os = "openbsd"))]
+             codex_cli::run_command_under_linux_sandbox(
+                 sandbox_cli,
+                 arg0_paths.codex_linux_sandbox_exe.clone(),
+@@ -1963,7 +1982,12 @@ async fn dispatch_cli(
+                 loader_overrides,
+             )
+             .await?;
+-            #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
++            #[cfg(not(any(
++                target_os = "macos",
++                target_os = "linux",
++                target_os = "windows",
++                target_os = "openbsd"
++            )))]
+             {
+                 let _ = loader_overrides;
+                 anyhow::bail!("`codex sandbox` is not supported on this operating system");

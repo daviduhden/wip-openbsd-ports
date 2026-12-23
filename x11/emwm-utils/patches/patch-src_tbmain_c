@@ -1,16 +1,26 @@
 Check argument storage and detach helpers without unsafe vfork state.
 Reap all exited children when SIGCHLD notifications coalesce.
 Preserve errno and retry interrupted waits.
+Clear inherited descriptors before exec in detached helper children.
 
 Index: src/tbmain.c
 --- src/tbmain.c.orig
 +++ src/tbmain.c
-@@ -1132,0 +1133,43 @@ static void message_dialog_cb(Widget w,
+@@ -1132,0 +1133,72 @@ static void message_dialog_cb(Widget w,
 +#ifdef __OpenBSD__
++static void report_spawn_error(int fd, int error)
++{
++	ssize_t n;
++	do {
++		n = write(fd, &error, sizeof(error));
++	} while(n == -1 && errno == EINTR);
++}
++
 +static int spawn_detached(char *const argv[])
 +{
-+	int fd[2], rv = 0;
++	int fd[2], errfd, error;
 +	pid_t pid;
++	int rv = 0;
 +	size_t received = 0;
 +	ssize_t n;
 +	if(pipe2(fd, O_CLOEXEC) == -1) return errno;
@@ -23,11 +33,31 @@ Index: src/tbmain.c
 +	}
 +	if(pid == 0) {
 +		close(fd[0]);
-+		if(setsid() != -1) execvp(argv[0], argv);
-+		rv = errno;
-+		do {
-+			n = write(fd[1], &rv, sizeof(rv));
-+		} while(n == -1 && errno == EINTR);
++		errfd = fd[1];
++		if(errfd != 3) {
++			if(dup2(errfd, 3) == -1) {
++				error = errno;
++				report_spawn_error(errfd, error);
++				_exit(EXIT_FAILURE);
++			}
++			close(errfd);
++			errfd = 3;
++		}
++		if(fcntl(errfd, F_SETFD, FD_CLOEXEC) == -1) {
++			error = errno;
++			report_spawn_error(errfd, error);
++			_exit(EXIT_FAILURE);
++		}
++		if(setsid() == -1) {
++			error = errno;
++			report_spawn_error(3, error);
++			_exit(EXIT_FAILURE);
++		}
++		closefrom(4);
++		if(execvp(argv[0], argv) == -1) {
++			error = errno;
++			report_spawn_error(3, error);
++		}
 +		_exit(EXIT_FAILURE);
 +	}
 +	close(fd[1]);
@@ -49,40 +79,40 @@ Index: src/tbmain.c
 +}
 +#endif
 +
-@@ -1134,0 +1178 @@ static int exec_command(const char *cmd_
+@@ -1134,0 +1207 @@ static int exec_command(const char *cmd_
 +#ifndef __OpenBSD__
-@@ -1135,0 +1180 @@ static int exec_command(const char *cmd_
+@@ -1135,0 +1209 @@ static int exec_command(const char *cmd_
 +#endif
-@@ -1145,0 +1191 @@ static int exec_command(const char *cmd_
+@@ -1145,0 +1220 @@ static int exec_command(const char *cmd_
 +	if(!str) return ENOMEM;
-@@ -1153 +1199 @@ static int exec_command(const char *cmd_
+@@ -1153 +1228 @@ static int exec_command(const char *cmd_
 -			while(*p && isblank((int)*p)) p++;
 +			while(*p && isblank((unsigned char)*p)) p++;
-@@ -1167,0 +1214 @@ static int exec_command(const char *cmd_
+@@ -1167,0 +1243 @@ static int exec_command(const char *cmd_
 +						free(str);
-@@ -1175 +1222 @@ static int exec_command(const char *cmd_
+@@ -1175 +1251 @@ static int exec_command(const char *cmd_
 -		if(isblank((int)*p) || *p == '\0'){
 +		if(isblank((unsigned char)*p) || *p == '\0'){
-@@ -1177 +1224 @@ static int exec_command(const char *cmd_
+@@ -1177 +1253 @@ static int exec_command(const char *cmd_
 -			if(argv_size < argc+1){
 +			if(argv_size < argc+2){
-@@ -1201 +1248,5 @@ static int exec_command(const char *cmd_
+@@ -1201 +1277,5 @@ static int exec_command(const char *cmd_
 -	if(!argc) return EINVAL;
 +	if(!argc) {
 +		free(str);
 +		free(argv);
 +		return EINVAL;
 +	}
-@@ -1203,0 +1255,3 @@ static int exec_command(const char *cmd_
+@@ -1203,0 +1284,3 @@ static int exec_command(const char *cmd_
 +#ifdef __OpenBSD__
 +	errval = spawn_detached(argv);
 +#else
-@@ -1214,0 +1269 @@ static int exec_command(const char *cmd_
+@@ -1214,0 +1298 @@ static int exec_command(const char *cmd_
 +#endif
-@@ -1232 +1287 @@ static void report_exec_error(const char
+@@ -1232 +1316 @@ static void report_exec_error(const char
 -	if(!err_msg){
 +	if(!buffer){
-@@ -1441,2 +1496,8 @@ static void sigchld_handler(int sig)
+@@ -1441,2 +1525,8 @@ static void sigchld_handler(int sig)
 -	int status;
 -	waitpid(-1, &status, WNOHANG);
 +	int saved_errno = errno;

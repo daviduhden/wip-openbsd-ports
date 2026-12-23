@@ -5,8 +5,12 @@
 xmsm uses BSD Authentication for screen unlocking. It is installed
 setgid auth and does not need to be setuid root. The effective auth
 group is dropped before the window manager, launcher or session script
-is started, and is reacquired only around auth_userokay(3). Child
-processes therefore do not inherit the auth group.
+is started and is reacquired only around auth_userokay(3). Spawned
+children reset real, effective and saved group IDs and close inherited
+descriptors before exec, so they do not retain the authentication group.
+The long-lived xmsm process keeps the saved auth group for in-process
+authentication; splitting authentication into a short-lived helper would
+remove that remaining capability but is not implemented.
 
 To enable shutdown and reboot, the user should be in _shutdown group:
 

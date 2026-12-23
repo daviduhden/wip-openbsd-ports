@@ -1,6 +1,7 @@
 Drop descriptor-passing promises that NeoMutt never uses.
 The program has no sendmsg or recvmsg path; GPGME cannot start a helper
 without exec, so the promises only widened the policy.
+Cover tty, entropy and group lookup files in the locked unveil policy.
 
 Index: main.c
 --- main.c.orig
@@ -20,7 +21,7 @@ Index: main.c
  #include "address/lib.h"
  #include "config/lib.h"
  #include "email/lib.h"
-@@ -182,6 +184,223 @@
+@@ -182,6 +184,226 @@
 
  bool StartupComplete = false; ///< When the config has been read
 
@@ -163,6 +164,8 @@ Index: main.c
 +  struct UnveilRule rules[] = {
 +    { "/var/mail", "rwc", true },
 +    { "/dev/null", "rw", false },
++    { "/dev/tty", "r", true },
++    { "/dev/urandom", "r", false },
 +    { "/etc/hosts", "r", true },
 +    { "/etc/host.conf", "r", true },
 +    { "/etc/login.conf", "r", true },
@@ -171,6 +174,7 @@ Index: main.c
 +    { "/etc/protocols", "r", true },
 +    { "/etc/pwd.db", "r", true },
 +    { "/etc/passwd", "r", true },
++    { "/etc/group", "r", true },
 +    { "/etc/resolv.conf", "r", true },
 +    { "/etc/services", "r", true },
 +    { "/etc/termcap", "r", true },
@@ -244,7 +248,7 @@ Index: main.c
  void show_cli(enum HelpMode mode, bool use_color);
 
  /**
-@@ -1079,6 +1298,7 @@ int main(int argc, char *argv[], char *e
+@@ -1079,6 +1301,7 @@ int main(int argc, char *argv[], char *e
  {
    struct Email *e = NULL;
    SendFlags sendflags = SEND_NO_FLAGS;
@@ -252,7 +256,7 @@ Index: main.c
    int rc = 1;
    bool repeat_error = false;
    struct Buffer *expanded_infile = buf_pool_get();
-@@ -1128,6 +1348,42 @@ int main(int argc, char *argv[], char *e
+@@ -1128,6 +1351,42 @@ int main(int argc, char *argv[], char *e
    if (!get_user_info(cs))
      goto main_exit;
 
@@ -295,7 +299,7 @@ Index: main.c
    reset_tilde(cs);
  #ifdef ENABLE_NLS
    localise_config(cs);
-@@ -1843,5 +2099,8 @@ main_exit:
+@@ -1843,5 +2102,8 @@ main_exit:
    cs_free(&cs);
    log_queue_flush(log_disp_terminal);
    mutt_log_stop();

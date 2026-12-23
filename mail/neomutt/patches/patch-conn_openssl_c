@@ -1,20 +1,69 @@
 Fail closed when configured trust certificates, client identity or
-cipher list cannot be loaded. Treat a missing default certificate file
-as empty trust input but reject parse and permission errors.
+cipher list cannot be loaded. Treat only the default missing certificate
+path as empty input; reject other ENOENT, empty and load errors.
 
 Index: conn/openssl.c
 --- conn/openssl.c.orig
 +++ conn/openssl.c
-@@ -131,7 +131,7 @@ static bool ssl_load_certificates(SSL_CT
+@@ -31,6 +31,7 @@
+ 
+ #include "config.h"
+ #include <errno.h>
++#include <limits.h>
+ #include <openssl/asn1.h>
+ #include <openssl/bio.h>
+ #include <openssl/err.h>
+@@ -116,9 +117,18 @@ struct SslSockData
+  * Previously the code used this form:
+  *     SSL_CTX_load_verify_locations (ssldata->ctx, `$certificate_file`, NULL);
+  */
++static bool ssl_is_default_certificate_file(const char *path)
++{
++  char default_path[PATH_MAX] = { 0 };
++  snprintf(default_path, sizeof(default_path), "%s/.mutt_certificates",
++           NONULL(NeoMutt->home_dir));
++  return mutt_str_equal(path, default_path);
++}
++
+ static bool ssl_load_certificates(SSL_CTX *ctx)
+ {
+   bool rc = true;
++  bool added = false;
+ 
+   mutt_debug(LL_DEBUG2, "loading trusted certificates\n");
+   X509_STORE *store = SSL_CTX_get_cert_store(ctx);
+@@ -131,7 +141,11 @@ static bool ssl_load_certificates(SSL_CT
    const char *const c_certificate_file = cs_subset_path(NeoMutt->sub, "certificate_file");
    FILE *fp = mutt_file_fopen(c_certificate_file, "r");
    if (!fp)
 -    return 0;
-+    return errno == ENOENT;
++  {
++    if (errno != ENOENT)
++      return false;
++    return ssl_is_default_certificate_file(c_certificate_file);
++  }
  
    X509 *cert = NULL;
    while (NULL != PEM_read_X509(fp, &cert, NULL, NULL))
-@@ -602,17 +602,26 @@ static int ssl_init(void)
+@@ -146,6 +160,7 @@ static bool ssl_load_certificates(SSL_CT
+     else
+     {
+       X509_STORE_add_cert(store, cert);
++      added = true;
+     }
+   }
+   /* PEM_read_X509 sets the error NO_START_LINE on eof */
+@@ -156,6 +171,9 @@ static bool ssl_load_certificates(SSL_CT
+   X509_free(cert);
+   mutt_file_fclose(&fp);
+ 
++  if (rc && !added && !ssl_is_default_certificate_file(c_certificate_file))
++    rc = false;
++
+   return rc;
+ }
+ 
+@@ -602,17 +620,26 @@ static int ssl_init(void)
   * @param ssldata SSL socket data
   * @param conn    Connection to a server
   */
@@ -45,7 +94,7 @@ Index: conn/openssl.c
  }
  
  /**
-@@ -1260,14 +1269,22 @@ static int ssl_setup(struct Connection *
+@@ -1260,14 +1287,22 @@ static int ssl_setup(struct Connection *
  
    const char *const c_certificate_file = cs_subset_path(NeoMutt->sub, "certificate_file");
    if (c_certificate_file && !ssl_load_certificates(sockdata(conn)->sctx))

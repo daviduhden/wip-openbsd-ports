@@ -7,8 +7,9 @@ applies pledge(2), before mutt_init() reads configuration. The policy
 allows the resolved home directory read-only, a private per-run temporary
 directory, /var/mail when present, existing ~/Mail, ~/mail,
 ~/.cache/neomutt and ~/.local/share/neomutt directories, system and
-package configuration directories, terminal data, DNS and password lookup
-files, and the base-system TLS certificate store.
+package configuration directories, terminal data (/dev/tty),
+/dev/null, /dev/urandom, DNS and password/group lookup files, and the
+base-system TLS certificate store.
 Running as root is refused.
 
 Paths outside those locations are unavailable. In particular, a -F
@@ -38,9 +39,8 @@ together.
 
 TLS trust setup fails closed for unreadable or malformed configured
 certificate bundles, invalid client certificate/key pairs and rejected
-cipher lists. A missing certificate_file (ENOENT) is treated as empty
-trust input so the default absent ~/.mutt_certificates does not break
-startup; an explicitly configured missing filename is not distinguished
-from that default and system trust roots remain active when
-ssl_use_system_certs is enabled. Verify configured bundle typos and
+cipher lists. The default ~/.mutt_certificates path (missing or empty) is
+treated as empty trust input; any other missing or empty explicitly
+configured certificate file is an error. System trust roots remain active
+when ssl_use_system_certs is enabled; verify configured bundle behavior and
 system-root interaction on a native OpenBSD host.

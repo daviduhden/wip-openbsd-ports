@@ -20,7 +20,7 @@ Report the actual terminal timeout instead of a fixed expectation.
 Index: tests/ChatClient.hs
 --- tests/ChatClient.hs.orig
 +++ tests/ChatClient.hs
-@@ -84,7 +84,8 @@ import System.FilePath (takeFileName)
+@@ -85,7 +85,8 @@ import System.FilePath (takeFileName)
  import Data.ByteArray (ScrubbedBytes)
  import qualified Data.Map.Strict as M
  import Simplex.Messaging.Agent.Client (agentClientStore)
@@ -30,7 +30,7 @@ Index: tests/ChatClient.hs
  #endif
 
  #if defined(dbPostgres)
-@@ -419,14 +420,14 @@ stopTestChat ps TestCC {chatController =
+@@ -462,14 +463,14 @@ stopTestChat ps TestCC {chatController =
    stopped <- async $ do
      stopChatController cc
      cancel chatAsync
@@ -48,7 +48,7 @@ Index: tests/ChatClient.hs
    case r of
      Just () -> closeDBStore chatStore
      Nothing -> putStrLn "stopTestChat: chat did not stop in 60 seconds"
-@@ -439,7 +440,7 @@ stopTestChat ps TestCC {chatController =
+@@ -482,7 +483,7 @@ stopTestChat ps TestCC {chatController =
          DB.SlowQueryStats
            { count = count + count',
              timeMax = max timeMax timeMax',
@@ -57,7 +57,7 @@ Index: tests/ChatClient.hs
              errs = M.unionWith (+) errs errs'
            }
  #endif
-@@ -548,7 +549,7 @@ getTermLine = getTermLine' Nothing
+@@ -591,7 +592,7 @@ getTermLine = getTermLine' Nothing
 
  getTermLine' :: HasCallStack => Maybe String -> TestCC -> IO String
  getTermLine' expected cc@TestCC {printOutput} =
@@ -66,7 +66,7 @@ Index: tests/ChatClient.hs
      Just s -> do
        -- remove condition to always echo virtual terminal
        -- when True $ do
-@@ -561,7 +562,7 @@ getTermLine' expected cc@TestCC {printOu
+@@ -604,7 +605,7 @@ getTermLine' expected cc@TestCC {printOu
        let expectedMsg = case expected of
              Just e -> ", expected: " <> show e
              Nothing -> ""
@@ -75,7 +75,7 @@ Index: tests/ChatClient.hs
 
  userName :: TestCC -> IO [Char]
  userName TestCC {chatController = ChatController {currentUser}} =
-@@ -772,6 +773,6 @@ serverBracket server f = do
+@@ -815,6 +816,6 @@ serverBracket server f = do
      (\_ -> waitFor started "start" >> f)
    where
      waitFor started s =

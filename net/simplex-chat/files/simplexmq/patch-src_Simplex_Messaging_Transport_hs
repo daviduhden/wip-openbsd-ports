@@ -21,7 +21,7 @@ Index: src/Simplex/Messaging/Transport.hs
      ALPN,
      connectTLS,
      closeTLS,
-@@ -144,7 +144,7 @@ import Simplex.Messaging.Server.Informat
+@@ -146,7 +146,7 @@ import Simplex.Messaging.Server.Informat
  import Simplex.Messaging.SystemTime (SystemSeconds)
  import Simplex.Messaging.Transport.Buffer
  import Simplex.Messaging.Transport.Shared
@@ -30,7 +30,7 @@ Index: src/Simplex/Messaging/Transport.hs
  import Simplex.Messaging.Version
  import Simplex.Messaging.Version.Internal
  import System.IO.Error (isEOFError)
-@@ -353,7 +353,7 @@ type ALPN = ByteString
+@@ -355,7 +355,7 @@ type ALPN = ByteString
 
  connectTLS :: T.TLSParams p => Maybe HostName -> TransportConfig -> p -> Socket -> IO T.Context
  connectTLS host_ TransportConfig {logTLSErrors} params sock =
@@ -39,20 +39,20 @@ Index: src/Simplex/Messaging/Transport.hs
      logHandshakeErrors (T.handshake ctx) $> ctx
    where
      logHandshakeErrors = if logTLSErrors then (`catchOwn'` logThrow) else id
-@@ -370,12 +370,13 @@ getTLS cfg tlsCertSent tlsPeerCert cxt =
+@@ -372,12 +372,13 @@ getTLS cfg tlsCertSent tlsPeerCert cxt =
 
- withTlsUnique :: forall c p. TransportPeerI p => T.Context -> (ByteString -> IO (c p)) -> IO (c p)
+ withTlsUnique :: forall c p. TransportPeerI p => T.Context -> (SessionId -> IO (c p)) -> IO (c p)
  withTlsUnique cxt f =
 -  cxtFinished cxt
--    >>= maybe (closeTLS cxt >> ioe_EOF) (\(TI.VerifyData d) -> f d)
+-    >>= maybe (closeTLS cxt >> ioe_EOF) (\(TI.VerifyData d) -> f $ SB.toShort d)
 -  where
 -    cxtFinished = case sTransportPeer @p of
 -      STServer -> T.getPeerFinished
 -      STClient -> T.getFinished
 +  T.getTLSUnique cxt >>= \case
-+    Just tlsUniq -> f tlsUniq
++    Just tlsUniq -> f $ SB.toShort tlsUniq
 +    Nothing ->
-+      T.getTLSExporter cxt >>= maybe (closeTLS cxt >> ioe_EOF) f
++      T.getTLSExporter cxt >>= maybe (closeTLS cxt >> ioe_EOF) (f . SB.toShort)
 +
 +abortTLS :: T.Context -> IO ()
 +abortTLS ctx = T.contextClose ctx `catchAll_` pure ()

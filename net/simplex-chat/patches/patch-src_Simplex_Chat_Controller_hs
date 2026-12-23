@@ -17,7 +17,7 @@ Index: src/Simplex/Chat/Controller.hs
  import Control.Monad.Except
  import Control.Monad.IO.Unlift
  import Control.Monad.Reader
-@@ -104,7 +102,7 @@ import Simplex.RemoteControl.Client
+@@ -105,7 +103,7 @@ import Simplex.RemoteControl.Client
  import Simplex.RemoteControl.Invitation (RCSignedInvitation, RCVerifiedInvitation)
  import Simplex.RemoteControl.Types
  import System.IO (Handle)
@@ -26,7 +26,7 @@ Index: src/Simplex/Chat/Controller.hs
  import UnliftIO.STM
  #if !defined(dbPostgres)
  import qualified Database.SQLite.Simple as SQL
-@@ -312,6 +310,8 @@ data ChatController = ChatController
+@@ -315,6 +313,8 @@ data ChatController = ChatController
      firstTime :: Bool,
      smpAgent :: AgentClient,
      agentAsync :: TVar (Maybe (Async (), Maybe (Async ()))),
@@ -35,7 +35,7 @@ Index: src/Simplex/Chat/Controller.hs
      chatStore :: DBStore,
      chatStoreChanged :: TVar Bool, -- if True, chat should be fully restarted
      random :: TVar ChaChaDRG,
-@@ -343,11 +343,11 @@ data ChatController = ChatController
+@@ -346,11 +346,11 @@ data ChatController = ChatController
      relayGroupLinkChecksAsync :: TVar (Maybe (Async ())),
      webPreviewState :: Maybe WebPreviewState,
      chatRelayTests :: TMap ConnId RelayTest,

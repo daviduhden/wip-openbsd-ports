@@ -27,7 +27,7 @@ Index: src/Simplex/Messaging/Agent/Protocol.hs
      SMPServerWithAuth,
      SrvLoc (..),
      SMPQueue (..),
-@@ -247,8 +247,8 @@ import Simplex.Messaging.Crypto.Ratchet
+@@ -249,8 +249,8 @@ import Simplex.Messaging.Crypto.Ratchet
      RcvE2ERatchetParams,
      RcvE2ERatchetParamsUri,
      SndE2ERatchetParams,
@@ -38,7 +38,7 @@ Index: src/Simplex/Messaging/Agent/Protocol.hs
    )
  import Simplex.Messaging.Encoding
  import Simplex.Messaging.Encoding.String
-@@ -283,8 +283,8 @@ import Simplex.Messaging.Protocol
+@@ -285,8 +285,8 @@ import Simplex.Messaging.Protocol
      shortLinksSMPClientVersion,
      sndAuthKeySMPClientVersion,
      srvHostnamesSMPClientVersion,

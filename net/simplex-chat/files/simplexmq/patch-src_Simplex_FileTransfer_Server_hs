@@ -12,7 +12,7 @@ Index: src/Simplex/FileTransfer/Server.hs
 
  module Simplex.FileTransfer.Server
    ( runXFTPServer,
-@@ -62,7 +63,7 @@ import Simplex.Messaging.Crypto.Entitlem
+@@ -63,7 +64,7 @@ import Simplex.Messaging.Crypto.Entitlem
  import qualified Simplex.Messaging.Crypto.Lazy as LC
  import Simplex.Messaging.Encoding
  import Simplex.Messaging.Encoding.String

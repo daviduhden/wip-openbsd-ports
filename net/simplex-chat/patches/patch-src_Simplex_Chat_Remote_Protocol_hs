@@ -3,7 +3,7 @@ Use constructor namespaces supported by GHC 9.10 and later.
 Index: src/Simplex/Chat/Remote/Protocol.hs
 --- src/Simplex/Chat/Remote/Protocol.hs.orig
 +++ src/Simplex/Chat/Remote/Protocol.hs
-@@ -47,7 +47,7 @@ import qualified Simplex.Messaging.Crypt
+@@ -48,7 +48,7 @@ import qualified Simplex.Messaging.Crypt
  import Simplex.Messaging.Crypto.File (CryptoFile (..))
  import Simplex.Messaging.Crypto.Lazy (LazyByteString)
  import Simplex.Messaging.Encoding

@@ -7,6 +7,7 @@ strings and URIs so PostgreSQL server mode reveals only configured Unix
 socket, TLS, and password file paths and adds the unix promise. Reject
 service files in the sandboxed server start path. Enable FFI for pledge
 and unveil imports.
+Qualify the PostgreSQL sandbox signature with the existing B module.
 
 Index: src/Simplex/Messaging/Server/CLI.hs
 --- src/Simplex/Messaging/Server/CLI.hs.orig
@@ -19,7 +20,7 @@ Index: src/Simplex/Messaging/Server/CLI.hs
  
  module Simplex.Messaging.Server.CLI
    ( SignAlgorithm (..),
-@@ -51,6 +52,9 @@ module Simplex.Messaging.Server.CLI
+@@ -51,15 +52,20 @@ module Simplex.Messaging.Server.CLI
      printServiceInfo,
      clearDirIfExists,
      getEnvPath,
@@ -29,9 +30,8 @@ Index: src/Simplex/Messaging/Server/CLI.hs
    ) where
  
  import Control.Logger.Simple (LogLevel (..))
-@@ -58,9 +62,11 @@ import Control.Monad
+ import Control.Monad
  import Data.ASN1.Types (asn1CharacterToString)
- import Data.ByteString.Char8 (ByteString)
  import qualified Data.ByteString.Char8 as B
 +import Data.Char (digitToInt, isAlphaNum, isHexDigit, isSpace, toLower)
  import Data.Either (fromRight)
@@ -42,7 +42,7 @@ Index: src/Simplex/Messaging/Server/CLI.hs
  import Data.Text (Text)
  import qualified Data.Text as T
  import Data.Text.Encoding (encodeUtf8)
-@@ -79,15 +85,23 @@ import Simplex.Messaging.Server.QueueSto
+@@ -78,15 +84,23 @@ import Simplex.Messaging.Server.QueueSto
  import Simplex.Messaging.Transport (ASrvTransport, ATransport (..), TLS, Transport (..), simplexMQVersion)
  import Simplex.Messaging.Transport.Server (AddHTTP, loadFileFingerprint)
  import Simplex.Messaging.Transport.WebSockets (WS)
@@ -69,7 +69,7 @@ Index: src/Simplex/Messaging/Server/CLI.hs
  exitError :: String -> IO a
  exitError msg = putStrLn msg >> exitFailure
  
-@@ -117,7 +131,7 @@ defaultX509Config :: X509Config
+@@ -116,7 +130,7 @@ defaultX509Config :: X509Config
  defaultX509Config =
    X509Config
      { commonName = "127.0.0.1",
@@ -78,7 +78,7 @@ Index: src/Simplex/Messaging/Server/CLI.hs
        caKeyFile = "ca.key",
        caCrtFile = "ca.crt",
        serverKeyFile = "server.key",
-@@ -154,16 +168,28 @@ createServerX509_ createCA cfgPath x509c
+@@ -153,16 +167,28 @@ createServerX509_ createCA cfgPath x509c
    -- CA certificate (identity/offline)
    when createCA $ do
      createOpensslCaConf
@@ -113,7 +113,7 @@ Index: src/Simplex/Messaging/Server/CLI.hs
      c = combine cfgPath . ($ x509cfg)
      createOpensslCaConf =
        writeFile
-@@ -476,3 +502,302 @@ clearDirIfExists path = whenM (doesDirec
+@@ -475,3 +501,302 @@ clearDirIfExists path = whenM (doesDirec
  
  getEnvPath :: String -> FilePath -> IO FilePath
  getEnvPath name def = maybe def (\case "" -> def; f -> f) <$> lookupEnv name
@@ -208,7 +208,7 @@ Index: src/Simplex/Messaging/Server/CLI.hs
 +-- sandbox rules needed by libpq. Only paths explicitly configured in the
 +-- connection string or libpq environment variables are returned. Service
 +-- files are rejected because they can refer to further undisclosed files.
-+postgresSandbox :: ByteString -> IO (Either String ([String], [(FilePath, String)]))
++postgresSandbox :: B.ByteString -> IO (Either String ([String], [(FilePath, String)]))
 +postgresSandbox connstr = do
 +  envVals <- mapM lookupEnv pgEnvNames
 +  let envMap = [(k, v) | (k, Just v) <- zip pgEnvNames envVals, not (null v)]

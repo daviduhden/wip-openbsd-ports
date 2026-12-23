@@ -22,7 +22,7 @@ Index: src/Simplex/RemoteControl/Client.hs
  import Control.Logger.Simple
  import Control.Monad
  import Control.Monad.Except
-@@ -118,7 +119,7 @@ connectRCHost drg pairing@RCHostPairing
+@@ -117,7 +118,7 @@ connectRCHost drg pairing@RCHostPairing
    when multicast $ case knownHost of
      Nothing -> throwE RCENewController
      Just KnownHostPairing {hostDhPubKey} -> do
@@ -31,7 +31,7 @@ Index: src/Simplex/RemoteControl/Client.hs
        atomically $ putTMVar announcer ann
    pure (found, signedInv, RCHostClient {action, client_ = c}, r)
    where
-@@ -208,7 +209,7 @@ certFingerprint caCert = C.KeyHash fp
+@@ -202,7 +203,7 @@ genTLSCredentials drg caKey caCert = do
 
  cancelHostClient :: RCHostClient -> IO ()
  cancelHostClient RCHostClient {action, client_ = RCHClient_ {announcer, endSession}} = do
@@ -40,7 +40,7 @@ Index: src/Simplex/RemoteControl/Client.hs
    atomically (tryTakeTMVar announcer) >>= mapM_ uninterruptibleCancel
    uninterruptibleCancel action
 
-@@ -367,8 +368,8 @@ prepareCtrlSession
+@@ -361,8 +362,8 @@ prepareCtrlSession
 
  -- * Multicast discovery
 
@@ -51,7 +51,7 @@ Index: src/Simplex/RemoteControl/Client.hs
    replicateM_ maxCount $ do
      logDebug "Announcing..."
      nonce <- atomically $ C.randomCbNonce drg
-@@ -420,15 +421,17 @@ findRCCtrlPairing pairings RCEncInvitati
+@@ -414,15 +415,17 @@ findRCCtrlPairing pairings RCEncInvitati
 
  -- application should call this function when TMVar resolves
  confirmCtrlSession :: RCCtrlClient -> Bool -> IO ()

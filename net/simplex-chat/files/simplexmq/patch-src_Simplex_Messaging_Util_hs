@@ -13,8 +13,8 @@ Index: src/Simplex/Messaging/Util.hs
 +    forkFinallyUnmasked,
      bshow,
      tshow,
-     maybeWord,
-@@ -65,6 +66,7 @@ module Simplex.Messaging.Util
+     unpackShort,
+@@ -66,6 +67,7 @@ module Simplex.Messaging.Util
      writeFileAtomic,
    ) where
 
@@ -22,7 +22,7 @@ Index: src/Simplex/Messaging/Util.hs
  import Control.Exception (AllocationLimitExceeded (..), AsyncException (..))
  import qualified Control.Exception as E
  import Control.Monad
-@@ -95,6 +97,12 @@ import System.Directory (renameFile)
+@@ -99,6 +101,12 @@ import System.Directory (renameFile)
  import UnliftIO hiding (atomicModifyIORef')
  import qualified UnliftIO.Exception as UE
 
@@ -35,7 +35,7 @@ Index: src/Simplex/Messaging/Util.hs
  raceAny_ :: MonadUnliftIO m => [m a] -> m ()
  raceAny_ = r []
    where
-@@ -192,7 +200,7 @@ stateTVar' var f = do
+@@ -200,7 +208,7 @@ stateTVar' var f = do
  {-# INLINE stateTVar' #-}
 
  catchAll :: IO a -> (E.SomeException -> IO a) -> IO a

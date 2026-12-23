@@ -41,7 +41,7 @@ Index: src/Simplex/Chat/Core.hs
 
  simplexChatCore :: ChatConfig -> ChatOpts -> (User -> ChatController -> IO ()) -> IO ()
  simplexChatCore cfg@ChatConfig {confirmMigrations, testView, chatHooks} opts@ChatOpts {coreOptions = coreOptions@CoreChatOpts {dbOptions, logAgent, yesToUpMigrations, migrationBackupPath, maintenance}, createBot, userDisplayName, userImageFile} chat =
-@@ -86,29 +87,38 @@ simplexChatCore cfg@ChatConfig {confirmM
+@@ -86,31 +87,40 @@ simplexChatCore cfg@ChatConfig {confirmM
                pure u
            unless testView $ putStrLn $ "Current user: " <> userStr u
            runSimplexChat cfg opts u cc chat
@@ -51,13 +51,15 @@ Index: src/Simplex/Chat/Core.hs
        exitFailure
 
  runSimplexChat :: ChatConfig -> ChatOpts -> User -> ChatController -> (User -> ChatController -> IO ()) -> IO ()
- runSimplexChat ChatConfig {testView} ChatOpts {coreOptions = CoreChatOpts {chatRelay, chatRelayServer, headless, maintenance}} u cc@ChatController {config = ChatConfig {chatHooks}} chat
+ runSimplexChat ChatConfig {testView} ChatOpts {coreOptions = CoreChatOpts {chatRelay, ownServerDomains, chatRelayServer, headless, maintenance}} u cc@ChatController {config = ChatConfig {chatHooks}} chat
 -  | maintenance = wait =<< async (chat u cc)
 +  | maintenance = chat u cc
    | otherwise = do
 -      a1 <- runReaderT (startChatController True True False) cc `onException` stopChatController cc
 -      flip finally (stopUnlessCancelled a1) $ do
--        when (chatRelay && not testView) $ askCreateRelayAddress cc u chatRelayServer headless
+-        when (chatRelay && not testView) $ do
+-          when (null ownServerDomains) $ putStrLn "Warning: --own-server-domains option is not set, so the relay will keep serving channels with deleted or blocked links"
+-          askCreateRelayAddress cc u chatRelayServer headless
 -        forM_ (postStartHook chatHooks) ($ cc)
 -        -- throwTo waits while the callback is masked, so an outside interrupt cancels it from a forked thread.
 -        -- A /_stop sent from the callback ends a1 first, which leaves the callback running.
@@ -66,7 +68,9 @@ Index: src/Simplex/Chat/Core.hs
 -          let cancelCallback = poll a1 >>= \r -> when (isNothing r) $ void $ forkIO $ throwTo (asyncThreadId a2) AsyncCancelled
 -          restore (waitEither_ a1 a2) `onException` cancelCallback
 +      _ <- runReaderT (startChatController True True False) cc
-+      when (chatRelay && not testView) $ askCreateRelayAddress cc u chatRelayServer headless
++      when (chatRelay && not testView) $ do
++        when (null ownServerDomains) $ putStrLn "Warning: --own-server-domains option is not set, so the relay will keep serving channels with deleted or blocked links"
++        askCreateRelayAddress cc u chatRelayServer headless
 +      forM_ (postStartHook chatHooks) ($ cc)
 +      race_ (chat u cc) monitorAgent
    where

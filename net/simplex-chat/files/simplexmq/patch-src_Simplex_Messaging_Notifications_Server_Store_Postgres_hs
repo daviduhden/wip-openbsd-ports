@@ -12,7 +12,7 @@ Index: src/Simplex/Messaging/Notifications/Server/Store/Postgres.hs
  {-# OPTIONS_GHC -fno-warn-orphans -fno-warn-ambiguous-fields #-}
 
  module Simplex.Messaging.Notifications.Server.Store.Postgres
-@@ -93,7 +94,7 @@ import qualified Simplex.Messaging.Crypt
+@@ -94,7 +95,7 @@ import qualified Simplex.Messaging.Crypt
  import Simplex.Messaging.Notifications.Protocol
  import Simplex.Messaging.Notifications.Server.Store.Migrations
  import Simplex.Messaging.Notifications.Server.Store.Types

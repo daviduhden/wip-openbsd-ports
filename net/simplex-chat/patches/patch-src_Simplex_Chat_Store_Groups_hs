@@ -8,7 +8,7 @@ Index: src/Simplex/Chat/Store/Groups.hs
  {-# LANGUAGE CPP #-}
  {-# LANGUAGE DataKinds #-}
  {-# LANGUAGE DuplicateRecordFields #-}
-@@ -256,7 +257,7 @@ import Simplex.Messaging.Agent.Store.DB
+@@ -255,7 +256,7 @@ import Simplex.Messaging.Agent.Store.DB
  import Simplex.Messaging.Agent.Store.Entity (DBEntityId)
  import qualified Simplex.Messaging.Agent.Store.DB as DB
  import qualified Simplex.Messaging.Crypto as C

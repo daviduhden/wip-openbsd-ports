@@ -11,7 +11,9 @@ protect the profile directory and backups.
 The port builds the vendored SimpleXMQ library with the same OpenBSD
 sandbox patches used by net/simplexmq. Those patches apply to the SMP and
 XFTP server processes, not to simplex-chat itself. Resolver/time files
-are unveiled read-only for the server sandbox, root sandbox paths and NUL
-bytes are rejected, and PostgreSQL sandbox paths are selected when either
-queue or message storage uses PostgreSQL. Native chat, server, media and
-PostgreSQL validation remain outstanding.
+are unveiled read-only for the server sandbox, the configured
+`WEB.static_path` is unveiled writable because start regenerates the
+server static pages there, root sandbox paths and NUL bytes are rejected,
+and PostgreSQL sandbox paths are selected when either queue or message
+storage uses PostgreSQL. Native chat, server, media and PostgreSQL
+validation remain outstanding.

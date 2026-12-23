@@ -5,10 +5,10 @@ DEBUG ?= 0
 GH_ACCOUNT = simplex-chat
 GH_PROJECT = simplex-chat
 # Upstream master snapshot.
-GH_COMMIT = 0777fb0d08f1d1f941e0627ecf264905dea097fa
+GH_COMMIT = 9e9761b897dde1db7d7c72f0c1891f6a12f1b297
 
 V = 7.2.0.0
-REVISION = 0
+REVISION = 1
 DISTNAME = ${GH_PROJECT}-${V}
 DISTFILES = ${GH_DISTFILE}
 SITES = ${SITES_GITHUB}
@@ -18,11 +18,13 @@ ONLY_FOR_ARCHS = amd64 arm64
 
 # Use Chat's exact upstream Cabal pin; standalone MQ tracks its own snapshot.
 DIST_TUPLE += github simplex-chat simplexmq \
-		ab2e289de9d02ca229c26c05df2660c3075819e6 ../simplexmq
+		2e8255ea5c73d23e59393596f352080a0804cb82 ../simplexmq
 DIST_TUPLE += github supranational blst \
 		db3defd0d501cc2bb1cdd59cb955d1a421821441 ../simplexmq/cbits/blst
 DIST_TUPLE += github simplex-chat libbbs \
 		5a51a4307e7983d76165e654f34507def5ed409f ../simplexmq/cbits/libbbs
+DIST_TUPLE += github simplex-chat libntruprime \
+		bf8c0b1015e2c1bde7a35c910e32917ed85cbe1f ../simplexmq/cbits/libntruprime
 DIST_TUPLE += github simplex-chat hs-socks \
 		d57ec13063c7542d46eaeb85be40d05989a2155b ../hs-socks
 DIST_TUPLE += github simplex-chat direct-sqlcipher \

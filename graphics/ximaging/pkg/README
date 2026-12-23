@@ -7,6 +7,10 @@ app-defaults. Selected image formats are passed to the external convert
 program with the invoking user's permissions. Only open images from
 trusted sources, or remove that filter from the user app-defaults file.
 
+The piped ImageMagick converter closes inherited descriptors in child
+spawn file actions. Editors and pass-to commands configured by the user
+remain unconfined, and their upstream vfork/exec paths are unchanged.
+
 XImaging is a GUI process without a pledge/unveil policy because it
 spawns configured editors and image filters. Do not run it as root.
 

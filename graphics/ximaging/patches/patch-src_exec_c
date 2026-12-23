@@ -1,11 +1,12 @@
 Preserve argument ownership and reject an empty helper command.
 Spawn piped image converters with checked file actions on OpenBSD.
 Close pipe descriptors on failure without vfork-shared error state.
+Close inherited descriptors in child file actions before exec.
 
 Index: src/exec.c
 --- src/exec.c.orig
 +++ src/exec.c
-@@ -14,0 +15,44 @@
+@@ -14,0 +15,52 @@
 +#ifdef __OpenBSD__
 +#include <fcntl.h>
 +#include <spawn.h>
@@ -29,6 +30,14 @@ Index: src/exec.c
 +				fd[1], STDOUT_FILENO);
 +		if(!rv && fd[1] != STDOUT_FILENO)
 +			rv = posix_spawn_file_actions_addclose(&actions, fd[1]);
++		if(!rv) {
++			int max_fd = getdtablesize();
++			for(int close_fd = 3; close_fd < max_fd; close_fd++) {
++				rv = posix_spawn_file_actions_addclose(&actions,
++					close_fd);
++				if(rv) break;
++			}
++		}
 +		if(!rv)
 +			rv = posix_spawnp(&pid, argv[0], &actions, NULL,
 +				argv, environ);
@@ -50,30 +59,30 @@ Index: src/exec.c
 +}
 +#endif
 +
-@@ -40,0 +85 @@ int exec_file(const char *cmd_spec,
+@@ -40,0 +93 @@ int exec_file(const char *cmd_spec,
 +	if(!str) return ENOMEM;
-@@ -48 +93 @@ int exec_file(const char *cmd_spec,
+@@ -48 +101 @@ int exec_file(const char *cmd_spec,
 -			while(*p && isblank((int)*p)) p++;
 +			while(*p && isblank((unsigned char)*p)) p++;
-@@ -75 +120 @@ int exec_file(const char *cmd_spec,
+@@ -75 +128 @@ int exec_file(const char *cmd_spec,
 -				if(isblank((int)p[1])) p++; else *p = ' ';
 +				if(isblank((unsigned char)p[1])) p++; else *p = ' ';
-@@ -83,0 +129 @@ int exec_file(const char *cmd_spec,
+@@ -83,0 +137 @@ int exec_file(const char *cmd_spec,
 +						free(str);
-@@ -92 +138 @@ int exec_file(const char *cmd_spec,
+@@ -92 +146 @@ int exec_file(const char *cmd_spec,
 -		if(isblank((int)*p) || *p == '\0'){
 +		if(isblank((unsigned char)*p) || *p == '\0'){
-@@ -94 +140 @@ int exec_file(const char *cmd_spec,
+@@ -94 +148 @@ int exec_file(const char *cmd_spec,
 -			if(argv_size < (argc + 1)){
 +			if(argv_size < (argc + 2)){
-@@ -117 +163,5 @@ int exec_file(const char *cmd_spec,
+@@ -117 +171,5 @@ int exec_file(const char *cmd_spec,
 -	if(!argc) return EINVAL;
 +	if(!argc) {
 +		free(str);
 +		free(argv);
 +		return EINVAL;
 +	}
-@@ -118,0 +169,9 @@ int exec_file(const char *cmd_spec,
+@@ -118,0 +177,9 @@ int exec_file(const char *cmd_spec,
 +
 +#ifdef __OpenBSD__
 +	if(pipe_ret) {

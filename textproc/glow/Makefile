@@ -1,8 +1,8 @@
 COMMENT =		render markdown on the command line
 
-# 3.1.0 requires Go >=1.27.4; the official lang/go is 1.27.3.
+# go.mod requires Go >=1.27.4; the official lang/go provides 1.27.5.
 MODGO_MODNAME =		charm.land/glow/v3
-MODGO_VERSION =		v3.0.0
+MODGO_VERSION =		v3.1.0
 
 DISTNAME =		glow-${MODGO_VERSION}
 
@@ -23,7 +23,7 @@ TEST_TARGET =		./...
 
 # glow's release build takes main.Version from charmbracelet/meta's
 # goreleaser-glow.yaml, which uses {{ .Version }} (the tag without its leading
-# "v"), so the published binaries report "3.0.0".  Pass the numeric form.
+# "v"), so the published binaries report "3.1.0".  Pass the numeric form.
 MODGO_LDFLAGS +=	-X main.Version=${MODGO_VERSION:S/^v//}
 
 .include "modules.inc"

@@ -43,7 +43,7 @@ XFIND_FLAGS =	CC='${CC}' \
 		LIBDIRS='-L${X11BASE}/lib -L${LOCALBASE}/lib'
 
 XDGSVC_FLAGS =	CC='${CC}' \
-		CFLAGS='${CFLAGS} -I${LOCALBASE}/include/dbus-1.0 -I${LOCALBASE}/lib/dbus-1.0/include' \
+		CFLAGS='${CFLAGS} -DXFILE_BIN=\"${TRUEPREFIX}/bin/xfile\" -I${LOCALBASE}/include/dbus-1.0 -I${LOCALBASE}/lib/dbus-1.0/include' \
 		LIBDIRS='-L${LOCALBASE}/lib'
 
 # keep everything under WRKDIST so that patches and build/install targets

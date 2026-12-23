@@ -1,37 +1,109 @@
 Validate D-Bus requests and launch helpers without shared vfork state.
+Use absolute helper paths and close inherited descriptors in the child.
 
 Index: xfile-xdgsvc/xfile-xdg.c
 --- xfile-xdgsvc/xfile-xdg.c.orig
 +++ xfile-xdgsvc/xfile-xdg.c
 @@ -35,0 +36,2 @@
-+#include <spawn.h>
++#include <fcntl.h>
 +#include <ctype.h>
-@@ -37,0 +40,2 @@
-+extern char **environ;
+@@ -38 +40,3 @@
+-#define XFILE_BIN "xfile"
++#ifndef XFILE_BIN
++#define XFILE_BIN "/usr/local/bin/xfile"
++#endif
+@@ -40,0 +45,68 @@
++static void
++report_spawn_error(int fd, int error)
++{
++	ssize_t n;
++	do {
++		n = write(fd, &error, sizeof(error));
++	} while(n == -1 && errno == EINTR);
++}
 +
-@@ -51 +54,0 @@ int main(int argc, char **argv)
++static int
++spawn_helper(const char *path, char *const argv[])
++{
++	int fd[2], errfd, error;
++	pid_t pid;
++	int rv = 0;
++	size_t received = 0;
++	ssize_t n;
++
++	if(pipe2(fd, O_CLOEXEC) == -1)
++		return errno;
++	pid = fork();
++	if(pid == -1) {
++		rv = errno;
++		close(fd[0]);
++		close(fd[1]);
++		return rv;
++	}
++	if(pid == 0) {
++		close(fd[0]);
++		errfd = fd[1];
++		if(errfd != 3) {
++			if(dup2(errfd, 3) == -1) {
++				error = errno;
++				report_spawn_error(errfd, error);
++				_exit(EXIT_FAILURE);
++			}
++			close(errfd);
++			errfd = 3;
++		}
++		if(fcntl(errfd, F_SETFD, FD_CLOEXEC) == -1) {
++			error = errno;
++			report_spawn_error(errfd, error);
++			_exit(EXIT_FAILURE);
++		}
++		closefrom(4);
++		execv(path, argv);
++		error = errno;
++		report_spawn_error(3, error);
++		_exit(EXIT_FAILURE);
++	}
++	close(fd[1]);
++	while(received < sizeof(rv)) {
++		n = read(fd[0], (char *)&rv + received, sizeof(rv) - received);
++		if(n == -1 && errno == EINTR) continue;
++		if(n == -1) {
++			rv = errno;
++			break;
++		}
++		if(n == 0) {
++			if(received) rv = EIO;
++			break;
++		}
++		received += n;
++	}
++	close(fd[0]);
++	return rv;
++}
++
+@@ -51 +122,0 @@ int main(int argc, char **argv)
 -	char *home;
-@@ -53,2 +56 @@ int main(int argc, char **argv)
+@@ -53,2 +124 @@ int main(int argc, char **argv)
 -	char *ptr;
 -	int i, status;
 +	int status = EXIT_FAILURE;
-@@ -56,5 +57,0 @@ int main(int argc, char **argv)
+@@ -56,5 +125,0 @@ int main(int argc, char **argv)
 -	
 -	if( (g_bin_name = strrchr(argv[0], '/')) )
 -		g_bin_name++;
 -	else
 -		g_bin_name = argv[0];
-@@ -61,0 +59,2 @@ int main(int argc, char **argv)
+@@ -61,0 +127,2 @@ int main(int argc, char **argv)
 +	g_bin_name = strrchr(argv[0], '/');
 +	g_bin_name = g_bin_name ? g_bin_name + 1 : argv[0];
-@@ -63 +61,0 @@ int main(int argc, char **argv)
+@@ -63 +129,0 @@ int main(int argc, char **argv)
 -	
-@@ -71 +68,0 @@ int main(int argc, char **argv)
+@@ -71 +136,0 @@ int main(int argc, char **argv)
 -
-@@ -73 +70 @@ int main(int argc, char **argv)
+@@ -73 +138 @@ int main(int argc, char **argv)
 -			DBUS_NAME_FLAG_REPLACE_EXISTING, &err);	
 +		DBUS_NAME_FLAG_REPLACE_EXISTING, &err);
-@@ -81 +78,7 @@ int main(int argc, char **argv)
+@@ -81 +146,7 @@ int main(int argc, char **argv)
 -	
 +	if(status != DBUS_REQUEST_NAME_REPLY_PRIMARY_OWNER &&
 +		status != DBUS_REQUEST_NAME_REPLY_ALREADY_OWNER) {
@@ -40,17 +112,17 @@ Index: xfile-xdgsvc/xfile-xdg.c
 +		return EXIT_FAILURE;
 +	}
 +	status = EINVAL;
-@@ -85,4 +88,2 @@ int main(int argc, char **argv)
+@@ -85,4 +156,2 @@ int main(int argc, char **argv)
 -		char *iface;
 -		char *member;
 -		int i;
 -		
 +		const char *member;
 +
-@@ -91 +92 @@ int main(int argc, char **argv)
+@@ -91 +160 @@ int main(int argc, char **argv)
 -		if(msg == NULL) {
 +		if(!msg) {
-@@ -95,9 +96,11 @@ int main(int argc, char **argv)
+@@ -95,9 +164,11 @@ int main(int argc, char **argv)
 -
 -		iface = (char*) dbus_message_get_interface(msg);
 -		member = (char*) dbus_message_get_member(msg);
@@ -71,11 +143,11 @@ Index: xfile-xdgsvc/xfile-xdg.c
 +				"Expected a URI array and a startup identifier");
 +		} else {
 +			member = dbus_message_get_member(msg);
-@@ -104,0 +108,3 @@ int main(int argc, char **argv)
+@@ -104,0 +176,3 @@ int main(int argc, char **argv)
 +			reply = status ?
 +				dbus_message_new_error(msg, DBUS_ERROR_FAILED, strerror(status)) :
 +				dbus_message_new_method_return(msg);
-@@ -106,0 +113,8 @@ int main(int argc, char **argv)
+@@ -106,0 +181,8 @@ int main(int argc, char **argv)
 +		if(reply) {
 +			if(!dbus_connection_send(g_dbus, reply, NULL)) status = ENOMEM;
 +			dbus_message_unref(reply);
@@ -84,10 +156,10 @@ Index: xfile-xdgsvc/xfile-xdg.c
 +			done = 1;
 +		}
 +		dbus_message_unref(msg);
-@@ -108 +122 @@ int main(int argc, char **argv)
+@@ -108 +190 @@ int main(int argc, char **argv)
 -
 +	dbus_connection_flush(g_dbus);
-@@ -115,8 +129,4 @@ int process_message(const char *action,
+@@ -115,8 +197,4 @@ int process_message(const char *action,
 -	DBusMessageIter it, it_sub;
 -	DBusMessageIter *it_ptr;
 -	int arg_type;
@@ -100,9 +172,9 @@ Index: xfile-xdgsvc/xfile-xdg.c
 +	size_t nargs = 0;
 +	int status = 0;
 +	char **args, **arg_ptr;
-@@ -124,0 +135 @@ int process_message(const char *action,
+@@ -124,0 +203 @@ int process_message(const char *action,
 +	(void)action;
-@@ -126,17 +137,2 @@ int process_message(const char *action,
+@@ -126,17 +205,2 @@ int process_message(const char *action,
 -
 -	for(it_ptr = &it ; ;) {
 -		arg_type = dbus_message_iter_get_arg_type(it_ptr);
@@ -122,10 +194,10 @@ Index: xfile-xdgsvc/xfile-xdg.c
 -		}
 +	dbus_message_iter_recurse(&it, &uris);
 +	while(dbus_message_iter_get_arg_type(&uris) != DBUS_TYPE_INVALID) {
-@@ -144 +140 @@ int process_message(const char *action,
+@@ -144 +208 @@ int process_message(const char *action,
 -		dbus_message_iter_next(it_ptr);
 +		dbus_message_iter_next(&uris);
-@@ -146,33 +142,13 @@ int process_message(const char *action,
+@@ -146,33 +210,13 @@ int process_message(const char *action,
 -
 -	args = malloc((nargs + 1) * sizeof(char*));
 -	args[0] = NULL;
@@ -172,23 +244,25 @@ Index: xfile-xdgsvc/xfile-xdg.c
 +				for(arg_ptr = args; *arg_ptr; arg_ptr++) free(*arg_ptr);
 +				free(args);
 +				return ENOMEM;
-@@ -180 +156 @@ int process_message(const char *action,
+@@ -180 +224 @@ int process_message(const char *action,
 -			dbus_message_iter_next(it_ptr);
 +			arg_ptr++;
-@@ -182 +158 @@ int process_message(const char *action,
+@@ -182 +226 @@ int process_message(const char *action,
 -		*arg_ptr = NULL;
 +		dbus_message_iter_next(&uris);
-@@ -184,5 +159,0 @@ int process_message(const char *action,
+@@ -184,5 +227,0 @@ int process_message(const char *action,
 -
 -
 -	dbus_message_unref(msg);
 -	dbus_connection_unref(g_dbus);	
 -
-@@ -203 +174,2 @@ int process_message(const char *action,
+@@ -191 +229,0 @@ int process_message(const char *action,
+-		pid_t pid;
+@@ -203 +241,2 @@ int process_message(const char *action,
 -				continue;
 +				status = ENOENT;
 +				goto next;
-@@ -208,3 +180,4 @@ int process_message(const char *action,
+@@ -208,3 +247,4 @@ int process_message(const char *action,
 -				if( (rv = decode_url(carg)) ) {
 -					stderr_msg(strerror(rv), carg);
 -					continue;
@@ -196,66 +270,90 @@ Index: xfile-xdgsvc/xfile-xdg.c
 +					stderr_msg("%s: %s\n", carg, strerror(rv));
 +					status = rv;
 +					goto next;
-@@ -213,4 +186 @@ int process_message(const char *action,
+@@ -213,4 +253 @@ int process_message(const char *action,
 -
 -			if(!stat(carg, &st) && !S_ISDIR(st.st_mode)) {
 -				carg = dirname(carg);
 -			}
 +			if(!stat(carg, &st) && !S_ISDIR(st.st_mode)) carg = dirname(carg);
-@@ -218 +187,0 @@ int process_message(const char *action,
+@@ -218 +254,0 @@ int process_message(const char *action,
 -
-@@ -222,6 +191,4 @@ int process_message(const char *action,
+@@ -222,6 +258,5 @@ int process_message(const char *action,
 -		
 -		pid = vfork();
 -		if(!pid) {
 -			if(execvp(exec_bin, exec_args) == -1)
 -				rv = errno;
 -			_exit(0);
-+		rv = posix_spawnp(&pid, exec_bin, NULL, NULL, exec_args, environ);
-+		if(rv) {
-+			stderr_msg("Error executing '%s' (%s).\n", exec_bin, strerror(rv));
-+			status = rv;
-@@ -229,3 +196 @@ int process_message(const char *action,
++		if(exec_bin[0] != '/') {
++			stderr_msg("Refusing relative executable path '%s'\n",
++				exec_bin);
++			status = EINVAL;
++			goto next;
+@@ -229,3 +264,6 @@ int process_message(const char *action,
 -		if(rv) stderr_msg("Error executing '%s' (%s).\n",
 -			exec_str, strerror(rv));
 -
++		rv = spawn_helper(exec_bin, exec_args);
++		if(rv) {
++			stderr_msg("Error executing '%s' (%s).\n", exec_bin, strerror(rv));
++			status = rv;
++		}
 +next:
-@@ -234 +198,0 @@ int process_message(const char *action,
+@@ -234 +271,0 @@ int process_message(const char *action,
 -	
-@@ -235,0 +200 @@ int process_message(const char *action,
+@@ -235,0 +273 @@ int process_message(const char *action,
 +	return status;
-@@ -241,3 +206 @@ int decode_url(char *url)
+@@ -241,3 +279 @@ int decode_url(char *url)
 -	char *r;
 -	char *buf;
 -	
 +	char *r, *buf;
-@@ -245 +207,0 @@ int decode_url(char *url)
+@@ -245 +280,0 @@ int decode_url(char *url)
 -	
-@@ -247 +208,0 @@ int decode_url(char *url)
+@@ -247 +281,0 @@ int decode_url(char *url)
 -	
-@@ -249,2 +210 @@ int decode_url(char *url)
+@@ -249,2 +283 @@ int decode_url(char *url)
 -
 -		if(*p == '%' && p[1] && p[2]) {
 +		if(*p == '%') {
-@@ -252 +212,5 @@ int decode_url(char *url)
+@@ -252 +285,5 @@ int decode_url(char *url)
 -			
 +			if(!p[1] || !p[2] || !isxdigit((unsigned char)p[1]) ||
 +				!isxdigit((unsigned char)p[2])) {
 +				free(buf);
 +				return EINVAL;
 +			}
-@@ -257 +221,4 @@ int decode_url(char *url)
+@@ -257 +294,4 @@ int decode_url(char *url)
 -			
 +			if(!*r) {
 +				free(buf);
 +				return EINVAL;
 +			}
-@@ -262 +228,0 @@ int decode_url(char *url)
+@@ -262 +301,0 @@ int decode_url(char *url)
 -		
-@@ -265 +231 @@ int decode_url(char *url)
+@@ -265 +304 @@ int decode_url(char *url)
 -	};
 +	}
-@@ -267 +232,0 @@ int decode_url(char *url)
+@@ -267 +305,0 @@ int decode_url(char *url)
 -
-@@ -270 +234,0 @@ int decode_url(char *url)
+@@ -270 +307,0 @@ int decode_url(char *url)
 -
+@@ -281,9 +318,8 @@ char* find_browser(void)
+-		if(!bin && (!access("/usr/bin/x-www-browser", X_OK) ||
+-			!access("/usr/local/bin/x-www-browser", X_OK)) ) {
+-			bin = "x-www-browser";
+-		}
+-		
+-		if(!bin && (!access("/usr/bin/xdg-open", X_OK) ||
+-			!access("/usr/local/bin/xdg-open", X_OK)) ) {
+-			bin = "xdg-open";
+-		}
++		if(!bin && !access("/usr/bin/x-www-browser", X_OK))
++			bin = "/usr/bin/x-www-browser";
++		if(!bin && !access("/usr/local/bin/x-www-browser", X_OK))
++			bin = "/usr/local/bin/x-www-browser";
++		if(!bin && !access("/usr/bin/xdg-open", X_OK))
++			bin = "/usr/bin/xdg-open";
++		if(!bin && !access("/usr/local/bin/xdg-open", X_OK))
++			bin = "/usr/local/bin/xdg-open";

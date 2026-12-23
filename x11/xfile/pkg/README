@@ -55,7 +55,10 @@ xdg-mime default (from devel/xdg-utils) or through the settings of your
 desktop environment; installing this package does not change any
 per-user preferences.
 
-The xfile-xdgsvc D-Bus shim still resolves xfile or a configured browser
-through PATH with posix_spawnp and does not request descriptor closure on
-spawn. This is recorded as an accepted static residual pending native
-D-Bus/session and descriptor review.
+The xfile-xdgsvc D-Bus shim uses an absolute installed path for xfile and
+absolute paths for fallback browsers; a relative BROWSER value is rejected,
+so set BROWSER to an absolute path when overriding it. Before launching a
+helper, the shim closes inherited non-stdio descriptors and reports exec
+failures through a close-on-exec pipe; standard streams remain inherited.
+This is not a sandbox. Review the session D-Bus environment and helper
+commands when activating the service.

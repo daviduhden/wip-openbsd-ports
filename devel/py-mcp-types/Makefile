@@ -1,6 +1,6 @@
 COMMENT =	Model Context Protocol wire types
 
-MODPY_DISTV =	2.4.0
+MODPY_DISTV =	2.4.1
 DISTNAME =	mcp_types-${MODPY_DISTV}
 PKGNAME =	py-${DISTNAME:S/_/-/}
 
@@ -18,7 +18,7 @@ RUN_DEPENDS =	devel/py-pydantic>=2.12.0 \
 
 BUILD_DEPENDS +=	devel/py-uv-dynamic-versioning
 
-MAKE_ENV +=	UV_DYNAMIC_VERSIONING_BYPASS=2.4.0
+MAKE_ENV +=	UV_DYNAMIC_VERSIONING_BYPASS=2.4.1
 
 # No tests in the PyPI sdist.
 NO_TEST =	Yes

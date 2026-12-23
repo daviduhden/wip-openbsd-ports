@@ -1,0 +1,14 @@
+Restrict the Unix RPC socket to the daemon owner.
+
+Index: cmd/xd/xd.go
+--- cmd/xd/xd.go.orig
++++ cmd/xd/xd.go
+@@ -250,7 +250,7 @@ func Run() {
+ 			}
+ 			l, e = net.Listen("unix", sock)
+ 			if e == nil {
+-				e = os.Chmod(sock, 0640)
++				e = os.Chmod(sock, 0600)
+ 			}
+ 		} else {
+ 			l, e = net.Listen("tcp", conf.RPC.Bind)

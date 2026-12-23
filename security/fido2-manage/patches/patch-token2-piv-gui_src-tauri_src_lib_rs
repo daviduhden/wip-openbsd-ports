@@ -3,7 +3,7 @@ Exclude GUI modules from CLI builds.
 Index: token2-piv-gui/src-tauri/src/lib.rs
 --- token2-piv-gui/src-tauri/src/lib.rs.orig
 +++ token2-piv-gui/src-tauri/src/lib.rs
-@@ -1,11 +1,17 @@
+@@ -1,12 +1,19 @@
 -// Library surface so both the GUI binary (main.rs) and the fido2-manage CLI
 -// (src/bin/fido2-manage.rs) share the same code.
 +#[cfg(feature = "gui")]
@@ -23,3 +23,5 @@ Index: token2-piv-gui/src-tauri/src/lib.rs
  pub mod piv;
 +#[cfg(feature = "gui")]
  pub mod t2piv;
++#[cfg(feature = "gui")]
+ pub mod keys;

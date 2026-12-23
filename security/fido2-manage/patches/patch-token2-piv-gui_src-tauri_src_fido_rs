@@ -217,7 +217,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  #[tauri::command]
  pub async fn fido_list_passkeys(state: State<'_, FidoState>, pin: String) -> R<PasskeyInventory> {
      let p = pin_or_uv(&pin)?;
-@@ -860,6 +888,7 @@ unsafe fn list_passkeys_ptr(d: *mut fido
+@@ -862,6 +890,7 @@ unsafe fn list_passkeys_ptr(d: *mut fido
  }
  
  /// Update user name / display name of a passkey (CTAP 2.1 credential management).
@@ -225,7 +225,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  #[tauri::command]
  pub async fn fido_update_passkey(state: State<'_, FidoState>, cred_id: String, user_id: String, user_name: String, display_name: String, pin: String) -> R<()> {
      let id = hex::decode(cred_id).map_err(|e| e.to_string())?;
-@@ -879,6 +908,7 @@ pub async fn fido_update_passkey(state:
+@@ -881,6 +910,7 @@ pub async fn fido_update_passkey(state:
      })
  }
  
@@ -233,7 +233,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  #[tauri::command]
  pub async fn fido_delete_passkey(state: State<'_, FidoState>, cred_id: String, pin: String) -> R<()> {
      let id = hex::decode(cred_id).map_err(|e| e.to_string())?;
-@@ -899,6 +929,7 @@ pub struct BioInfo {
+@@ -901,6 +931,7 @@ pub struct BioInfo {
      pub templates: Vec<BioTemplate>,
  }
  
@@ -241,7 +241,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  #[tauri::command]
  pub async fn fido_list_bio(state: State<'_, FidoState>, pin: String) -> R<BioInfo> {
      let p = pin_or_uv(&pin)?;
-@@ -950,6 +981,7 @@ fn template_with_id(id_hex: &str, name:
+@@ -952,6 +983,7 @@ fn template_with_id(id_hex: &str, name:
      Ok(t)
  }
  
@@ -249,7 +249,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  #[tauri::command]
  pub async fn fido_rename_bio(state: State<'_, FidoState>, id: String, name: String, pin: String) -> R<()> {
      let p = pin_or_uv(&pin)?;
-@@ -960,6 +992,7 @@ pub async fn fido_rename_bio(state: Stat
+@@ -962,6 +994,7 @@ pub async fn fido_rename_bio(state: Stat
      res
  }
  
@@ -257,7 +257,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  #[tauri::command]
  pub async fn fido_delete_bio(state: State<'_, FidoState>, id: String, pin: String) -> R<()> {
      let p = pin_or_uv(&pin)?;
-@@ -1018,6 +1051,7 @@ fn enroll_step(s: &FidoSession) -> R<Enr
+@@ -1020,6 +1053,7 @@ fn enroll_step(s: &FidoSession) -> R<Enr
  }
  
  /// Start fingerprint enrollment; captures the first sample (blocks until touch or timeout).
@@ -265,7 +265,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  #[tauri::command]
  pub async fn fido_enroll_begin(state: State<'_, FidoState>, name: String, pin: String) -> R<EnrollStep> {
      let p = pin_or_uv(&pin)?;
-@@ -1040,6 +1074,7 @@ pub async fn fido_enroll_begin(state: St
+@@ -1042,6 +1076,7 @@ pub async fn fido_enroll_begin(state: St
  }
  
  /// Capture the next sample (blocks until touch or timeout).
@@ -273,7 +273,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  #[tauri::command]
  pub async fn fido_enroll_continue(state: State<'_, FidoState>) -> R<EnrollStep> {
      let mut s = state.0.lock().map_err(|_| "state lock poisoned")?;
-@@ -1069,6 +1104,7 @@ pub async fn fido_enroll_continue(state:
+@@ -1071,6 +1106,7 @@ pub async fn fido_enroll_continue(state:
      Ok(step)
  }
  
@@ -281,7 +281,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  #[tauri::command]
  pub async fn fido_enroll_cancel(state: State<'_, FidoState>) -> R<()> {
      let mut s = state.0.lock().map_err(|_| "state lock poisoned")?;
-@@ -1080,6 +1116,7 @@ pub async fn fido_enroll_cancel(state: S
+@@ -1082,6 +1118,7 @@ pub async fn fido_enroll_cancel(state: S
  }
  
  /// Round-trip for the "touch your key" hint on NFC vs USB.
@@ -289,7 +289,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  #[tauri::command]
  pub fn fido_libfido2_version() -> String {
      "libfido2 (upstream, PC/SC backend)".into()
-@@ -1102,6 +1139,7 @@ pub struct ReaderProbe {
+@@ -1104,6 +1141,7 @@ pub struct ReaderProbe {
  
  /// Probe every PC/SC reader the way libfido2's manifest does, but report the
  /// outcome instead of silently dropping failures.
@@ -297,7 +297,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  #[tauri::command]
  pub async fn fido_diagnose(state: State<'_, FidoState>) -> R<Vec<ReaderProbe>> {
      ensure_init();
-@@ -1158,6 +1196,7 @@ pub struct KeyCapabilities {
+@@ -1160,6 +1198,7 @@ pub struct KeyCapabilities {
  /// Transmit an APDU and follow 61xx (more-data) via GET RESPONSE, returning the
  /// response payload without the trailing SW. Applets on Token2 keys answer with
  /// 61xx on T=0 contact readers.
@@ -305,7 +305,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  fn transmit_apdu(card: &pcsc::Card, apdu: &[u8]) -> Result<Vec<u8>, String> {
      let mut cmd = apdu.to_vec();
      let mut data = Vec::new();
-@@ -1180,6 +1219,7 @@ fn transmit_apdu(card: &pcsc::Card, apdu
+@@ -1182,6 +1221,7 @@ fn transmit_apdu(card: &pcsc::Card, apdu
  /// `busy_reader`: a reader with a live session that must NOT be probed
  /// (probing issues ResetCard, which would break that session). For a reader
  /// that is busy we infer applet presence from the session that owns it instead.
@@ -313,7 +313,15 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  #[tauri::command]
  pub fn key_capabilities(busy_reader: Option<String>, busy_has_piv: Option<bool>, busy_has_otp: Option<bool>) -> R<KeyCapabilities> {
      use pcsc::{Context, Protocols, Scope, ShareMode};
-@@ -1352,12 +1392,14 @@ pub struct Presence {
+@@ -1348,6 +1388,7 @@ pub fn key_capabilities(busy_reader: Opt
+ /// several keys). It is also per-key accurate, unlike the all-readers merge of
+ /// `key_capabilities`. A reader that can't be reached (key/card removed) yields an
+ /// empty result, which the caller treats as "not detected".
++#[cfg(feature = "gui")]
+ #[tauri::command]
+ pub fn key_capabilities_for(reader: String) -> R<KeyCapabilities> {
+     use pcsc::{Context, Protocols, Scope, ShareMode};
+@@ -1457,12 +1498,14 @@ pub struct Presence {
  ///  
  ///  
  const TOKEN2_VID: u16 = 0x349e;
@@ -328,7 +336,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  #[tauri::command]
  pub fn presence() -> Presence {
      use pcsc::{Context, Scope};
-@@ -1406,6 +1448,7 @@ pub fn presence() -> Presence {
+@@ -1534,6 +1577,7 @@ pub fn presence() -> Presence {
  /// list_readers is a reliable signal. The socket exists whenever pcscd is
  /// running or socket-activatable, and is absent when pcsc-lite is not installed.
  /// On Windows/macOS a plain SCardEstablishContext is reliable.
@@ -336,7 +344,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  fn pcscd_available() -> bool {
      #[cfg(target_os = "linux")]
      {
-@@ -1438,6 +1481,7 @@ fn pcscd_available() -> bool {
+@@ -1566,6 +1610,7 @@ fn pcscd_available() -> bool {
  }
  
  /// Actionable "pcscd is missing" message for the current OS.
@@ -344,7 +352,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  fn pcsc_unavailable_hint() -> String {
      if cfg!(target_os = "linux") {
          "The PC/SC smart-card service (pcscd) isn't available, so FIDO2 and PIV can't be used; OTP over USB-HID still works. Install and start it:\n  sudo apt install pcscd libpcsclite1 libccid   (Fedora: sudo dnf install pcsc-lite ccid)\n  sudo systemctl enable --now pcscd.socket\nThen reinsert your key.".to_string()
-@@ -1451,6 +1495,7 @@ fn pcsc_unavailable_hint() -> String {
+@@ -1579,6 +1624,7 @@ fn pcsc_unavailable_hint() -> String {
  /// Report whether the PC/SC smart-card service is reachable. On Linux this is the
  /// pcscd daemon; when it is down, FIDO and PIV (which use pcsc://) silently fail,
  /// so the UI uses this to show an actionable message instead of nothing.
@@ -352,7 +360,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  #[tauri::command]
  pub fn pcsc_health() -> PcscHealth {
      if pcscd_available() {
-@@ -1463,6 +1508,7 @@ pub fn pcsc_health() -> PcscHealth {
+@@ -1591,6 +1637,7 @@ pub fn pcsc_health() -> PcscHealth {
  #[derive(Serialize, Clone)]
  pub struct PcscHealth { pub available: bool, pub message: String }
  
@@ -360,7 +368,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  #[tauri::command]
  pub fn cards_present() -> usize {
      use pcsc::{Context, Scope, ReaderState, State as PcscState};
-@@ -1489,6 +1535,7 @@ pub fn cards_present() -> usize {
+@@ -1617,6 +1664,7 @@ pub fn cards_present() -> usize {
  /// Connect FIDO over CCID by reader index, without running the PC/SC manifest
  /// (which would select the OTP applet on every reader). libfido2 opens
  /// `pcsc://slotN` directly. Returns the FIDO info on success.
@@ -368,7 +376,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  #[tauri::command]
  pub async fn fido_connect_ccid(state: State<'_, FidoState>, slot: usize) -> R<FidoInfo> {
      ensure_init();
-@@ -1523,6 +1570,7 @@ pub async fn fido_connect_ccid(state: St
+@@ -1651,6 +1699,7 @@ pub async fn fido_connect_ccid(state: St
  
  // ---------------------------------------------------- elevation / transport ---
  #[cfg(windows)]
@@ -376,7 +384,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  pub fn is_elevated() -> bool {
      use windows::Win32::Foundation::HANDLE;
      use windows::Win32::Security::{GetTokenInformation, TokenElevation, TOKEN_ELEVATION, TOKEN_QUERY};
-@@ -1540,9 +1588,11 @@ pub fn is_elevated() -> bool {
+@@ -1668,9 +1717,11 @@ pub fn is_elevated() -> bool {
          ok && elev.TokenIsElevated != 0
      }
  }
@@ -388,7 +396,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  #[tauri::command]
  pub fn fido_environment() -> FidoEnvironment {
      FidoEnvironment {
-@@ -1554,11 +1604,14 @@ pub fn fido_environment() -> FidoEnviron
+@@ -1682,11 +1733,14 @@ pub fn fido_environment() -> FidoEnviron
  
  /// True only when the process actually has elevated privileges:
  /// Windows = elevated token; Linux/macOS = running as root (uid 0).
@@ -403,7 +411,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  extern "C" { #[link_name = "geteuid"] fn libc_geteuid() -> u32; }
  
  #[derive(serde::Serialize, Clone)]
-@@ -1566,6 +1619,7 @@ pub struct FidoEnvironment { pub elevate
+@@ -1780,6 +1834,7 @@ pub fn identify_keys(readers: Vec<String
  
  /// Diagnostic: probe each applet and report the SELECT status word + model, so
  /// capability-detection issues can be seen directly (T2_FIDO_DEBUG or the UI).
@@ -411,7 +419,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  #[tauri::command]
  pub fn capabilities_debug() -> String {
      use pcsc::{Context, Protocols, Scope, ShareMode};
-@@ -1659,6 +1713,7 @@ pub fn capabilities_debug() -> String {
+@@ -1873,6 +1928,7 @@ pub fn capabilities_debug() -> String {
  /// reachable, Ok(false) if it is installed but not running, and an explanatory
  /// string the UI can show. On Windows/macOS the service is built in and normally
  /// always available.
@@ -419,7 +427,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
  #[tauri::command]
  pub fn pcsc_status() -> PcscStatus {
      if !pcscd_available() {
-@@ -1709,15 +1764,18 @@ impl FidoSession {
+@@ -1923,15 +1979,18 @@ impl FidoSession {
      }
      pub fn set_pin(&self, new_pin: &str, old_pin: Option<&str>) -> R<()> {
          let n = CString::new(new_pin).map_err(|e| e.to_string())?;
@@ -441,7 +449,7 @@ Index: token2-piv-gui/src-tauri/src/fido.rs
          rc(unsafe { fido_dev_force_pin_change(self.d()?, pin_ptr(&p)) })
      }
      /// -uvs / -uvd. The device call is a toggle; we only toggle when the current
-@@ -1742,7 +1800,7 @@ impl FidoSession {
+@@ -1956,7 +2015,7 @@ impl FidoSession {
      }
      pub fn delete_passkey(&self, cred_id_b64: &str, pin: &str) -> R<()> {
          let id = b64_decode(cred_id_b64)?;

@@ -3,7 +3,7 @@ Separate CLI and GUI Cargo features.
 Index: token2-piv-gui/src-tauri/Cargo.toml
 --- token2-piv-gui/src-tauri/Cargo.toml.orig
 +++ token2-piv-gui/src-tauri/Cargo.toml
-@@ -14,42 +14,56 @@ path = "src/lib.rs"
+@@ -14,43 +14,58 @@ path = "src/lib.rs"
  [[bin]]
  name = "token2-key-manager"
  path = "src/main.rs"
@@ -20,9 +20,10 @@ Index: token2-piv-gui/src-tauri/Cargo.toml
 +gui = [
 +    "dep:tauri", "dep:hidapi", "dep:rfd", "dep:rsa",
 +    "dep:spki", "dep:der", "dep:pem", "dep:x509-parser", "dep:sha2",
-+    "dep:rcgen", "dep:time", "dep:pcsc", "dep:hmac", "dep:sha1",
++    "dep:rcgen", "dep:time", "dep:pcsc", "dep:keyroost-hid", "dep:hmac", "dep:sha1",
 +    "dep:pbkdf2", "dep:base32", "dep:rand", "dep:url", "dep:rqrr",
-+    "dep:image", "dep:p256", "dep:aes", "dep:cbc", "dep:sec1", "dep:windows"
++    "dep:image", "dep:p256", "dep:aes", "dep:cbc", "dep:sec1", "dep:windows",
++    "dep:keyroost-windevtree"
 +]
 
  [build-dependencies]
@@ -46,6 +47,7 @@ Index: token2-piv-gui/src-tauri/Cargo.toml
 -rcgen = "0.13"
 -time = "0.3"
 -pcsc = "2"
+-keyroost-hid = { git = "https://github.com/token2/keyroost", package = "keyroost-hid", rev = "8d31f06fdeb518e02d2c4dba420fb4e90013c634" }
 -hmac = "0.12"
 -sha1 = "0.10"
 -pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
@@ -69,6 +71,7 @@ Index: token2-piv-gui/src-tauri/Cargo.toml
 +rcgen = { version = "0.13", optional = true }
 +time = { version = "0.3", optional = true }
 +pcsc = { version = "2", optional = true }
++keyroost-hid = { git = "https://github.com/token2/keyroost", package = "keyroost-hid", rev = "8d31f06fdeb518e02d2c4dba420fb4e90013c634", optional = true }
 +hmac = { version = "0.12", optional = true }
 +sha1 = { version = "0.10", optional = true }
 +pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] , optional = true }
@@ -84,9 +87,11 @@ Index: token2-piv-gui/src-tauri/Cargo.toml
 
  [profile.dev]
  incremental = true
-@@ -67,4 +81,4 @@ lto = true
+@@ -68,5 +83,5 @@ lto = true
  codegen-units = 1
 
  [target.'cfg(windows)'.dependencies]
 -windows = { version = "0.58", features = ["Win32_Graphics_Gdi", "Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_Security", "Win32_System_Threading"] }
+-keyroost-windevtree = { git = "https://github.com/token2/keyroost", package = "keyroost-windevtree", rev = "8d31f06fdeb518e02d2c4dba420fb4e90013c634" }
 +windows = { version = "0.58", features = ["Win32_Graphics_Gdi", "Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_Security", "Win32_System_Threading"], optional = true }
++keyroost-windevtree = { git = "https://github.com/token2/keyroost", package = "keyroost-windevtree", rev = "8d31f06fdeb518e02d2c4dba420fb4e90013c634", optional = true }

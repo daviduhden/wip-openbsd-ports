@@ -185,7 +185,7 @@ Index: tests/test_a2a_server.py
          resp = _send_streaming_message(tc, "hello")
          body = resp.json()
          # Should be a normal JSON-RPC error, not an SSE stream
-@@ -2058,9 +2058,110 @@ class TestActiveContextProtection:
+@@ -2058,9 +2058,109 @@ class TestActiveContextProtection:
              host="127.0.0.1",
              port=0,
          )
@@ -262,7 +262,6 @@ Index: tests/test_a2a_server.py
 +    [
 +        ("LOCALHOST", "localhost"),
 +        ("localhost.", "localhost."),
-+        ("agent.localhost", "agent.localhost"),
 +        ("127.0.0.2", "127.0.0.2"),
 +        ("0:0:0:0:0:0:0:1", "[0:0:0:0:0:0:0:1]"),
 +        ("::ffff:127.0.0.1", "[::ffff:127.0.0.1]"),

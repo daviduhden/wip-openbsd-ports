@@ -13,7 +13,8 @@ MODULES =	lang/python
 MODPY_PI =	Yes
 MODPY_PYBUILD =	setuptools
 
-RUN_DEPENDS =	devel/py-pydantic>=2.12.5,<3.0.0 \
+RUN_DEPENDS =	devel/py-certifi \
+		devel/py-pydantic>=2.12.5,<3.0.0 \
 		devel/py-sniffio \
 		devel/py-tenacity>=8.2.3,<9.2.0 \
 		devel/py-typing-extensions>=4.14.0,<5.0.0 \

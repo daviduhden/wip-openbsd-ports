@@ -1,0 +1,16 @@
+Do not read Linux /proc/<pid>/exe on OpenBSD.
+Keep proc executable lookup enabled on other Unix hosts.
+
+Index: internal/pinentry/platform_unix.go
+--- internal/pinentry/platform_unix.go.orig
++++ internal/pinentry/platform_unix.go
+@@ -2,6 +2,8 @@
+ 
+ package pinentry
+ 
++import "runtime"
++
+ // procExeSupported reports whether /proc/<pid>/exe can be read to resolve
+ // a process executable when the process table does not provide a path.
+-const procExeSupported = true
++var procExeSupported = runtime.GOOS != "openbsd"

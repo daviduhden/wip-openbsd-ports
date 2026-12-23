@@ -1,7 +1,7 @@
 COMMENT =		coding agent with a rich terminal UI
 
 MODGO_MODNAME =		github.com/charmbracelet/crush
-MODGO_VERSION =		v1.0.0
+MODGO_VERSION =		v1.1.0
 
 DISTNAME =		crush-${MODGO_VERSION}
 WRKDIST = 		${WRKDIR}/${MODGO_MODNAME}@${MODGO_VERSION}
@@ -18,7 +18,7 @@ WANTLIB += c pthread
 MODULES =		lang/go
 
 # go.mod declares this compiler minimum; keep GOTOOLCHAIN=local.
-BUILD_DEPENDS +=		lang/go>=1.27.4
+BUILD_DEPENDS +=		lang/go>=1.27.5
 
 # The grep and glob agent tools use ripgrep when it is available and fall
 # back to a pure-Go implementation otherwise. ripgrep is built with Rust,

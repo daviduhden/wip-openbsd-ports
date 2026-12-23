@@ -1,0 +1,20 @@
+Use OpenBSD ps(1) selection flags for the pinentry process list.
+OpenBSD -e displays the environment; -A selects every process.
+
+Index: internal/pinentry/proc.go
+--- internal/pinentry/proc.go.orig
++++ internal/pinentry/proc.go
+@@ -49,7 +49,12 @@ func psLister(ctx context.Context) ([]Pr
+ 	if runtime.GOOS == "windows" {
+ 		return nil, nil
+ 	}
+-	out, err := exec.CommandContext(ctx, "ps", "-eo", "pid=,comm=").Output()
++	args := []string{"-eo", "pid=,comm="}
++	if runtime.GOOS == "openbsd" {
++		// OpenBSD ps: -A selects all users/processes; -e means "environment".
++		args = []string{"-A", "-o", "pid=,comm="}
++	}
++	out, err := exec.CommandContext(ctx, "ps", args...).Output()
+ 	if err != nil {
+ 		return nil, fmt.Errorf("failed to list processes: %w", err)
+ 	}

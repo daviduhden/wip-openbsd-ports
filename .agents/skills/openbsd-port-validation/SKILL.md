@@ -60,7 +60,11 @@ directory: extract the pristine distfile, apply each `patches/patch-*` in
 sorted order with `patch -p0`, and compare the tree with the edited result.
 Also confirm that every `Index:` path exists and that no two patches target
 the same file. This proves application and duplicate detection statically; it
-does not replace `make patch` or a build.
+does not replace `make patch` or a build. For a collection-wide static-only
+audit, follow the report contract in
+[openbsd-port-security](../openbsd-port-security/SKILL.md); static patch
+replay, style checks and parser checks do not satisfy build, package or
+runtime validation stages.
 
 For shell or Makefile changes, run `sh -n` on every touched shell helper,
 `shellcheck -s sh` when available, and `perl -c` on touched Perl files. Search

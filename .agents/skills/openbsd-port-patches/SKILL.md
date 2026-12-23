@@ -104,6 +104,11 @@ Read [UPDATE.md](../../../docs/UPDATE.md) and the port's Makefile, existing patc
 12. During patch regeneration, do not expand an established context width or
     normalize blank-context lines; when upstream only shifted line numbers,
     update the affected hunk headers and preserve the remaining patch bytes.
+    This repository has both blank-context conventions: some patches write a
+    blank context line as an empty line and others keep its single-space
+    prefix. Detect the existing convention for each patch before generating
+    and preserve it; never apply a global whitespace-stripping rule to an
+    entire series.
     Inspect generated diffs for accidental changes, run
     `.agents/skills/openbsd-port-patches/scripts/check-patch-style.ksh` on
     every retained patch, and replay the complete sorted series against a

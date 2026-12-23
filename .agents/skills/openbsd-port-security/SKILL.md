@@ -335,14 +335,18 @@ Conversely, a full JIT runtime can reach an RWX code-range initialization
 even when a different builtins path uses RW-to-RX. Record both call paths
 and defer final ELF and kernel behavior to native validation.
 
-The final Markdown report must contain every port in a crypto/W^X/syscall/
-sandbox/patch matrix, individual compatibility and security findings, patch
-and official-change dispositions, preserved customizations, integration
-status and prioritized native checks. Record previous `exec`/`error` usage,
-removed promises, helper authority and remaining architecture blockers.
-Distinguish static compatibility, static corrections, partial implementation,
-design proposals, incompatibility and pending investigation. Never present
-an unimplemented design or a static review as a functioning sandbox.
+The final Markdown report must contain every port in the matrix
+`Port | LibreSSL | W^X | Syscalls | Sandbox | Parches` and give each port an
+A–E entry for compatibility, security/sandbox, patch disposition,
+integration/deferred metadata and native validation. Include individual
+compatibility and security findings, patch and official-change
+dispositions, preserved customizations, integration status, exact static
+commands and results, and prioritized native checks. Record previous and
+final `exec`/`error` usage separately, removed promises, helper authority
+and remaining architecture blockers. Distinguish static compatibility,
+static corrections, partial implementation, design proposals,
+incompatibility and pending investigation. Never present an unimplemented
+design or a static review as a functioning sandbox or passing native test.
 
 When a port strips GUI or helper dependencies from a CLI-only feature set,
 verify that every function body referencing an optional crate is cfg-gated,

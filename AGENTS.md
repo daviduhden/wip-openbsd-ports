@@ -115,7 +115,10 @@ update. The minimum policy is:
    archive, including patch releases.
    Preserve established smaller context widths and blank-context style; when
    upstream only shifted line numbers, update the affected hunk headers
-   instead of rewriting otherwise unchanged patch bytes. Do not normalize
+   instead of rewriting otherwise unchanged patch bytes. The repository
+   contains both empty-line and single-space blank-context conventions:
+   detect the existing convention per patch and preserve it instead of
+   applying one global normalization rule to a series. Do not normalize
    blank context or expand an established context width while regenerating;
    inspect each generated diff and run the complete sorted series against a
    pristine extraction with zero fuzz. When a local policy moves into a
@@ -144,12 +147,18 @@ update. The minimum policy is:
    before delivering an update with native regeneration deferred.
    Record the order of native regeneration and validation when consumers
    depend on an updated port or an exact package version.
-9. Report every inventoried port, including unchanged and blocked ones, with
-   local, official and selected versions, patch dispositions, adopted and
-   declined official changes, retained customizations, deferred files and
-   pending native checks. Static inspection is not build, package or runtime
-   evidence. Before removing scratch audit files, carry forward the source
-   identities and verification results needed to reproduce pending work.
+9. Continue through every inventoried port rather than stopping after the
+   first update or an analysis pass. A port blocked by an official
+   prerequisite or a maintained consumer bound stays in the report with the
+   excluded upstream version, exact requirement and blocker, while independent
+   ports proceed to completion in the same change. Report every inventoried
+   port, including unchanged and blocked ones, with local, official and
+   selected versions, patch dispositions, adopted and declined official
+   changes with reasons, retained customizations, deferred files with exact
+   OpenBSD regeneration targets, README review, and pending native checks.
+   Static inspection is not build, package or runtime evidence. Before
+   removing scratch audit files, carry forward the source identities and
+   verification results needed to reproduce pending work.
 
 ## Mandatory compatibility and sandbox review
 
@@ -211,7 +220,14 @@ Report proposed isolation as a design, not as an implemented sandbox. New
 policies must never contain `exec` or `error`, even through configurable
 strings, macros or `execpromises`; investigate existing uses and document
 blocked architectures without introducing an unrestricted execution broker.
-The security skill owns the detailed lifecycle, dependency and review gates.
+The final Markdown report must cover every inventoried port, including
+unchanged and blocked ones, using the matrix columns
+`Port | LibreSSL | W^X | Syscalls | Sandbox | Parches` and an A–E finding
+entry per port for compatibility, security/sandbox, patch disposition,
+integration/deferred metadata and native validation. Record prior and final
+`exec`/`error` status separately, rank unresolved risks, state the exact
+static checks run and name deferred OpenBSD regeneration targets. The
+security skill owns the detailed lifecycle, dependency and review gates.
 
 ## Shell and Makefile hygiene
 

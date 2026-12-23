@@ -278,17 +278,34 @@ separate testsuite archives named by `distinfo`.
 For each row, record local/official/selected versions, exact source
 references, retained customizations, adopted and declined official changes,
 patch dispositions, deferred generated files and pending native checks.
+The final collection report is a table with one row per inventoried port,
+including unchanged and blocked rows, and columns for the port, previous
+local version/revision, official `-current` version, selected upstream
+version and package revision, regenerated/added/removed patches, adopted
+official changes, declined official changes with reasons, retained
+customizations, deferred generated files with exact native regeneration
+targets, README review, and known issues or pending checks. State the
+immutable official snapshot revision and date used.
 An official update between the local and upstream versions is an input to
 the final upstream update, not a reason to stop at the official version.
+Do not stop after analysis or after the first port: continue independent
+updates while recording any port blocked by an official prerequisite or
+maintained consumer bound with its excluded upstream version, exact
+requirement and blocker.
 Regenerate every retained patch even if the official port has not moved;
 use the patch skill's pristine-source and full-series checks. A prior review
 does not carry over to a new tag, including a patch release: re-run the
 series check against the selected archive. Preserve an established smaller
 context width and patch byte representation when only line numbers shifted;
 update those headers rather than rewriting unchanged bytes for cosmetic diff
-output. Do not bump a version before the selected source and its
-compatibility changes have been reviewed. Report unresolved ports as
-incomplete rather than hiding them behind a repository-wide success claim.
+output. The repository contains both empty-line and single-space blank-context
+styles; detect and preserve each patch's existing convention instead of
+normalizing a whole series, and record byte-identical regenerated patches
+separately from changed or removed ones. Do not bump a version before the
+selected source and its compatibility changes have been reviewed. Report
+unresolved ports as incomplete rather than hiding them behind a
+repository-wide success claim. Keep static verification results separate
+from native OpenBSD build, package and runtime checks.
 
 A collection-wide latest-stable request supersedes an older local
 compatibility selection unless a maintained consumer bound or an official

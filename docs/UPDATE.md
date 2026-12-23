@@ -87,7 +87,12 @@ aid only: manual ports, lookup failures, rate limits and prereleases need
 individual upstream checks, and a registry's latest field is not proof of the
 selected stable source. Preserve established patch context widths and update
 only affected hunk headers when upstream line numbers move; remove obsolete
-per-file patches when a shared helper takes over their policy.
+per-file patches when a shared helper takes over their policy. The repository
+contains both empty-line and single-space blank-context patch styles; detect
+and preserve each patch's existing convention rather than normalizing a whole
+series. During a collection-wide update, continue through every inventoried
+port, record blocked ports with their excluded upstream version and exact
+blocker, and report the immutable official `-current` snapshot revision used.
 
 1. Copy the port into the ports tree if it is not there yet:
 

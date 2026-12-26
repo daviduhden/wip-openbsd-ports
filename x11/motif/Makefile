@@ -3,6 +3,7 @@ COMMENT =	Motif toolkit
 GH_ACCOUNT =	thentenaar
 GH_PROJECT =	motif
 GH_TAGNAME =	v2.6.0
+REVISION =	4
 
 SHARED_LIBS +=  Xm                   6.4      # 5.2
 SHARED_LIBS +=  Mrm                  4.4      # 5.2
@@ -30,8 +31,7 @@ CONFIGURE_STYLE = autoreconf
 AUTORECONF =	./autogen.sh
 AUTOCONF_VERSION =	2.73
 AUTOMAKE_VERSION =	1.16
-CONFIGURE_ARGS =	--with-xft \
-		--with-jpeg \
+CONFIGURE_ARGS =	--with-jpeg \
 		--with-png \
 		--enable-demos
 CONFIGURE_ENV =	CPPFLAGS='-I${X11BASE}/include -I${LOCALBASE}/include' \
@@ -45,6 +45,6 @@ post-install:
 	cd ${PREFIX}/man/man5 && sed -i '/^\.TH/s|file formats|5|' *.5
 	mv ${PREFIX}/man/man4/mwmrc.4 ${PREFIX}/man/man5/mwmrc.5
 # demo programs
-	mv ${PREFIX}/share/Xm ${PREFIX}/lib/Xm
+	mv ${PREFIX}/share/motif/demos ${PREFIX}/lib/Xm
 
 .include <bsd.port.mk>

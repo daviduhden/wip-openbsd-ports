@@ -1,0 +1,18 @@
+Restrict the OpenBSD markscribe binary before reading templates.
+Allow only user-selected output writes and required network access.
+
+Index: main.go
+--- main.go.orig
++++ main.go
+@@ -31,6 +31,11 @@ func main() {
+ 		os.Exit(1)
+ 	}
+
++	if err := restrictProcess(*write != ""); err != nil {
++		fmt.Fprintln(os.Stderr, "markscribe: pledge:", err)
++		os.Exit(1)
++	}
++
+ 	tplIn, err := os.ReadFile(flag.Args()[0])
+ 	if err != nil {
+ 		fmt.Println("Can't read file:", err)

@@ -1,0 +1,13 @@
+Keep markscribe building on platforms without OpenBSD pledge.
+
+Index: pledge_other.go
+--- /dev/null
++++ pledge_other.go
+@@ -0,0 +1,7 @@
++//go:build !openbsd
++
++package main
++
++func restrictProcess(bool) error {
++	return nil
++}

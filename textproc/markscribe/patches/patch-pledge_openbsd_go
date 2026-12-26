@@ -1,0 +1,40 @@
+Restrict the OpenBSD markscribe binary to stdio, read paths, and
+network name resolution; add write promises only for -write.
+Use the pledge system call directly to avoid a module dependency.
+
+Index: pledge_openbsd.go
+--- /dev/null
++++ pledge_openbsd.go
+@@ -0,0 +1,32 @@
++//go:build openbsd
++
++package main
++
++import (
++	"syscall"
++	"unsafe"
++)
++
++// SYS_PLEDGE is 108 on every supported OpenBSD architecture.
++const syscallPledge = 108
++
++func restrictProcess(writeFile bool) error {
++	promises := "stdio rpath inet dns"
++	if writeFile {
++		promises += " wpath cpath"
++	}
++	p, err := syscall.BytePtrFromString(promises)
++	if err != nil {
++		return err
++	}
++	_, _, errno := syscall.Syscall(
++		syscallPledge,
++		uintptr(unsafe.Pointer(p)),
++		0,
++		0,
++	)
++	if errno != 0 {
++		return errno
++	}
++	return nil
++}

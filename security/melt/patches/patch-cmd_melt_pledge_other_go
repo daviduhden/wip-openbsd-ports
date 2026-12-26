@@ -1,0 +1,13 @@
+Keep melt building on platforms without OpenBSD pledge.
+
+Index: cmd/melt/pledge_other.go
+--- /dev/null
++++ cmd/melt/pledge_other.go
+@@ -0,0 +1,7 @@
++//go:build !openbsd
++
++package main
++
++func restrictProcess() error {
++	return nil
++}

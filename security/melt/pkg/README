@@ -1,0 +1,11 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+Melt installs a pledge(2) policy on OpenBSD before running commands. It
+permits stdio, local key-file reads, atomic key-file creation and terminal
+passphrase prompts. It does not permit network access or subprocess execution.
+There is no unveil policy because restore and backup paths are user-selected;
+the policy is a syscall boundary, not filesystem confinement. Treat seed
+phrases and private keys as sensitive and keep the terminal secure. Native
+OpenBSD validation remains required.

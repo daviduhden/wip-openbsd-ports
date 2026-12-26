@@ -1,6 +1,6 @@
 COMMENT =		back up and restore SSH keys with seed words
 
-REVISION =	0
+REVISION =	1
 
 MODGO_MODNAME =		github.com/charmbracelet/melt
 MODGO_VERSION =		v0.6.2

@@ -1,0 +1,16 @@
+Restrict the OpenBSD melt binary to local files and terminal IO.
+No network or subprocess execution is used.
+
+Index: cmd/melt/pledge_openbsd.go
+--- /dev/null
++++ cmd/melt/pledge_openbsd.go
+@@ -0,0 +1,9 @@
++//go:build openbsd
++
++package main
++
++import "golang.org/x/sys/unix"
++
++func restrictProcess() error {
++	return unix.PledgePromises("stdio rpath wpath cpath tty")
++}

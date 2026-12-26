@@ -1,4 +1,6 @@
 Write restored keys atomically without following destination symlinks.
+Restrict the OpenBSD binary after configuration parsing.
+Allow local key reads, atomic key writes and terminal prompts only.
 
 Index: cmd/melt/main.go
 --- cmd/melt/main.go.orig
@@ -9,17 +11,28 @@ Index: cmd/melt/main.go
  	"os"
 +	"path/filepath"
  	"strings"
- 
+
  	"github.com/charmbracelet/lipgloss"
-@@ -297,17 +298,37 @@ func restoreToWriter(w io.Writer) func(p
- 
+@@ -172,6 +173,10 @@ func init() {
+ }
+
+ func main() {
++	if err := restrictProcess(); err != nil {
++		fmt.Fprintln(os.Stderr, "melt: pledge:", err)
++		os.Exit(1)
++	}
+ 	if err := rootCmd.Execute(); err != nil {
+ 		os.Exit(1)
+ 	}
+@@ -297,17 +302,37 @@ func restoreToWriter(w io.Writer) func(p
+
  func restoreToFiles(path string) func(pem, pub []byte) error {
  	return func(pem, pub []byte) error {
 -		if err := os.WriteFile(path, pem, 0o600); err != nil { //nolint: gomnd
 +		if err := writeKeyFile(path, pem); err != nil {
  			return fmt.Errorf("failed to write private key: %w", err)
  		}
- 
+
 -		if err := os.WriteFile(path+".pub", pub, 0o600); err != nil { //nolint: gomnd
 +		if err := writeKeyFile(path+".pub", pub); err != nil {
  			return fmt.Errorf("failed to write public key: %w", err)
@@ -27,7 +40,7 @@ Index: cmd/melt/main.go
  		return nil
  	}
  }
- 
+
 +func writeKeyFile(path string, data []byte) error {
 +	file, err := os.CreateTemp(filepath.Dir(path), ".melt-key-*")
 +	if err != nil {

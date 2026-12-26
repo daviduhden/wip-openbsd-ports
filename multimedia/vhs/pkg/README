@@ -14,7 +14,8 @@ dropping privileges.
 Each served session uses a private temporary directory instead of a
 predictable name in /tmp. vhs publish is an explicit opt-in that sends a
 recorded GIF to ghost.charm.sh over SSH with trust-on-first-use host-key
-enrollment; review that privacy implication before using it.
+enrollment; a failed known_hosts write aborts publish instead of
+accepting the host key. Review that privacy implication before using it.
 
 The port executes bash and ffmpeg by design and has no pledge/unveil
 policy because an exec-free policy cannot preserve its PTY workflow.

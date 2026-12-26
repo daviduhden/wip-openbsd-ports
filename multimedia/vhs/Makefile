@@ -4,6 +4,7 @@ MODGO_MODNAME =		charm.land/vhs/v2
 MODGO_VERSION =		v2.0.1
 
 DISTNAME =		vhs-${MODGO_VERSION}
+REVISION =		1
 
 CATEGORIES =		multimedia
 

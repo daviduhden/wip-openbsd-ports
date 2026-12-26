@@ -1,0 +1,17 @@
+Fail closed when the TOFU known_hosts entry cannot be written.
+Do not accept a host key that was not persisted for verification.
+
+Index: publish.go
+--- publish.go.orig
++++ publish.go
+@@ -89,7 +89,9 @@ func hostKeyCallback(path string) ssh.Ho
+ 					return fmt.Errorf("possible man-in-the-middle attack: %w", err)
+ 				}
+ 				// if want is empty, it means the host was not in the known_hosts file, so lets add it there.
+-				_, _ = fmt.Fprintln(kh, knownhosts.Line([]string{hostname}, key))
++				if _, err := fmt.Fprintln(kh, knownhosts.Line([]string{hostname}, key)); err != nil {
++					return fmt.Errorf("failed to persist host key: %w", err)
++				}
+ 				return nil
+ 			}
+ 			return fmt.Errorf("failed to check known_hosts: %w", err)

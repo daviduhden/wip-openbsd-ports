@@ -1,6 +1,7 @@
 Use native LibreSSL checks for peer identity and chain errors.
 Keep certificate storage immutable and release references correctly.
 Fail closed when configured CA or client certificate loading fails.
+Require a full numeric address before X509_check_ip_asc.
 
 Index: WWW/Library/Implementation/HTTLS.c
 --- WWW/Library/Implementation/HTTLS.c.orig
@@ -174,7 +175,7 @@ Index: WWW/Library/Implementation/HTTLS.c
      char *all_cns = NULL;
      int status;
  
-@@ -834,9 +864,20 @@ static BOOL cert_valid(SSL * handle, cha
+@@ -834,9 +864,27 @@ static BOOL cert_valid(SSL * handle, cha
  #endif
  
      peer_cert = (X509 *) SSL_get_peer_certificate(handle);
@@ -182,10 +183,17 @@ Index: WWW/Library/Implementation/HTTLS.c
 +	return FALSE;
 +
 +#ifdef LYNX_HAVE_X509_CHECK_HOST
-+    status = X509_check_ip_asc(peer_cert, host, 0);
-+    if (status == -2)
-+	status = X509_check_host(peer_cert, host, strlen(host),
-+				 0, NULL);
++    {
++	struct in_addr addr4;
++	struct in6_addr addr6;
++
++	if (inet_pton(AF_INET, host, &addr4) == 1 ||
++	    inet_pton(AF_INET6, host, &addr6) == 1)
++	    status = X509_check_ip_asc(peer_cert, host, 0);
++	else
++	    status = X509_check_host(peer_cert, host, strlen(host),
++				     0, NULL);
++    }
 +    status = (status == 1) ? 2 : 1;
 +    if (status == 1)
 +	HTSACopy(&all_cns, "certificate SAN mismatch");
@@ -196,7 +204,7 @@ Index: WWW/Library/Implementation/HTTLS.c
      status = parse_cns(ssl_dn, host, &all_cns);
      if (status < 2) {
  	int s2;
-@@ -844,6 +885,7 @@ static BOOL cert_valid(SSL * handle, cha
+@@ -844,6 +892,7 @@ static BOOL cert_valid(SSL * handle, cha
  	s2 = altname_valid(peer_cert, host, &all_cns);
  	status = MAX(status, s2);
      }
@@ -204,7 +212,7 @@ Index: WWW/Library/Implementation/HTTLS.c
  
      msg = NULL;
      switch (status) {
-@@ -872,6 +914,7 @@ static BOOL cert_valid(SSL * handle, cha
+@@ -872,6 +921,7 @@ static BOOL cert_valid(SSL * handle, cha
      if (!HTForcedPrompt(ssl_noprompt, msg, NO)) {
  	FREE(msg);
  	FREE(all_cns);
@@ -212,7 +220,7 @@ Index: WWW/Library/Implementation/HTTLS.c
  	return FALSE;
      }
  
-@@ -883,6 +926,7 @@ static BOOL cert_valid(SSL * handle, cha
+@@ -883,6 +933,7 @@ static BOOL cert_valid(SSL * handle, cha
    success:
      show_cert_issuer(peer_cert);
      FREE(all_cns);
@@ -220,7 +228,7 @@ Index: WWW/Library/Implementation/HTTLS.c
      return TRUE;
  }
  
-@@ -893,19 +937,31 @@ SSL *HTSSLConnect(int fd, const char *ur
+@@ -893,19 +944,31 @@ SSL *HTSSLConnect(int fd, const char *ur
      int status;
  
      handle = HTGetSSLHandle();

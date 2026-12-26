@@ -1,10 +1,23 @@
 Check ML-KEM setup and key operations during NTCP2 handshakes so
 failures abort the handshake instead of using invalid key material.
+Enable ML-KEM-1024 NTCP2 handshakes with LibreSSL.
 
 Index: libi2pd/NTCP2.cpp
 --- libi2pd/NTCP2.cpp.orig
 +++ libi2pd/NTCP2.cpp
-@@ -163,7 +163,7 @@ namespace transport
+@@ -58,11 +58,9 @@ namespace transport
+             case 4:
+                  m_CryptoType = i2p::data::CRYPTO_KEY_TYPE_ECIES_MLKEM768_X25519_AEAD;
+             break;
+-#ifndef LIBRESSL_VERSION_NUMBER
+             case 5:
+                  m_CryptoType = i2p::data::CRYPTO_KEY_TYPE_ECIES_MLKEM1024_X25519_AEAD;
+             break;
+-#endif
+             default:
+                 m_CryptoType = i2p::data::CRYPTO_KEY_TYPE_ECIES_X25519_AEAD;
+                 m_IsLongPadding = false;
+@@ -163,7 +161,7 @@ namespace transport
              encryption.Encrypt (pub, 32, m_IV, m_Buffer); // X
              //  ML-KEM encap_key
              m_PQKeys = i2p::crypto::CreateMLKEMKeys (m_CryptoType);
@@ -13,7 +26,7 @@ Index: libi2pd/NTCP2.cpp
          }
          else
              encryption.Encrypt (GetPub (), 32, m_IV, m_Buffer); // X
-@@ -183,7 +183,7 @@ namespace transport
+@@ -183,7 +181,7 @@ namespace transport
              // ML-KEM frame
              auto keyLen = i2p::crypto::GetMLKEMPublicKeyLen (m_CryptoType);
  			std::vector<uint8_t> encapsKey(keyLen);
@@ -22,7 +35,7 @@ Index: libi2pd/NTCP2.cpp
  			// encrypt encapsKey
  			if (!Encrypt (encapsKey.data (), m_Buffer + offset, keyLen))
  			{
-@@ -255,12 +255,13 @@ namespace transport
+@@ -255,12 +253,13 @@ namespace transport
  		maxPaddingLength -= 64;
  		size_t maxMsgSize = m_MaxMsgSize;
  #if OPENSSL_PQ
@@ -38,7 +51,7 @@ Index: libi2pd/NTCP2.cpp
  			if (!Encrypt (kemCiphertext.data (), m_Buffer + offset, cipherTextLen))
  			{
  				LogPrint (eLogWarning, "NTCP2: SessionCreated ML-KEM ciphertext section AEAD encryption failed");
-@@ -378,7 +379,7 @@ namespace transport
+@@ -378,7 +377,7 @@ namespace transport
                  MixHash (m_Buffer + offset, keyLen + 16);
                  offset += keyLen + 16;
                  m_PQKeys = i2p::crypto::CreateMLKEMKeys (m_CryptoType);
@@ -47,7 +60,7 @@ Index: libi2pd/NTCP2.cpp
              }
          }
  #endif
-@@ -450,8 +451,9 @@ namespace transport
+@@ -450,8 +449,9 @@ namespace transport
  			return false;
  		}
  #if OPENSSL_PQ
@@ -58,7 +71,7 @@ Index: libi2pd/NTCP2.cpp
  			// decrypt kem_ciphertext  frame
  			size_t cipherTextLen = i2p::crypto::GetMLKEMCipherTextLen (m_CryptoType);
  			std::vector<uint8_t> kemCiphertext(cipherTextLen);
-@@ -465,7 +467,7 @@ namespace transport
+@@ -465,7 +465,7 @@ namespace transport
  			offset += cipherTextLen + 16;
  			// decaps
  			uint8_t sharedSecret[32];
@@ -67,7 +80,7 @@ Index: libi2pd/NTCP2.cpp
  			MixKey (sharedSecret);
  		}
  #endif
-@@ -2318,7 +2320,7 @@ namespace transport
+@@ -2318,7 +2318,7 @@ namespace transport
  	{
  #if OPENSSL_PQ
  #ifdef LIBRESSL_VERSION_NUMBER

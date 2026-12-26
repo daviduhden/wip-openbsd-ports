@@ -9,7 +9,8 @@ PERMIT_PACKAGE =	Yes
 
 WANTLIB +=	${MODCARGO_WANTLIB} crypto m ssl
 
-DISTNAME =	maturin-1.17.0
+DISTNAME =	maturin-1.17.1
+REVISION =	1
 SITES =		https://files.pythonhosted.org/packages/source/m/maturin/
 
 MODULES =	devel/cargo

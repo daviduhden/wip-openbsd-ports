@@ -1,0 +1,42 @@
+Take the address of the OpenBSD standard FILE objects.
+The libc symbols are FILE arrays, not pointers to FILE.
+
+Index: src/uu/stdbuf/src/libstdbuf/src/libstdbuf.rs
+--- src/uu/stdbuf/src/libstdbuf/src/libstdbuf.rs.orig
++++ src/uu/stdbuf/src/libstdbuf/src/libstdbuf.rs
+@@ -32,9 +32,9 @@ pub unsafe extern "C" fn __stdbuf_get_st
+     #[cfg(target_os = "openbsd")]
+     {
+         unsafe extern "C" {
+-            static mut __stdin: *mut FILE;
++            static mut __stdin: FILE;
+         }
+-        unsafe { __stdin }
++        unsafe { core::ptr::addr_of_mut!(__stdin) }
+     }
+
+     #[cfg(target_os = "netbsd")]
+@@ -95,9 +95,9 @@ pub unsafe extern "C" fn __stdbuf_get_st
+     #[cfg(target_os = "openbsd")]
+     {
+         unsafe extern "C" {
+-            static mut __stdout: *mut FILE;
++            static mut __stdout: FILE;
+         }
+-        unsafe { __stdout }
++        unsafe { core::ptr::addr_of_mut!(__stdout) }
+     }
+
+     #[cfg(target_os = "netbsd")]
+@@ -158,9 +158,9 @@ pub unsafe extern "C" fn __stdbuf_get_st
+     #[cfg(target_os = "openbsd")]
+     {
+         unsafe extern "C" {
+-            static mut __stderr: *mut FILE;
++            static mut __stderr: FILE;
+         }
+-        unsafe { __stderr }
++        unsafe { core::ptr::addr_of_mut!(__stderr) }
+     }
+
+     #[cfg(target_os = "netbsd")]

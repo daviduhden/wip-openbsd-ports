@@ -2,6 +2,7 @@ COMMENT =	alternative implementation of GNU coreutils
 
 GH_PROJECT =	coreutils
 GH_TAGNAME =	0.13.0
+REVISION =	1
 
 WANTLIB += ${MODCARGO_WANTLIB} m
 
@@ -51,7 +52,7 @@ do-install:
 .endfor
 	${INSTALL_PROGRAM} ${MODCARGO_TARGET_DIR}/release/test ${PREFIX}/bin/'uu-['
 	${INSTALL_DATA_DIR} ${PREFIX}/libexec/uutils-coreutils
-	${INSTALL_DATA} ${MODCARGO_TARGET_DIR}/release/deps/libstdbuf.so \
+	${INSTALL_DATA} ${MODCARGO_TARGET_DIR}/release/libstdbuf.so \
 		${PREFIX}/libexec/uutils-coreutils/
 
 	env WRKSRC=${WRKSRC} PREFIX=${PREFIX} \

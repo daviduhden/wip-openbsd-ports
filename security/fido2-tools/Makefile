@@ -3,6 +3,7 @@ COMMENT =	FIDO2 command-line tools
 V =		1.17.0
 DISTNAME =	libfido2-${V}
 PKGNAME =	fido2-tools-${V}
+REVISION =	1
 SITES =	https://developers.yubico.com/libfido2/Releases/
 
 CATEGORIES =	security
@@ -11,7 +12,7 @@ HOMEPAGE =	https://github.com/Yubico/libfido2
 # BSD 2-Clause
 PERMIT_PACKAGE =	Yes
 
-WANTLIB +=	cbor crypto fido2 z
+WANTLIB +=	c cbor crypto fido2 z
 
 MODULES =	devel/cmake
 COMPILER =	base-clang

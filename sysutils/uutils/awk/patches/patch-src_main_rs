@@ -1,0 +1,35 @@
+Restrict the pinned awk subset before opening scripts or input files.
+Allow file writes only for --pretty-print; leave the library unpledged.
+
+Index: src/main.rs
+--- src/main.rs.orig
++++ src/main.rs
+@@ -43,6 +43,28 @@ fn uu_main() -> Result<(), Box<dyn Error
+         }
+     };
+
++    #[cfg(target_os = "openbsd")]
++    {
++        unsafe extern "C" {
++            fn pledge(
++                promises: *const std::ffi::c_char,
++                execpromises: *const std::ffi::c_char,
++            ) -> std::ffi::c_int;
++        }
++
++        // Current awk code only reads scripts and inputs, uses the terminal
++        // and optionally writes --pretty-print output; no command execution.
++        let promises = if args.pretty_print.is_some() {
++            c"stdio rpath wpath cpath tty"
++        } else {
++            c"stdio rpath tty"
++        };
++        if unsafe { pledge(promises.as_ptr(), std::ptr::null()) } == -1 {
++            eprintln!("awk: pledge: {}", std::io::Error::last_os_error());
++            std::process::exit(2);
++        }
++    }
++
+     let rt_arena = Bump::with_capacity(4000); // 4KB minus metadata-ish
+     let (mut cg, metadata, diagnostics) = {
+         let ast_arena = Bump::with_capacity(4000);

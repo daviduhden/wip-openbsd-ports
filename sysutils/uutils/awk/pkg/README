@@ -1,0 +1,13 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+The uu-awk executable installs a pledge(2) policy on OpenBSD before reading
+scripts or input files. It permits stdio, readable input paths, terminal
+access and, only with --pretty-print, file creation and writing. The current
+implementation does not execute external commands; that execution path remains
+unavailable under the policy. The library entry points leave process policy to
+the caller. There is no unveil policy: user-selected paths remain readable
+under normal permissions. Redirection and pipe features are incomplete
+upstream and must be re-audited if implemented. Native OpenBSD validation
+remains required.

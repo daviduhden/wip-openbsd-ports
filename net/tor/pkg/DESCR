@@ -3,11 +3,13 @@ protects TCP streams: web browsing, instant messaging, irc, ssh, etc.
 
 On OpenBSD, the packaged default torrc enables Sandbox 1, which applies
 unveil(2) and pledge(2). The process running Tor does not receive pledge's
-exec or error promise. Managed pluggable transports (ClientTransportPlugin
-or ServerTransportPlugin with exec) are therefore rejected by Tor while
-Sandbox is enabled. External SOCKS4/SOCKS5 client proxies and external server
-proxies do not require Tor to execute a program and remain supported under
-the sandbox profile when their endpoints are accessible.
+exec or error promise; prot_exec is granted for the compiled HashX
+proof-of-work memory transition, which does not allow execve(2). Managed
+pluggable transports (ClientTransportPlugin or ServerTransportPlugin with
+exec) are therefore rejected by Tor while Sandbox is enabled. External
+SOCKS4/SOCKS5 client proxies and external server proxies do not require
+Tor to execute a program and remain supported under the sandbox profile
+when their endpoints are accessible.
 
 The rc.d(8) script starts tor as the unprivileged _tor user through
 daemon_user and lets rc.subr handle backgrounding. The packaged torrc does

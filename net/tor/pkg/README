@@ -11,9 +11,10 @@ Sandbox profile
 When Sandbox 1 is enabled, the OpenBSD port unveils only the packaged
 configuration and data paths, the resolver and time files, the packaged
 GeoIP files under /usr/local/share/tor, /dev/urandom and /dev/log. The
-final pledge policy is exec-free and does not grant error, exec or proc.
-Managed pluggable transports that require Tor to launch helper programs
-are therefore unavailable.
+final pledge policy grants neither error, exec nor proc. It grants
+prot_exec for the compiled HashX proof-of-work path, which uses RW-to-RX
+mappings and does not allow execve(2). Managed pluggable transports that
+require Tor to launch helper programs are therefore unavailable.
 
 Custom DataDirectory, %include or hidden-service paths outside that fixed
 list are denied. Keep custom layouts outside Sandbox, accepting the loss

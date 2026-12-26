@@ -1,4 +1,7 @@
 Cover /etc/localtime and packaged GeoIP files in the OpenBSD profile.
+Drop the unused dpath promise; cpath covers file and directory changes.
+Allow RW-to-RX mappings for compiled HashX proof-of-work code via
+prot_exec without granting exec or error.
 
 Index: src/lib/sandbox/sandbox.c
 --- src/lib/sandbox/sandbox.c.orig
@@ -63,7 +66,7 @@ Index: src/lib/sandbox/sandbox.c
 +    log_warn(LD_GENERAL, "unveil lock failed: %s", strerror(errno));
 +    return -1;
 +  }
-+  if (pledge("stdio rpath wpath cpath dpath fattr flock inet dns unix",
++  if (pledge("stdio rpath wpath cpath fattr flock inet dns unix prot_exec",
 +             NULL) == -1) {
 +    log_warn(LD_GENERAL, "pledge failed: %s", strerror(errno));
 +    return -1;

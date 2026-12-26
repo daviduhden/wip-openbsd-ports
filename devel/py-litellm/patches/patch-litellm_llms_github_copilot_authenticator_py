@@ -1,0 +1,44 @@
+Store GitHub Copilot access tokens in an owner-only file.
+
+Index: litellm/llms/github_copilot/authenticator.py
+--- litellm/llms/github_copilot/authenticator.py.orig
++++ litellm/llms/github_copilot/authenticator.py
+@@ -3,6 +3,7 @@ import json
+ import os
+ import time
+ from collections.abc import Mapping
++from pathlib import Path
+ from typing import (
+     TYPE_CHECKING,
+     Final,
+@@ -18,6 +19,7 @@ from litellm._logging import verbose_log
+ from litellm.caching.in_memory_cache import InMemoryCache
+ from litellm.constants import GITHUB_COPILOT_DEFAULT_HOST, GITHUB_COPILOT_USER_SESSION_TTL_SECONDS
+ from litellm.litellm_core_utils.asyncify import can_block_current_thread
++from litellm.litellm_core_utils.private_json import ensure_private_dir, write_private_bytes
+ from litellm.llms.custom_httpx.http_handler import get_httpx_client
+
+ from .common_utils import (
+@@ -179,8 +181,8 @@ class Authenticator:
+             try:
+                 access_token = self._login()
+                 try:
+-                    with open(self.access_token_file, "w") as f:
+-                        f.write(access_token)
++                    self._ensure_token_dir()
++                    write_private_bytes(self.access_token_file, access_token.encode("utf-8"))
+                 except OSError:
+                     verbose_logger.error("Error saving access token to file")
+                 return access_token
+@@ -216,9 +218,8 @@ class Authenticator:
+         return access_token or None
+
+     def _ensure_token_dir(self) -> None:
+-        """Ensure the token directory exists."""
+-        if not os.path.exists(self.token_dir):
+-            os.makedirs(self.token_dir, exist_ok=True)
++        """Ensure the token directory exists with owner-only permissions."""
++        ensure_private_dir(Path(self.token_dir))
+
+     def _get_github_headers(self, access_token: str | None = None) -> dict[str, str]:
+         """

@@ -1,0 +1,16 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+LiteLLM is installed as a Python library without its proxy command-line
+entry points. Callers remain responsible for network access, credentials,
+and OpenBSD process policy.
+
+The local patches make explicitly configured CA bundles fail closed in
+Python and Rust HTTP clients, make ChatGPT and GitHub Copilot OAuth token
+files owner-private with atomic replacement, and remove hard-coded TLS
+verification overrides from GigaChat authentication and file operations.
+An explicit caller ssl_verify=False remains an opt-out.
+
+Native compilation, AWS-LC W^X behaviour, token file permissions, and
+custom-CA failure paths still require validation on OpenBSD.

@@ -1,0 +1,25 @@
+Honor configured TLS verification for GigaChat authentication.
+Remove hardcoded ssl_verify=False from token requests.
+
+Index: litellm/llms/gigachat/authenticator.py
+--- litellm/llms/gigachat/authenticator.py.orig
++++ litellm/llms/gigachat/authenticator.py
+@@ -57,8 +57,8 @@ def _get_scope() -> str:
+
+
+ def _get_http_client() -> HTTPHandler:
+-    """Get cached httpx client with SSL verification disabled."""
+-    return get_httpx_client(params={"ssl_verify": False})
++    """Get cached httpx client using configured TLS verification."""
++    return get_httpx_client()
+
+
+ def get_access_token(
+@@ -211,7 +211,6 @@ async def _request_token_async(
+     try:
+         client: Final = get_async_httpx_client(
+             llm_provider=LlmProviders.GIGACHAT,
+-            params={"ssl_verify": False},
+         )
+         response: Final = await client.post(auth_url, headers=headers, data=data, timeout=30)
+         response.raise_for_status()

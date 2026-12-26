@@ -1,9 +1,9 @@
 Use OpenBSD KERN_FILE snapshots to close inherited descriptors,
 including those above a lowered resource limit, while preserving
 standard streams, explicitly passed descriptors and CLOEXEC descriptors
-such as Rust's exec error pipe. Allocate storage before fork and block
-signal handlers while reading and consuming the child's snapshot; abort
-spawning on cleanup errors.
+such as Rust exec error pipes. Allocate storage before fork and block
+signal handlers while reading and consuming the snapshot; abort spawning
+on cleanup errors. Expose the cleanup helper to the core crate.
 
 Index: codex-rs/utils/pty/src/pty.rs
 --- codex-rs/utils/pty/src/pty.rs.orig
@@ -35,14 +35,14 @@ Index: codex-rs/utils/pty/src/pty.rs
 +// includes std::process's private CLOEXEC error pipe and concurrent parent opens.
 +// KERN_FILE requires an unpledged process.
 +#[cfg(target_os = "openbsd")]
-+pub(crate) struct OpenBsdFdCleanup {
++pub struct OpenBsdFdCleanup {
 +    mib: [libc::c_int; 6],
 +    descriptors: Vec<std::mem::MaybeUninit<libc::kinfo_file>>,
 +}
 +
 +#[cfg(target_os = "openbsd")]
 +impl OpenBsdFdCleanup {
-+    pub(crate) fn new() -> std::io::Result<Self> {
++    pub fn new() -> std::io::Result<Self> {
 +        let mut mib = [
 +            libc::CTL_KERN,
 +            libc::KERN_FILE,
@@ -87,7 +87,7 @@ Index: codex-rs/utils/pty/src/pty.rs
 +        Ok(Self { mib, descriptors })
 +    }
 +
-+    pub(crate) fn close_inherited_fds_except(
++    pub fn close_inherited_fds_except(
 +        &mut self,
 +        preserved_fds: &[RawFd],
 +    ) -> std::io::Result<()> {

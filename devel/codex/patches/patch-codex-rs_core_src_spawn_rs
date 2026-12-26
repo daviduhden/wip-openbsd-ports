@@ -1,0 +1,26 @@
+Close inherited descriptors before exec in OpenBSD shell children.
+Preserve explicitly attached descriptors and CLOEXEC error pipes.
+
+Index: codex-rs/core/src/spawn.rs
+--- codex-rs/core/src/spawn.rs.orig
++++ codex-rs/core/src/spawn.rs
+@@ -114,6 +114,10 @@ pub(crate) async fn spawn_child_async(re
+         let detach_from_tty = matches!(stdio_policy, StdioPolicy::RedirectForShellTool);
+         #[cfg(target_os = "linux")]
+         let parent_pid = libc::getpid();
++        #[cfg(target_os = "openbsd")]
++        let mut fd_cleanup = codex_utils_pty::pty::OpenBsdFdCleanup::new()?;
++        #[cfg(target_os = "openbsd")]
++        let preserve_fds = attached_fds.clone();
+         cmd.pre_exec(move || {
+             if detach_from_tty {
+                 codex_utils_pty::process_group::detach_from_tty()?;
+@@ -129,6 +133,8 @@ pub(crate) async fn spawn_child_async(re
+             // Close descriptors accidentally inherited by the child.
+             #[cfg(target_os = "macos")]
+             codex_utils_pty::pty::close_inherited_fds_except(&[]);
++            #[cfg(target_os = "openbsd")]
++            fd_cleanup.close_inherited_fds_except(&preserve_fds)?;
+             Ok(())
+         });
+     }

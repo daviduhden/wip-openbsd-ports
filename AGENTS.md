@@ -108,8 +108,12 @@ update. The minimum policy is:
    compatibility changes have been reviewed. Remove `REVISION` for a new
    upstream version, bump it for packaging-only changes, and keep a customized
    overlay's `REVISION` above the official effective value. Preserve an
-   explicit user-selected `REVISION = 0` and record the package-name collision
-   risk instead of overriding it. Use `EPOCH` only when version ordering
+   explicit user-selected `REVISION = 0` or `EPOCH = 0` and record the
+   package-name collision and ordering risk instead of overriding it. For an
+   explicit collection-wide reset, set every inventoried port's `REVISION` and
+   `EPOCH` to `0`, add missing declarations when requested, verify exactly one
+   declaration of each per Makefile, and record the revision/epoch ordering
+   risk in the handoff. Use nonzero `EPOCH` only when version ordering
    genuinely moves backwards.
 6. Regenerate every retained patch in an integral update, even for unchanged
    releases, including dependency patches under `files/<dependency>/` against

@@ -93,10 +93,21 @@ in `SUBST_VARS`. A port can use several at once.
    higher value, and recheck that rule before packaging. Record the official
    reference and verify every selected Makefile has exactly one declaration.
 
+   For an explicit collection-wide reset to `REVISION = 0` and `EPOCH = 0`,
+   update every port in the authoritative inventory, add missing declarations
+   when the request covers all ports, preserve the existing operator spacing
+   and unrelated lines, and verify every Makefile has exactly one `REVISION`
+   and one `EPOCH` declaration with value `0`. Do not interpret the request as
+   a version change or as removing local patches. Record the official
+   reference and the reset in the handoff.
+
    When preserving an existing worktree reset to zero, record the affected
    package ordering in the handoff. A lower revision may leave an installed
    higher-revision package ahead of the rebuilt overlay, and an epoch
-   decrease affects ordering independently of the revision.
+   decrease affects ordering independently of the revision. With both values
+   reset to zero, an installed package carrying a higher revision or epoch
+   must be removed or superseded deliberately before publishing; never hide
+   that ordering risk by silently restoring a nonzero value.
 
 4. Fetch and review the new inputs before extraction:
 

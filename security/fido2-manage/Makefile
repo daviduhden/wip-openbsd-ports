@@ -2,7 +2,8 @@ COMMENT =	FIDO2 authenticator management CLI
 
 V =		0.2.4
 DISTNAME =	fido2-manage-${V}
-REVISION =	1
+REVISION =	0
+EPOCH =	0
 GH_ACCOUNT =	token2
 GH_PROJECT =	fido2-manage
 GH_TAGNAME =	${V}

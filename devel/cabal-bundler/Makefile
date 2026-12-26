@@ -2,7 +2,8 @@ COMMENT =	use cabal solver to build standalone installation
 
 # https://github.com/phadej/cabal-extras/issues/37
 V =		0.1.20260207
-REVISION =	1
+REVISION =	0
+EPOCH =	0
 GH_ACCOUNT = 	blackgnezdo
 GH_COMMIT =	8cf734b8b4486b7f624ce6589faf50ea27092ce8
 GH_PROJECT =	cabal-extras

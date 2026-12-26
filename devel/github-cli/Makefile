@@ -1,7 +1,8 @@
 COMMENT =	command-line access to github pull requests, issues and more
 
 V =		2.108.0
-REVISION =	1
+REVISION =	0
+EPOCH =	0
 MODGO_MODNAME =	github.com/cli/cli/v${V:R:R}
 MODGO_VERSION =	v${V}
 

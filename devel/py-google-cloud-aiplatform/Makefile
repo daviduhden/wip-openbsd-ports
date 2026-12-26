@@ -3,7 +3,8 @@ COMMENT =	Vertex AI API client library
 MODPY_DISTV =	2.13.0
 DISTNAME =	google_cloud_aiplatform-${MODPY_DISTV}
 PKGNAME =	py-${DISTNAME:S/_/-/g}
-REVISION =	1
+REVISION =	0
+EPOCH =	0
 
 CATEGORIES =	devel
 

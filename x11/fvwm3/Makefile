@@ -2,7 +2,8 @@ COMMENT =	multiple virtual desktop window manager
 
 VERSION =	1.1.6
 DISTNAME =	fvwm3-${VERSION}
-REVISION =	1
+REVISION =	0
+EPOCH =	0
 
 CATEGORIES =     x11
 

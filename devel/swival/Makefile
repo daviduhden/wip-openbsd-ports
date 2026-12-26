@@ -7,7 +7,8 @@ MODPY_DISTV =		1.9.4
 GH_ACCOUNT =		swival
 GH_PROJECT =		swival
 GH_TAGNAME =		${MODPY_DISTV}
-REVISION =		2
+REVISION =		0
+EPOCH =		0
 
 CATEGORIES =		devel
 HOMEPAGE =		https://swival.dev/

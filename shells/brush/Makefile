@@ -8,7 +8,8 @@ V =			0.5.0
 # patches/patch-ptyprocess_src_lib_rs applies to a fixed, checksummed tree.
 PTYPROCESS_COMMIT =	fe9e796035fc63c99136b706aa86354fab73d4bc
 DISTNAME =		brush-${V}
-REVISION =		1
+REVISION =		0
+EPOCH =		0
 GH_ACCOUNT =		reubeno
 GH_PROJECT =		brush
 GH_TAGNAME =		brush-shell-v${V}

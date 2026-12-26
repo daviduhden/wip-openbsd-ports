@@ -3,7 +3,8 @@ COMMENT =	BM25 ranking algorithms for information retrieval
 MODPY_DISTV =	0.2.2
 DISTNAME =	rank_bm25-${MODPY_DISTV}
 PKGNAME =	py-${DISTNAME:S/_/-/}
-REVISION =       1
+REVISION =       0
+EPOCH =       0
 
 CATEGORIES =	textproc
 

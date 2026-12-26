@@ -4,7 +4,8 @@ MODGO_MODNAME =		github.com/charmbracelet/markscribe
 MODGO_VERSION =		v0.8.1
 
 DISTNAME =		markscribe-${MODGO_VERSION}
-REVISION =		1
+REVISION =		0
+EPOCH =		0
 
 CATEGORIES =		textproc
 

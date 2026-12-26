@@ -4,7 +4,7 @@ MODPY_DISTV =	8.9.0
 DISTNAME =	importlib_metadata-${MODPY_DISTV}
 PKGNAME =		py-${DISTNAME}
 REVISION =       0
-EPOCH =          1
+EPOCH =          0
 
 HOMEPAGE =		https://importlib-metadata.readthedocs.io/
 

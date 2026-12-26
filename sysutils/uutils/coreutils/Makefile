@@ -2,7 +2,8 @@ COMMENT =	alternative implementation of GNU coreutils
 
 GH_PROJECT =	coreutils
 GH_TAGNAME =	0.13.0
-REVISION =	1
+REVISION =	0
+EPOCH =	0
 
 WANTLIB += ${MODCARGO_WANTLIB} m
 

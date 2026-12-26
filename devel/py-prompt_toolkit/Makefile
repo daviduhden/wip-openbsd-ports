@@ -5,8 +5,8 @@ PORTROACH =	limit:^3\.0\.
 MODPY_DISTV =	3.0.53
 DISTNAME =	prompt_toolkit-${MODPY_DISTV}
 PKGNAME =	py-${DISTNAME}
-REVISION =       1
-EPOCH =		1
+REVISION =       0
+EPOCH =		0
 
 CATEGORIES =	devel
 

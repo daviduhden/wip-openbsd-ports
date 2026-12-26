@@ -9,7 +9,8 @@ GH_PROJECT =		xerj
 GH_TAGNAME =		v${V}
 # The upstream tag contains a hyphen; pkg(8) versions do not.
 PKGNAME =		xerj-1.0.0rc107
-REVISION =		1
+REVISION =		0
+EPOCH =		0
 
 CATEGORIES =		devel
 

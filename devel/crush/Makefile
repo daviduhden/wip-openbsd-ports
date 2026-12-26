@@ -2,7 +2,8 @@ COMMENT =		coding agent with a rich terminal UI
 
 MODGO_MODNAME =		github.com/charmbracelet/crush
 MODGO_VERSION =		v1.2.1
-REVISION =		1
+REVISION =		0
+EPOCH =		0
 
 DISTNAME =		crush-${MODGO_VERSION}
 WRKDIST = 		${WRKDIR}/${MODGO_MODNAME}@${MODGO_VERSION}

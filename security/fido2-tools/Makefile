@@ -3,7 +3,8 @@ COMMENT =	FIDO2 command-line tools
 V =		1.17.0
 DISTNAME =	libfido2-${V}
 PKGNAME =	fido2-tools-${V}
-REVISION =	1
+REVISION =	0
+EPOCH =	0
 SITES =	https://developers.yubico.com/libfido2/Releases/
 
 CATEGORIES =	security

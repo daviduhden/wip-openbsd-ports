@@ -3,7 +3,8 @@ COMMENT =	ASGI web server for Python
 MODPY_DISTV =	0.58.0
 DISTNAME =	uvicorn-${MODPY_DISTV}
 PKGNAME =	py-${DISTNAME}
-REVISION =	1
+REVISION =	0
+EPOCH =	0
 
 CATEGORIES =	www
 

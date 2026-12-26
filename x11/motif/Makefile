@@ -3,7 +3,8 @@ COMMENT =	Motif toolkit
 GH_ACCOUNT =	thentenaar
 GH_PROJECT =	motif
 GH_TAGNAME =	v2.6.0
-REVISION =	4
+REVISION =	0
+EPOCH =	0
 
 SHARED_LIBS +=  Xm                   6.4      # 5.2
 SHARED_LIBS +=  Mrm                  4.4      # 5.2

@@ -6,7 +6,8 @@ GH_PROJECT =		xmrig
 GH_TAGNAME =		v${V}
 DISTNAME =		xmrig-${V}
 CATEGORIES =		net
-REVISION =		1
+REVISION =		0
+EPOCH =		0
 HOMEPAGE =		https://github.com/xmrig/xmrig
 MAINTAINER =		David Uhden Collado <daviduhden@gmail.com>
 

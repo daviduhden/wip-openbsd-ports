@@ -3,7 +3,8 @@ COMMENT-gui =		Qt interface for OnionShare
 
 MODPY_DISTV =		2.7.3
 DISTNAME =		onionshare-${MODPY_DISTV}
-REVISION =		1
+REVISION =		0
+EPOCH =		0
 CATEGORIES =		net
 HOMEPAGE =		https://onionshare.org/
 ONIONSHARE_SITE=https://github.com/onionshare/onionshare/releases/download

@@ -4,7 +4,8 @@ MODULES =	devel/cabal
 MODCABAL_STEM =	fourmolu
 MODCABAL_VERSION =	0.21.1.0
 MODCABAL_EXECUTABLES =	fourmolu
-REVISION =	1
+REVISION =	0
+EPOCH =	0
 
 CATEGORIES =	devel
 HOMEPAGE =	https://github.com/fourmolu/fourmolu

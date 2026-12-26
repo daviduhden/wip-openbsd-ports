@@ -1,0 +1,15 @@
+Require TLS by default for PostgreSQL sources.
+Do not silently downgrade to cleartext by default.
+
+Index: engine/crates/xerj-sources/src/spec.rs
+--- engine/crates/xerj-sources/src/spec.rs.orig
++++ engine/crates/xerj-sources/src/spec.rs
+@@ -316,7 +316,7 @@ fn parse_url_inner(url: &str, allow_pass
+             None => (hostport.to_string(), 5432),
+         }
+     };
+-    let mut sslmode = SslMode::Prefer;
++    let mut sslmode = SslMode::Require;
+     for kv in query.unwrap_or("").split('&').filter(|s| !s.is_empty()) {
+         let (raw_k, raw_v) = match kv.split_once('=') {
+             Some((k, v)) => (k, v),

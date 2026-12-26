@@ -41,10 +41,10 @@ loopback-only implicit certificate bypass.
 
 Live PostgreSQL sources (`xerj connect`) verify the database certificate
 and host name against the public Mozilla root set. A private database CA
-is not accepted. The default `sslmode=prefer` falls back to cleartext when
-the server refuses TLS, so use `sslmode=require` or `verify-full` for any
-remote database. Passwords are read from an environment variable or file,
-never from the URL.
+is not accepted. The default `sslmode=require` refuses a cleartext fallback
+when the server does not accept TLS; an explicit `sslmode=prefer` or
+`sslmode=allow` permits that downgrade. Passwords are read from an
+environment variable or file, never from the URL.
 
 Data, models and service
 ------------------------
@@ -99,9 +99,11 @@ reindexing.
 
 Clients can automatically restart a local node from its recorded launch
 configuration. On OpenBSD, a missing or invalid record requires starting
-the server explicitly; it never implicitly selects `--insecure`. Protect
-the data directory and HOME-dependent pointer and launch records from
-other users. Set `XERJ_NO_AUTOSTART=1` to disable automatic startup.
+the server explicitly, and `xerj ask`/`xerj hub` refuse implicit local-node
+startup rather than passing `--insecure`; start an authenticated node and
+pass `--url` or `XERJ_URL`. Protect the data directory and HOME-dependent
+pointer and launch records from other users. Set `XERJ_NO_AUTOSTART=1` to
+disable automatic startup.
 
 No rc.d service or dedicated user is installed in this initial port.
 Runtime permissions, HOME-dependent pointer files, signal handling and

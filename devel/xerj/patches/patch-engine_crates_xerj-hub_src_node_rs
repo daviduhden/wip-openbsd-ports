@@ -1,0 +1,21 @@
+Do not implicitly select --insecure for hub starts on OpenBSD.
+Require an explicitly started authenticated node instead.
+
+Index: engine/crates/xerj-hub/src/node.rs
+--- engine/crates/xerj-hub/src/node.rs.orig
++++ engine/crates/xerj-hub/src/node.rs
+@@ -684,6 +684,14 @@ fn start_node(
+     silent_url: &str,
+     boot_timeout: Duration,
+ ) -> Result<ResolvedNode> {
++    #[cfg(all(target_os = "openbsd", not(test)))]
++    {
++        let _ = (hub_home, launcher, silent_url, boot_timeout);
++        bail!(
++            "refusing to implicitly start a node with --insecure on OpenBSD; start an \
++             authenticated node explicitly and pass --url or XERJ_URL"
++        );
++    }
+     let data_dir = node_data_dir(hub_home);
+     // Never start a second node over a live one, and never overwrite a live record:
+     // the caller has just seen nothing live recorded, and this is the last line of

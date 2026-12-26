@@ -10,3 +10,6 @@ it cannot install the policy.
 The policy permits reading input and configuration paths and using
 inherited file descriptors. The parsing library leaves the policy of an
 embedding application to its caller.
+It does not restrict paths with unveil(2): any path readable by the
+invoking user can be opened, and with -w any path writable by that user
+can be replaced.

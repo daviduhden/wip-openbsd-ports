@@ -108,15 +108,22 @@ Read [UPDATE.md](../../../docs/UPDATE.md) and the port's Makefile, existing patc
     blank context line as an empty line and others keep its single-space
     prefix. Detect the existing convention for each patch before generating
     and preserve it; never apply a global whitespace-stripping rule to an
-    entire series.
-    Inspect generated diffs for accidental changes, run
+    entire series. A patch can mix context widths when a smaller hunk avoids
+    trailing whitespace or repeated source text; preserve each established
+    hunk width and reduce context rather than expanding through such lines.
+    When adding a hunk to a single-space blank-context patch, avoid new
+    trailing-space context lines that `git diff --check` rejects: reuse an
+    existing hunk's context or choose a smaller hunk/zero-context hunk instead
+    of normalizing the whole patch. Inspect generated diffs for accidental
+    changes, run
     `.agents/skills/openbsd-port-patches/scripts/check-patch-style.ksh` on
     every retained patch, and replay the complete sorted series against a
     pristine extraction with zero fuzz before replacing tracked files. Record
-    byte-identical regenerated patches and changed patches separately in the
-    update ledger. Include dependency-subtree patches under
-    `files/<dependency>/` in the replayed series and verify each against that
-    dependency's exact extraction root, not only top-level `patches/`.
+    every patch as regenerated-identical, regenerated-changed, added, removed
+    or pending, separately from a style-only check. Include
+    dependency-subtree patches under `files/<dependency>/` in the replayed
+    series and verify each against that dependency's exact extraction root,
+    not only top-level `patches/`.
 
 When the host cannot run OpenBSD `make update-patches`, rebase local-only
 changes on a pristine extraction of the exact new upstream sources in a

@@ -82,13 +82,18 @@ update. The minimum policy is:
    changing the version or its coupled dependencies. Apply the same check
    to an explicitly selected development commit whose manifest version is
    ahead of the stable channel.
-3. Compare upstream, official and local sources file by file. Integrate the
-   official maintainer fixes that remain valid, and keep local behavior that
-   upstream or official changes do not make obsolete. Record every declined
-   official change with its reason. For a repeated update, verify which
-   comparisons the new official revision affects before carrying forward
-   earlier decisions. Check whether official fixes depend on a different
-   archive layout before adopting them.
+3. Compare upstream, official and local sources file by file, including
+   `Makefile`, `patches/`, dependency subtrees and package `README`/`DESCR`.
+   Integrate the official maintainer fixes that remain valid, and keep local
+   behavior that upstream or official changes do not make obsolete. Record
+   every adopted or declined official change with its reason. When the
+   official `-current` port is newer than the local copy but older than the
+   selected upstream release, use its corrections as reviewed input and
+   continue to the selected upstream release; do not stop at the official
+   version or replace the local directory with official files. For a repeated
+   update, verify which comparisons the new official revision affects before
+   carrying forward earlier decisions. Check whether official fixes depend on
+   a different archive layout before adopting them.
 4. Resolve cross-port dependency bounds and check the official versions of
    prerequisites outside the overlay in the same snapshot before choosing a
    version. When a maintained port requires an older major (for example a capped
@@ -107,12 +112,15 @@ update. The minimum policy is:
    risk instead of overriding it. Use `EPOCH` only when version ordering
    genuinely moves backwards.
 6. Regenerate every retained patch in an integral update, even for unchanged
-   releases. Use a pristine extraction of the selected source, `diff -u -p`,
-   one target per `Index:` header and a rationale of at most 72 columns per
-   line. Delete patches that upstream incorporated, that another retained
-   change replaces, or that no longer apply. Verify the whole series in
-   sorted order with zero fuzz. Re-run that check against each selected
-   archive, including patch releases.
+   releases, including dependency patches under `files/<dependency>/` against
+   that dependency's exact extraction root. Use a pristine extraction of the
+   selected source, `diff -u -p`, one target per `Index:` header and a
+   rationale of at most 72 columns per line. Delete patches that upstream
+   incorporated, that another retained change replaces, or that no longer
+   apply. Verify the whole sorted series with zero fuzz against every selected
+   archive, including patch releases, and record whether each regenerated
+   patch was byte-identical or changed. A style check alone is not source
+   regeneration.
    Preserve established smaller context widths and blank-context style; when
    upstream only shifted line numbers, update the affected hunk headers
    instead of rewriting otherwise unchanged patch bytes. The repository
@@ -141,8 +149,10 @@ update. The minimum policy is:
    Treat checked-in port inputs such as `files/Cargo.lock` separately from
    reserved generated outputs: when upstream or a reviewed security update
    changes such an input, include the selected lock in the port diff and
-   verify it against the patched build specification; never use it to replace
-   native `crates.inc` or `distinfo` regeneration.
+   verify it against the patched build specification; when the selected
+   upstream lockfile and patched manifests are unchanged, retain the reviewed
+   lock instead of replacing it blindly. Never use it to replace native
+   `crates.inc` or `distinfo` regeneration.
    Verify that the reserved files in the starting worktree are unchanged
    before delivering an update with native regeneration deferred.
    Record the order of native regeneration and validation when consumers
@@ -156,9 +166,11 @@ update. The minimum policy is:
    selected versions, patch dispositions, adopted and declined official
    changes with reasons, retained customizations, deferred files with exact
    OpenBSD regeneration targets, README review, and pending native checks.
-   Static inspection is not build, package or runtime evidence. Before
-   removing scratch audit files, carry forward the source identities and
-   verification results needed to reproduce pending work.
+   Include the immutable official snapshot revision and date, and separate
+   static patch-style/replay evidence from configure, build, package and
+   runtime evidence. Static inspection is not build, package or runtime
+   evidence. Before removing scratch audit files, carry forward the source
+   identities and verification results needed to reproduce pending work.
 
 ## Mandatory compatibility and sandbox review
 
@@ -214,20 +226,30 @@ integration may write the checkout. Use specialized authors and independent
 reviewers for every port, including ports needing no changes.
 
 A static-only audit does not authorize configure, compilation, linking,
-project execution, tests or installation. Preserve upstream versions and
-reserved generated files unless the task explicitly changes that scope.
-Report proposed isolation as a design, not as an implemented sandbox. New
-policies must never contain `exec` or `error`, even through configurable
-strings, macros or `execpromises`; investigate existing uses and document
-blocked architectures without introducing an unrestricted execution broker.
+project execution, tests, `ktrace`/`kdump` of project binaries, or
+installation. Treat tracing and runtime checks as deferred native work.
+Preserve upstream versions and reserved generated files unless the task
+explicitly changes that scope; do not edit `pkg/PLIST*`, `distinfo`, `*.inc`
+or `CVS`, and report omissions with their exact OpenBSD regeneration
+targets. Report proposed isolation as a design, not as an implemented
+sandbox. New policies must never contain the exact promise tokens `exec` or
+`error`, even through configurable strings, macros or `execpromises`;
+investigate existing uses and document blocked architectures without
+introducing an unrestricted execution broker. `prot_exec` is a distinct
+promise for an explicitly reviewed RW-to-RX transition, such as Tor's
+compiled HashX path; do not confuse it with `exec`, grant it without
+source-level evidence, or use it to permit simultaneous W+X mappings.
 The final Markdown report must cover every inventoried port, including
 unchanged and blocked ones, using the matrix columns
 `Port | LibreSSL | W^X | Syscalls | Sandbox | Parches` and an A–E finding
 entry per port for compatibility, security/sandbox, patch disposition,
 integration/deferred metadata and native validation. Record prior and final
-`exec`/`error` status separately, rank unresolved risks, state the exact
-static checks run and name deferred OpenBSD regeneration targets. The
-security skill owns the detailed lifecycle, dependency and review gates.
+`exec`/`error` status separately, the immutable official snapshot revision
+and date, adopted and declined official changes with reasons, rank
+unresolved risks, state the exact static checks run and name deferred
+OpenBSD regeneration targets. Static patch-style and replay evidence are
+separate from configure, build, package and runtime evidence. The security
+skill owns the detailed lifecycle, dependency and review gates.
 
 ## Shell and Makefile hygiene
 

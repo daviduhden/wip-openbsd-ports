@@ -56,7 +56,10 @@ local overlay. Incorporate applicable maintainer fixes while preserving local
 changes that remain necessary. Record the upstream version/source, official
 version/source, local changes retained or retired, and any official changes
 not adopted with a reason. The official port is a reviewed reference, not a
-replacement directory.
+replacement directory. If the official port is newer than the local copy but
+older than the selected upstream release, integrate its valid corrections and
+continue to the selected upstream release rather than stopping at the official
+version.
 
 Review and update the port `Makefile` and `README` after each update. Rebase
 every retained patch against pristine sources for the selected upstream
@@ -85,14 +88,24 @@ state that build, package, and runtime checks remain outstanding unless they
 were actually run on OpenBSD. `tools/detect-new-versions.pl` is a discovery
 aid only: manual ports, lookup failures, rate limits and prereleases need
 individual upstream checks, and a registry's latest field is not proof of the
-selected stable source. Preserve established patch context widths and update
-only affected hunk headers when upstream line numbers move; remove obsolete
-per-file patches when a shared helper takes over their policy. The repository
+selected stable source. Preserve established patch context widths, including
+smaller per-hunk widths that avoid trailing whitespace or repeated source
+text, and update only affected hunk headers when upstream line numbers move;
+remove obsolete per-file patches when a shared helper takes over their policy.
+Every retained patch is regenerated and the complete sorted series replayed
+with zero fuzz, including dependency patches under `files/<dependency>/`
+against that dependency's exact extraction root; record byte-identical and
+changed results separately from a style-only check. The repository
 contains both empty-line and single-space blank-context patch styles; detect
 and preserve each patch's existing convention rather than normalizing a whole
 series. During a collection-wide update, continue through every inventoried
 port, record blocked ports with their excluded upstream version and exact
-blocker, and report the immutable official `-current` snapshot revision used.
+blocker, and report the immutable official `-current` snapshot revision and
+date used. Checked-in port inputs such as `files/Cargo.lock` are distinct from
+reserved generated outputs: when the selected upstream lockfile and patched
+manifests are unchanged, retain the reviewed lock and verify it against the
+patched build specification. Keep static patch-style/replay evidence separate
+from configure, build, package and runtime checks.
 
 1. Copy the port into the ports tree if it is not there yet:
 

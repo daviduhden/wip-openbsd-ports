@@ -64,10 +64,15 @@ in `SUBST_VARS`. A port can use several at once.
    Identify removed or renamed binaries, configuration keys, data formats,
    services, licenses, and dependencies. Check for security fixes that make a
    local patch obsolete. When an official ports update exists, inspect its
-   exact CVS/Git commit and compare the port files individually; use its
-   generated metadata and patches as reviewed inputs, not as a blind directory
-   replacement. Preserve local-only behavior and packaging changes unless the
-   new source makes them obsolete.
+   exact CVS/Git commit and compare the port files individually, including
+   `Makefile`, `patches/`, dependency subtrees and `pkg/README`/`DESCR`; use
+   its generated metadata and patches as reviewed inputs, not as a blind
+   directory replacement. Preserve local-only behavior and packaging changes
+   unless the new source makes them obsolete. If official `-current` is newer
+   than the local port but still older than the selected upstream release,
+   record and integrate its valid corrections, then continue to the selected
+   upstream release instead of stopping at the official version. Record every
+   adopted and declined official change with its reason.
 
 3. Bump the version variables. If the upstream version changes, remove
    `REVISION` or set it to the conventional initial value; a new upstream
@@ -203,7 +208,10 @@ Compare the generated manifest with the version and revision expected by
 each patch hook before building. For SimpleX, run the parity checker after
 regenerating both manifests, then inspect the applied patch logs for each
 port. A matching pin in both Makefiles can still point at an obsolete
-extraction directory.
+extraction directory. A checked-in `files/Cargo.lock` is a port input, not
+reserved generated metadata: when the selected upstream lockfile and the
+patched Cargo manifests are unchanged, retain the reviewed lock and verify
+that it still satisfies those manifests instead of replacing it blindly.
 
 Order the native handoff by dependency: regenerate and validate an updated
 prerequisite before testing its consumers. For a prerequisite supplied by

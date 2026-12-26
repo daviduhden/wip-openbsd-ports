@@ -134,9 +134,13 @@ implementation, including tickets issued before a configuration change.
 
 For TLS clients, check the target base LibreSSL headers and implementation
 for each used API. Review peer-chain failure policy, DNS SAN precedence, IP
-SAN handling, SNI, resource ownership and error paths. Keep explicit user
-acceptance of an invalid certificate distinct from default policy; do not
-turn a no-prompt/reject setting into acceptance. When `unveil` is locked,
+SAN handling, SNI, resource ownership and error paths. LibreSSL's
+`X509_check_ip_asc()` accepts trailing junk after an IPv4 literal, so
+classify the host with strict `inet_pton(3)` and call `X509_check_ip_asc()`
+only for a complete numeric address; call `X509_check_host()` for names.
+Do not use the `-2` return as a substitute for strict parsing. Keep explicit
+user acceptance of an invalid certificate distinct from default policy; do
+not turn a no-prompt/reject setting into acceptance. When `unveil` is locked,
 allow only configured CA and client certificate/key files required by the
 TLS path. For base OpenBSD LibreSSL, the default trust file is
 `/etc/ssl/cert.pem`; `/etc/ssl/certs` and the legacy `certs.pem` name may
@@ -252,20 +256,35 @@ Compare official `-current` patches with the matching official source version;
 a failing patch against a different version is not evidence of obsolescence.
 Assign disjoint author scopes and independent reviews for crypto, W^X,
 syscalls, libc/toolchains, pledge, unveil, IPC, process execution and ports
-integration. Cover unchanged ports in the second review too. Integrate only
+integration. Cover unchanged ports in the review too. Integrate only
 statically justified, independently reviewed changes after checking the
 current destination against the saved worktree baseline. Preserve conflicts
 for investigation rather than overwriting concurrent work.
+
+If the task is static-only, do not run configure, compile, link, project
+tests, project binaries, `ktrace`/`kdump`, package installation or service
+startup. The tracing and positive/negative testing steps in this skill then
+describe deferred native validation, not permission to execute. Do not edit
+`pkg/PLIST*`, `distinfo`, `*.inc` or `CVS` in that mode; name each stale or
+missing generated file and its exact OpenBSD regeneration target in the
+report. `git diff --check` and patch-style checks are static checks, not
+build or runtime evidence.
 
 Trace every policy string, configuration override and `execpromises` value.
 Reject forbidden promises before installing a user-configurable policy;
 check embedded NULs and failed string conversion in language bindings so
 `pledge(NULL, NULL)` cannot masquerade as successful restriction. A generic
 policy-binding API is not an installed application policy; trace its concrete
-callers before changing supported arguments. Never add
-`exec` or `error`. If a correct execution-free boundary cannot preserve
+callers before changing supported arguments. Never add the exact promise
+tokens `exec` or `error`. OpenBSD's `prot_exec` is a separate promise for an
+audited RW-to-RX transition, such as Tor's compiled HashX path; permit it
+only with source evidence and never as a substitute for `exec` or to allow
+simultaneous W+X mappings. If a correct execution-free boundary cannot preserve
 functionality, retain the existing implementation, name the blocker and mark
 hardening incomplete. A general command broker is not privilege separation.
+Check every client entry point (for example `xerj ask`/`xerj hub`) for
+implicit local-node startup that could select `--insecure` without an
+explicit administrator choice.
 
 For document workers, dispatch before configuration, credentials and async
 runtime initialization. Close inherited descriptors with checked native

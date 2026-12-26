@@ -2,17 +2,20 @@ Authenticate unpinned TLS pools with the base trust store and host.
 Keep an exact certificate fingerprint as alternative pinned trust.
 Check SNI, handshake and complete BIO input before continuing.
 Release BIOs when TLS setup cannot transfer their ownership to SSL.
+Require a full numeric address before X509_check_ip_asc.
 
 Index: src/base/net/stratum/Tls.cpp
 --- src/base/net/stratum/Tls.cpp.orig
 +++ src/base/net/stratum/Tls.cpp
-@@ -31,3 +31,5 @@
+@@ -30,4 +30,7 @@
+
++#include <arpa/inet.h>
  #include <cassert>
 +#include <climits>
  #include <openssl/ssl.h>
 +#include <openssl/x509v3.h>
 
-@@ -44,2 +46,13 @@ xmrig::Client::Tls::Tls(Client *client)
+@@ -44,2 +47,13 @@ xmrig::Client::Tls::Tls(Client *client)
 
 +    if (m_client->m_pool.fingerprint().isNull()) {
 +        if (SSL_CTX_set_default_verify_paths(m_ctx) != 1) {
@@ -26,20 +29,20 @@ Index: src/base/net/stratum/Tls.cpp
 +    }
 +
      m_write = BIO_new(BIO_s_mem());
-@@ -58,2 +71,5 @@ xmrig::Client::Tls::~Tls()
+@@ -58,2 +72,5 @@ xmrig::Client::Tls::~Tls()
          SSL_free(m_ssl);
 +    } else {
 +        BIO_free(m_read);
 +        BIO_free(m_write);
      }
-@@ -64,2 +80,6 @@ bool xmrig::Client::Tls::handshake(const
+@@ -64,2 +81,6 @@ bool xmrig::Client::Tls::handshake(const
  {
 +    if (m_ctx == nullptr || m_read == nullptr || m_write == nullptr) {
 +        return false;
 +    }
 +
      m_ssl = SSL_new(m_ctx);
-@@ -71,9 +91,15 @@ bool xmrig::Client::Tls::handshake(const
+@@ -71,9 +92,15 @@ bool xmrig::Client::Tls::handshake(const
 
 -    if (servername) {
 -        SSL_set_tlsext_host_name(m_ssl, servername);
@@ -60,7 +63,7 @@ Index: src/base/net/stratum/Tls.cpp
 +        }
 +    }
 
-@@ -105,3 +131,10 @@ void xmrig::Client::Tls::read(const char
+@@ -105,3 +132,10 @@ void xmrig::Client::Tls::read(const char
  {
 -    BIO_write(m_read, data, size);
 +    if (size == 0) {
@@ -72,23 +75,29 @@ Index: src/base/net/stratum/Tls.cpp
 +        return;
 +    }
 
-@@ -110,3 +143,4 @@ void xmrig::Client::Tls::read(const char
+@@ -110,3 +144,4 @@ void xmrig::Client::Tls::read(const char
 
 -        if (rc < 0 && SSL_get_error(m_ssl, rc) == SSL_ERROR_WANT_READ) {
 +        const int err = SSL_get_error(m_ssl, rc);
 +        if (rc <= 0 && (err == SSL_ERROR_WANT_READ || err == SSL_ERROR_WANT_WRITE)) {
              send();
-@@ -128,2 +162,4 @@ void xmrig::Client::Tls::read(const char
+@@ -128,2 +163,4 @@ void xmrig::Client::Tls::read(const char
              m_client->login();
 +      } else {
 +          m_client->close();
        }
-@@ -168,2 +204,16 @@ bool xmrig::Client::Tls::verify(X509 *ce
+@@ -168,2 +205,22 @@ bool xmrig::Client::Tls::verify(X509 *ce
 
 +    if (m_client->m_pool.fingerprint().isNull()) {
 +        const char *host = m_client->m_pool.host().data();
-+        int identity = host ? X509_check_ip_asc(cert, host, 0) : 0;
-+        if (identity == -2) {
++        struct in_addr addr4;
++        struct in6_addr addr6;
++        int identity = 0;
++        if (host &&
++            (inet_pton(AF_INET, host, &addr4) == 1 ||
++             inet_pton(AF_INET6, host, &addr6) == 1)) {
++            identity = X509_check_ip_asc(cert, host, 0);
++        } else if (host) {
 +            identity = X509_check_host(cert, host, strlen(host),
 +                                       X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS, nullptr);
 +        }
@@ -100,12 +109,12 @@ Index: src/base/net/stratum/Tls.cpp
 +    }
 +
      return true;
-@@ -182,3 +232,3 @@ bool xmrig::Client::Tls::verifyFingerpri
+@@ -182,3 +239,3 @@ bool xmrig::Client::Tls::verifyFingerpri
 
 -    if (X509_digest(cert, digest, md, &dlen) != 1) {
 +    if (X509_digest(cert, digest, md, &dlen) != 1 || dlen != 32) {
          return false;
-@@ -189,3 +239,4 @@ bool xmrig::Client::Tls::verifyFingerpri
+@@ -189,3 +246,4 @@ bool xmrig::Client::Tls::verifyFingerpri
 
 -    return fingerprint == nullptr || strncasecmp(m_fingerprint, fingerprint, 64) == 0;
 +    return fingerprint == nullptr ||

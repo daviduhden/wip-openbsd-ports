@@ -115,9 +115,8 @@ WXNEEDED, building V8 requires the WRKOBJDIR filesystem to be mounted
 wxallowed on OpenBSD. Native ELF, mprotect failure handling and
 snapshot-helper validation remain pending.
 
-The legacy custom-CA client builder can fall back to system root
-certificates when an explicitly configured CODEX_CA_CERTIFICATE or
-SSL_CERT_FILE bundle is unreadable or malformed. Such fallback still
-performs normal certificate verification, but it does not enforce the
-configured enterprise trust anchors. Keep the CA bundle readable and
-verify the custom-CA path on native OpenBSD before relying on it.
+When an explicitly configured CODEX_CA_CERTIFICATE or SSL_CERT_FILE bundle
+is unreadable or malformed, the legacy custom-CA client builder fails
+closed: it does not load system roots and HTTPS requests cannot succeed.
+Keep the CA bundle readable and verify the custom-CA path on native OpenBSD
+before relying on it.

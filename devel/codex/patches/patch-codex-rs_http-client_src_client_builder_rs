@@ -1,0 +1,32 @@
+Fail closed after custom CA setup errors.
+Do not load system roots when the legacy custom CA fallback runs.
+
+Index: codex-rs/http-client/src/client_builder.rs
+--- codex-rs/http-client/src/client_builder.rs.orig
++++ codex-rs/http-client/src/client_builder.rs
+@@ -373,17 +373,21 @@ impl HttpClientBuilder {
+                     target: "codex_otel.log_only",
+                     tracing::Level::WARN,
+                     event.name = "codex.http_client.custom_ca_fallback",
+-                    "HTTP client fell back to system root certificates"
++                    "HTTP client failed custom CA setup; refusing system roots"
+                 );
+                 tracing::warn!(error = %error, "failed to build HTTP client with custom CA");
+                 self.reqwest_builder(proxy_routing)
++                    .tls_built_in_root_certs(false)
+                     .build()
+                     .unwrap_or_else(|fallback_error| {
+-                        tracing::warn!(
++                        tracing::error!(
+                             error = %fallback_error,
+-                            "failed to build fallback HTTP client"
++                            "failed to build fail-closed HTTP client"
+                         );
+-                        reqwest::Client::new()
++                        reqwest::Client::builder()
++                            .tls_built_in_root_certs(false)
++                            .build()
++                            .expect("HTTP client cannot fail without root certificates")
+                     })
+             }
+         };

@@ -4,7 +4,7 @@ MODPY_DISTV=	26.9.0
 DISTNAME=	gevent-${MODPY_DISTV}
 PKGNAME=	py-${DISTNAME}
 
-REVISION =	0
+REVISION =	1
 
 CATEGORIES=	devel
 HOMEPAGE=	https://www.gevent.org/
@@ -28,7 +28,8 @@ BUILD_DEPENDS=	devel/libev:configure \
 LIB_DEPENDS=	devel/libev \
 		devel/libuv \
 		net/libcares
-RUN_DEPENDS=	devel/py-greenlet>=3.2.2 \
+RUN_DEPENDS=	devel/py-cffi>=2.1.1 \
+		devel/py-greenlet>=3.2.2 \
 		devel/py-zopeevent \
 		devel/py-zopeinterface
 

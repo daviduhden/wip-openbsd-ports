@@ -1,0 +1,11 @@
+Exclude OpenBSD now that the platform has a real peer UID path.
+
+Index: internal/peercred/peercred_nouid.go
+--- internal/peercred/peercred_nouid.go.orig
++++ internal/peercred/peercred_nouid.go
+@@ -1,4 +1,4 @@
+-//go:build !linux && !darwin && !freebsd
++//go:build !linux && !darwin && !freebsd && !openbsd
+
+ package peercred
+

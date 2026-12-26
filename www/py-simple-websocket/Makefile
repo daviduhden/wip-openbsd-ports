@@ -1,6 +1,6 @@
 COMMENT =	simple WebSocket server and client
 
-MODPY_DISTV =	1.2.2
+MODPY_DISTV =	1.3.1
 DISTNAME =	simple_websocket-${MODPY_DISTV}
 PKGNAME =	py-simple-websocket-${MODPY_DISTV}
 

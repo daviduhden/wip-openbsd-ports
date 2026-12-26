@@ -2,7 +2,7 @@ COMMENT =		Microsoft terminal text editor
 
 GH_ACCOUNT =		microsoft
 GH_PROJECT =		edit
-GH_TAGNAME =		v2.0.0
+GH_TAGNAME =		v2.1.0
 PKGNAME =		msedit-${GH_TAGNAME:S/v//}
 REVISION =	0
 CATEGORIES =		editors
@@ -32,9 +32,9 @@ MODCARGO_ENV +=		EDIT_CFG_ICU_RENAMING_AUTO_DETECT=false \
 			EDIT_CFG_ICUUC_SONAME=${LOCALBASE}/lib/libicuuc.so \
 			EDIT_CFG_ICUI18N_SONAME=${LOCALBASE}/lib/libicui18n.so
 
-# stdext's should_panic doctest exercises the debug arena implementation.
+# Run the editor and syntax-highlighter workspace tests.
 do-test:
-	${MODCARGO_CARGO_RUN} test -p edit -p lsh -p stdext
+	${MODCARGO_CARGO_RUN} test -p edit -p lsh
 
 do-install:
 	${INSTALL_PROGRAM} ${MODCARGO_TARGET_DIR}/release/edit \

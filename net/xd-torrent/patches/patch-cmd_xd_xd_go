@@ -1,11 +1,24 @@
-Restrict the Unix RPC socket to the daemon owner.
+Restrict the Unix RPC socket to the daemon owner from creation.
+Create it under a private umask before applying the explicit 0600 mode.
 
 Index: cmd/xd/xd.go
 --- cmd/xd/xd.go.orig
 +++ cmd/xd/xd.go
-@@ -250,7 +250,7 @@ func Run() {
+@@ -17,6 +17,7 @@ import (
+ 	"os"
+ 	"os/signal"
+ 	"strings"
++	"syscall"
+ 	"time"
+ )
+
+@@ -248,9 +249,11 @@ func Run() {
+ 			cleanSock = func() {
+ 				os.Remove(sock)
  			}
++			oldMask := syscall.Umask(0077)
  			l, e = net.Listen("unix", sock)
++			syscall.Umask(oldMask)
  			if e == nil {
 -				e = os.Chmod(sock, 0640)
 +				e = os.Chmod(sock, 0600)

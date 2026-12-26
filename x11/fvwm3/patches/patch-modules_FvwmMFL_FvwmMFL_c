@@ -1,0 +1,41 @@
+Use a per-uid FvwmMFL socket directory and reject unsafe existing
+paths; open the lock file without following symlinks.
+
+Index: modules/FvwmMFL/FvwmMFL.c
+--- modules/FvwmMFL/FvwmMFL.c.orig
++++ modules/FvwmMFL/FvwmMFL.c
+@@ -732,7 +732,8 @@ set_pathnames(void)
+ 		 */
+ 		if ((tmpdir = getenv("TMPDIR")) == NULL)
+ 			tmpdir = "/tmp";
+-		xasprintf(&socket_basepath, "%s/fvwmmfl", tmpdir);
++		xasprintf(&socket_basepath, "%s/fvwmmfl-%u", tmpdir,
++		    (unsigned)getuid());
+ 		goto check_dir;
+ 	}
+
+@@ -765,6 +766,15 @@ check_dir:
+ 		exit(1);
+ 	}
+
++	if (lstat(socket_basepath, &sb) != 0 || !S_ISDIR(sb.st_mode) ||
++	    sb.st_uid != getuid() ||
++	    (sb.st_mode & (S_IRWXG | S_IRWXO)) != 0) {
++		fprintf(stderr, "Insecure socket_basepath: %s\n",
++		    socket_basepath);
++		free(socket_basepath);
++		exit(1);
++	}
++
+ 	xasprintf(&socket_name, "%s/fvwm_mfl_%s.sock", socket_basepath,
+ 		display_env);
+
+@@ -779,7 +789,7 @@ lock_fvwmmfl(void)
+ 	struct flock	l;
+ 	int		fd = -1;
+
+-	if ((fd = open(lockfile, O_CREAT|O_WRONLY, 0600)) == -1)
++	if ((fd = open(lockfile, O_CREAT|O_WRONLY|O_NOFOLLOW, 0600)) == -1)
+ 		return fd;
+ 	l.l_start = 0;
+ 	l.l_type = F_WRLCK;

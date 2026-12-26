@@ -1,0 +1,28 @@
+Use the same per-uid FvwmMFL socket directory as the server.
+
+Index: bin/FvwmCommand.in
+--- bin/FvwmCommand.in.orig
++++ bin/FvwmCommand.in
+@@ -32,8 +32,8 @@ def mflclnt(verbose, read_from_stdin, in
+     # in the following order:
+     #  + Use the explicit -f <sockname> if it is provided.
+     #  + Use FVWMMFL_SOCKET_PATH/fvwm_mfl_DISPLAY.sock if defined.
+-    #  + Use TMPDIR/fvwmmfl/fvwm_mfl_DISPLAY.sock if defined.
+-    #  + Last use default location /tmp/fvwmmfl/fvwm_mfl_DISPLAY.sock
++    #  + Use TMPDIR/fvwmmfl-UID/fvwm_mfl_DISPLAY.sock if defined.
++    #  + Last use default location /tmp/fvwmmfl-UID/fvwm_mfl_DISPLAY.sock
+     if not fvwm_socket:
+         if 'FVWMMFL_SOCKET' in os.environ:
+             fvwm_socket = str(os.environ.get('FVWMMFL_SOCKET'))
+@@ -48,9 +48,9 @@ def mflclnt(verbose, read_from_stdin, in
+             fvwm_socket = str(os.environ.get('TMPDIR'))
+             if verbose:
+                 print ("Looking up 'TMPDIR': " + fvwm_socket)
+-            fvwm_socket += '/fvwmmfl' + sock_file_name
++            fvwm_socket += '/fvwmmfl-{}'.format(os.getuid()) + sock_file_name
+         else:
+-            fvwm_socket = '/tmp/fvwmmfl' + sock_file_name
++            fvwm_socket = '/tmp/fvwmmfl-{}'.format(os.getuid()) + sock_file_name
+         def_socket = True
+
+     try:

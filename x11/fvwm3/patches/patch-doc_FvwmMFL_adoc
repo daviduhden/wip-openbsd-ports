@@ -1,0 +1,15 @@
+Document the per-uid FvwmMFL socket directory.
+
+Index: doc/FvwmMFL.adoc
+--- doc/FvwmMFL.adoc.orig
++++ doc/FvwmMFL.adoc
+@@ -31,7 +31,8 @@ packet has different fields, depending o
+ == COMMUNICATION
+
+ The default unix-domain socket for _FvwmMFL_ is
+-*$TMPDIR/fvwmmfl/fvwm_mfl_$DISPLAY.sock*.
++*$TMPDIR/fvwmmfl-<uid>/fvwm_mfl_$DISPLAY.sock*, where `<uid>` is the
++numeric user ID of the session owner.
+
+ The path for where *fvwm_mfl_$DISPLAY.sock* is created can be changed by
+ setting the *FVWMMFL_SOCKET_PATH* environment variable.  _FvwmMFL_ will create

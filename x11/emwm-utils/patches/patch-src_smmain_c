@@ -2,23 +2,25 @@ Fail closed on credential reset and clear saved auth group in children.
 Reap all exited children when SIGCHLD notifications coalesce.
 Preserve errno and retry interrupted waits.
 Clear inherited descriptors before exec in spawned children.
+Use explicit_bzero() and run ~/.sessionetc with absolute /bin/sh.
 
 Index: src/smmain.c
 --- src/smmain.c.orig
 +++ src/smmain.c
-@@ -32,0 +33,3 @@
+@@ -32,0 +33,4 @@
 +#ifdef __OpenBSD__
 +#include <fcntl.h>
++#include <string.h>
 +#endif
-@@ -62,0 +66,3 @@
+@@ -62,0 +67,3 @@
 +#elif defined(__OpenBSD__)
 +#include <bsd_auth.h>
 +#include <login_cap.h>
-@@ -202,0 +209,3 @@ char *bin_name = NULL;
+@@ -202,0 +210,3 @@ char *bin_name = NULL;
 +#ifdef __OpenBSD__
 +static gid_t auth_gid;
 +#endif
-@@ -241,0 +251,7 @@ int main(int argc, char **argv)
+@@ -241,0 +252,7 @@ int main(int argc, char **argv)
 +#ifdef __OpenBSD__
 +	auth_gid = getegid();
 +	if(setegid(getgid()) == -1){
@@ -26,29 +28,29 @@ Index: src/smmain.c
 +		return EXIT_FAILURE;
 +	}
 +#endif
-@@ -419,0 +436 @@ static void lock_screen(void)
+@@ -419,0 +437 @@ static void lock_screen(void)
 +#ifndef __OpenBSD__
-@@ -420,0 +438 @@ static void lock_screen(void)
+@@ -420,0 +439 @@ static void lock_screen(void)
 +#endif
-@@ -431,0 +450,5 @@ static void lock_screen(void)
+@@ -431,0 +451,5 @@ static void lock_screen(void)
 +
 +#ifdef __OpenBSD__
 +	/* BSD-auth handles authentication, no password hash check needed */
 +	can_auth = True;
 +#else
-@@ -453,0 +477 @@ static void lock_screen(void)
+@@ -453,0 +478 @@ static void lock_screen(void)
 +#endif /* __OpenBSD__ */
-@@ -875,0 +900,3 @@ static void passwd_enter_cb(Widget w,
+@@ -875,0 +901,3 @@ static void passwd_enter_cb(Widget w,
 +#ifdef __OpenBSD__
 +	int auth_result;
 +#else
-@@ -876,0 +904 @@ static void passwd_enter_cb(Widget w,
+@@ -876,0 +905 @@ static void passwd_enter_cb(Widget w,
 +#endif
-@@ -878,0 +907 @@ static void passwd_enter_cb(Widget w,
+@@ -878,0 +908 @@ static void passwd_enter_cb(Widget w,
 +#ifndef __OpenBSD__
-@@ -880,0 +910 @@ static void passwd_enter_cb(Widget w,
+@@ -880,0 +911 @@ static void passwd_enter_cb(Widget w,
 +#endif
-@@ -882,0 +913,21 @@ static void passwd_enter_cb(Widget w,
+@@ -882,0 +914,21 @@ static void passwd_enter_cb(Widget w,
 +
 +#ifdef __OpenBSD__
 +	if(setegid(auth_gid) == -1){
@@ -70,15 +72,18 @@ Index: src/smmain.c
 +		set_unlock_message(MSG_NOACCESS);
 +	}
 +#else
-@@ -917,0 +969 @@ static void passwd_enter_cb(Widget w,
+@@ -917,0 +970 @@ static void passwd_enter_cb(Widget w,
 +#endif /* __OpenBSD__ */
-@@ -1011,0 +1064,2 @@ static Boolean set_privileges(Boolean el
+@@ -919 +972 @@ static void passwd_enter_cb(Widget w,
+-	memset(pwb,0,strlen(pwb));
++	explicit_bzero(pwb, strlen(pwb));
+@@ -1011,0 +1065,2 @@ static Boolean set_privileges(Boolean el
 +			/* BSD-auth handles authentication, no SUID needed.  */
 +#ifndef __OpenBSD__
-@@ -1013,0 +1068,2 @@ static Boolean set_privileges(Boolean el
+@@ -1013,0 +1069,2 @@ static Boolean set_privileges(Boolean el
 +#endif /* __OpenBSD__ */
 +
-@@ -1070,0 +1127,79 @@ static void register_screen_saver(void)
+@@ -1070,0 +1128,79 @@ static void register_screen_saver(void)
 +#ifdef __OpenBSD__
 +static void report_spawn_error(int fd, int error)
 +{
@@ -158,49 +163,49 @@ Index: src/smmain.c
 +}
 +#endif
 +
-@@ -1072,0 +1208 @@ static int launch_process(const char *pa
+@@ -1072,0 +1209 @@ static int launch_process(const char *pa
 +#ifndef __OpenBSD__
-@@ -1073,0 +1210 @@ static int launch_process(const char *pa
+@@ -1073,0 +1211 @@ static int launch_process(const char *pa
 +#endif
-@@ -1079,0 +1217 @@ static int launch_process(const char *pa
+@@ -1079,0 +1218 @@ static int launch_process(const char *pa
 +	if(!path || !*path) return EINVAL;
-@@ -1090 +1228 @@ static int launch_process(const char *pa
+@@ -1090 +1229 @@ static int launch_process(const char *pa
 -		char *str = strdup(path);
 +		str = strdup(path);
-@@ -1101,0 +1240,5 @@ static int launch_process(const char *pa
+@@ -1101,0 +1241,5 @@ static int launch_process(const char *pa
 +	if(!argv[0]) {
 +		free(str);
 +		free(argv);
 +		return EINVAL;
 +	}
-@@ -1102,0 +1246,3 @@ static int launch_process(const char *pa
+@@ -1102,0 +1247,3 @@ static int launch_process(const char *pa
 +#ifdef __OpenBSD__
 +	errval = spawn_user_process(argv[0], argv, 0);
 +#else
-@@ -1113,2 +1259,2 @@ static int launch_process(const char *pa
+@@ -1113,2 +1260,2 @@ static int launch_process(const char *pa
 -		setuid(geteuid());
 -		setgid(getegid());
 +		setuid(getuid());
 +		setgid(getgid());
-@@ -1120,0 +1267 @@ static int launch_process(const char *pa
+@@ -1120,0 +1268 @@ static int launch_process(const char *pa
 +#endif
-@@ -1135,0 +1283 @@ static void process_sessionetc(void)
+@@ -1135,0 +1284 @@ static void process_sessionetc(void)
 +#ifndef __OpenBSD__
-@@ -1136,0 +1285 @@ static void process_sessionetc(void)
+@@ -1136,0 +1286 @@ static void process_sessionetc(void)
 +#endif
-@@ -1156,0 +1306,6 @@ static void process_sessionetc(void)
+@@ -1156,0 +1307,6 @@ static void process_sessionetc(void)
 +#ifdef __OpenBSD__
 +	{
 +		char *argv[] = {"sh", path, NULL};
-+		errval = spawn_user_process("sh", argv, 1);
++		errval = spawn_user_process("/bin/sh", argv, 0);
 +	}
 +#else
-@@ -1167,0 +1323,2 @@ static void process_sessionetc(void)
+@@ -1167,0 +1324,2 @@ static void process_sessionetc(void)
 +		setgid(getgid());
 +		setuid(getuid());
-@@ -1172,0 +1330 @@ static void process_sessionetc(void)
+@@ -1172,0 +1331 @@ static void process_sessionetc(void)
 +#endif
-@@ -1666,2 +1824,8 @@ static void sigchld_handler(int sig)
+@@ -1666,2 +1825,8 @@ static void sigchld_handler(int sig)
 -	int status;
 -	waitpid(-1, &status, WNOHANG);
 +	int saved_errno = errno;

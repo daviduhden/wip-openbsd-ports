@@ -6,6 +6,7 @@ DISTNAME =	starlette-${MODPY_DISTV}
 PKGNAME =		py-${DISTNAME}
 
 REVISION =	0
+EPOCH =	0
 
 CATEGORIES =		www
 

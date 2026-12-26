@@ -5,6 +5,7 @@ GH_PROJECT =		edit
 GH_TAGNAME =		v2.1.0
 PKGNAME =		msedit-${GH_TAGNAME:S/v//}
 REVISION =	0
+EPOCH =	0
 CATEGORIES =		editors
 HOMEPAGE =		https://github.com/microsoft/edit
 

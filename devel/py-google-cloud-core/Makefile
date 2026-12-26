@@ -2,6 +2,8 @@ COMMENT =	Google Cloud API client core library
 
 MODPY_DISTV =	2.9.2
 DISTNAME =	google_cloud_core-${MODPY_DISTV}
+REVISION = 0
+EPOCH = 0
 PKGNAME =	py-${DISTNAME:S/_/-/g}
 
 CATEGORIES =	devel

@@ -6,6 +6,7 @@ V =			1.26.31
 DISTNAME =		VeraCrypt_${V}_Source
 PKGNAME =		veracrypt-${V}
 REVISION =	0
+EPOCH =	0
 
 CATEGORIES =		security
 HOMEPAGE =		https://www.veracrypt.fr/

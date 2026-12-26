@@ -2,6 +2,8 @@ COMMENT =	Status proto mapping for gRPC
 
 MODPY_DISTV =	1.86.1
 DISTNAME =	grpcio_status-${MODPY_DISTV}
+REVISION = 0
+EPOCH = 0
 PKGNAME =	py-${DISTNAME:S/_/-/}
 
 CATEGORIES =	net

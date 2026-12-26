@@ -30,6 +30,7 @@ DIST_TUPLE += github google boringssl \
 
 CATEGORIES =	net
 REVISION =		0
+EPOCH =		0
 ONLY_FOR_ARCHS =	amd64 arm64 riscv64
 HOMEPAGE =	https://github.com/SChernykh/p2pool
 MAINTAINER =	David Uhden Collado <daviduhden@gmail.com>

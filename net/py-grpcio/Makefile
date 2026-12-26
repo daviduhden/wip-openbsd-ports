@@ -2,6 +2,8 @@ COMMENT =		HTTP/2-based RPC framework
 
 MODPY_DISTV =	1.86.1
 DISTNAME =	grpcio-${MODPY_DISTV}
+REVISION = 0
+EPOCH = 0
 PKGNAME =		py-${DISTNAME}
 CATEGORIES =		net
 

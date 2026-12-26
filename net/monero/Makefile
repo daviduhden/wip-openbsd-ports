@@ -2,6 +2,8 @@ COMMENT = secure, private and untraceable digital currency
 
 VERSION = 0.18.5.5
 PKGNAME = monero-${VERSION}
+REVISION = 0
+EPOCH = 0
 DISTNAME = monero-source-v${VERSION}
 SITES = https://downloads.getmonero.org/cli/
 EXTRACT_SUFX = .tar.bz2

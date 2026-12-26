@@ -2,6 +2,8 @@ COMMENT =	Model Context Protocol wire types
 
 MODPY_DISTV =	2.4.1
 DISTNAME =	mcp_types-${MODPY_DISTV}
+REVISION = 0
+EPOCH = 0
 PKGNAME =	py-${DISTNAME:S/_/-/}
 
 CATEGORIES =	devel

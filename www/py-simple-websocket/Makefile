@@ -2,6 +2,8 @@ COMMENT =	simple WebSocket server and client
 
 MODPY_DISTV =	1.3.1
 DISTNAME =	simple_websocket-${MODPY_DISTV}
+REVISION = 0
+EPOCH = 0
 PKGNAME =	py-simple-websocket-${MODPY_DISTV}
 
 CATEGORIES =	www

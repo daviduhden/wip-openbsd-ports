@@ -2,6 +2,8 @@ COMMENT =	client/server implementation of Socket.IO
 
 MODPY_DISTV =	5.20.0
 DISTNAME =	python_socketio-${MODPY_DISTV}
+REVISION = 0
+EPOCH = 0
 PKGNAME =	py-socketio-${MODPY_DISTV}
 
 CATEGORIES =	net

@@ -4,6 +4,8 @@ MODGO_MODNAME =		github.com/charmbracelet/skate
 MODGO_VERSION =		v1.1.0
 
 DISTNAME =		skate-${MODGO_VERSION}
+REVISION = 0
+EPOCH = 0
 
 CATEGORIES =		databases
 

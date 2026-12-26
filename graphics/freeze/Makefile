@@ -10,6 +10,7 @@ WRKDIST =		${WRKDIR}/${MODGO_MODNAME}@${MODGO_VERSION}
 PKGNAME =		charm-freeze-${MODGO_VERSION:S/v//}
 
 REVISION =	0
+EPOCH =	0
 
 CATEGORIES =		graphics
 

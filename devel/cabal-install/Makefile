@@ -2,6 +2,8 @@ COMMENT =	command-line interface for Cabal and Hackage
 
 V =		3.18.2.0
 DISTNAME =	cabal-install-${V}
+REVISION = 0
+EPOCH = 0
 CATEGORIES =	devel
 GH_ACCOUNT =	haskell
 GH_TAGNAME =	cabal-install-v${V}

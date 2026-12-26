@@ -4,6 +4,8 @@ MODPY_DISTV =	4.7.0
 # LiteLLM's compatible LTS series requires filelock <5.
 PORTROACH =	limit:^4\.
 DISTNAME =	filelock-${MODPY_DISTV}
+REVISION = 0
+EPOCH = 0
 PKGNAME =	py-${DISTNAME}
 CATEGORIES =	sysutils
 

@@ -5,6 +5,7 @@ DISTNAME =	huggingface_hub-${MODPY_DISTV}
 PKGNAME =	py-${DISTNAME:S/_/-/}
 
 REVISION =	0
+EPOCH =	0
 
 CATEGORIES =	devel
 

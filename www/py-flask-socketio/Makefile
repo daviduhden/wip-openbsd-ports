@@ -2,6 +2,8 @@ COMMENT =	Socket.IO integration for Flask
 
 MODPY_DISTV =	5.7.3
 DISTNAME =	flask_socketio-${MODPY_DISTV}
+REVISION = 0
+EPOCH = 0
 PKGNAME =	py-flask-socketio-${MODPY_DISTV}
 
 CATEGORIES =	www

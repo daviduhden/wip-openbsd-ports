@@ -5,6 +5,8 @@ COMMENT =	uniform API for multiple LLM providers
 MODPY_DISTV =	1.108.35
 PORTROACH =	limit:^1\.108\.
 DISTNAME =	litellm-${MODPY_DISTV}
+REVISION = 0
+EPOCH = 0
 PKGNAME =	py-${DISTNAME}
 
 CATEGORIES =	devel

@@ -1,4 +1,6 @@
 COMMENT =	alternative implementation of GNU findutils
+REVISION = 0
+EPOCH = 0
 
 GH_PROJECT =	findutils
 GH_TAGNAME =	0.11.0

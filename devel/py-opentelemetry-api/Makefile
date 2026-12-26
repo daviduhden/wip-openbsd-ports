@@ -2,6 +2,8 @@ COMMENT =	OpenTelemetry Python API
 
 MODPY_DISTV =	1.46.2
 DISTNAME =	opentelemetry_api-${MODPY_DISTV}
+REVISION = 0
+EPOCH = 0
 PKGNAME =	py-${DISTNAME:S/_/-/}
 
 CATEGORIES =	devel

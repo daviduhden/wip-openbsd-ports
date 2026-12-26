@@ -5,6 +5,8 @@ MODGO_MODNAME =		charm.land/glow/v3
 MODGO_VERSION =		v3.1.0
 
 DISTNAME =		glow-${MODGO_VERSION}
+REVISION = 0
+EPOCH = 0
 
 CATEGORIES =		textproc
 

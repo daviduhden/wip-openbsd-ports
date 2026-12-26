@@ -2,6 +2,8 @@ COMMENT =	model context protocol SDK
 
 MODPY_DISTV =	2.4.1
 DISTNAME =	mcp-${MODPY_DISTV}
+REVISION = 0
+EPOCH = 0
 PKGNAME =	py-${DISTNAME}
 
 CATEGORIES =	devel

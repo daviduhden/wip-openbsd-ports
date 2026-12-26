@@ -15,6 +15,8 @@ USE_NOBTCFI =		Yes
 
 GHC_VERSION =		9.14.2
 DISTNAME =		ghc-${GHC_VERSION}
+REVISION = 0
+EPOCH = 0
 CATEGORIES =		lang devel
 HOMEPAGE =		https://www.haskell.org/ghc/
 

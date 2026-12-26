@@ -4,6 +4,7 @@ V =		2.1
 DISTNAME =	emwm-src-${V}
 PKGNAME =	emwm-${V}
 REVISION =       0
+EPOCH =       0
 
 CATEGORIES =	x11
 HOMEPAGE =	https://fastestcode.org/emwm.html

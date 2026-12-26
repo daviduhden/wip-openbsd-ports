@@ -2,6 +2,8 @@ COMMENT =	Google BigQuery API client library
 
 MODPY_DISTV =	3.47.2
 DISTNAME =	google_cloud_bigquery-${MODPY_DISTV}
+REVISION = 0
+EPOCH = 0
 PKGNAME =	py-${DISTNAME:S/_/-/g}
 
 CATEGORIES =	devel

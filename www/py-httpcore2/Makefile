@@ -2,6 +2,8 @@ COMMENT =	minimal low-level HTTP client
 
 MODPY_DISTV =	2.18.2
 DISTNAME =	httpcore2-${MODPY_DISTV}
+REVISION = 0
+EPOCH = 0
 PKGNAME =	py-${DISTNAME:S/_/-/}
 
 CATEGORIES =	www

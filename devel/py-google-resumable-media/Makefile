@@ -2,6 +2,8 @@ COMMENT =	Utilities for Google Media Downloads and Resumable Uploads
 
 MODPY_DISTV =	2.11.1
 DISTNAME =	google_resumable_media-${MODPY_DISTV}
+REVISION = 0
+EPOCH = 0
 PKGNAME =	py-${DISTNAME:S/_/-/g}
 
 CATEGORIES =	devel

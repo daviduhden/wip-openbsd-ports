@@ -2,6 +2,8 @@ COMMENT =	A python wrapper of the C library 'Google CRC32C'
 
 MODPY_DISTV =	1.9.1
 DISTNAME =	google_crc32c-${MODPY_DISTV}
+REVISION = 0
+EPOCH = 0
 PKGNAME =	py-${DISTNAME:S/_/-/}
 
 CATEGORIES =	devel

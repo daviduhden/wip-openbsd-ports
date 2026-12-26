@@ -7,6 +7,8 @@ MODGO_VERSION =		v0.0.0-20261217175654-0b5d00a0abb2
 V =			0.10.2
 
 DISTNAME =		lyrebird-${MODGO_VERSION}
+REVISION = 0
+EPOCH = 0
 
 PKGNAME =		lyrebird-${V}
 

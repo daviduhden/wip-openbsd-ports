@@ -2,6 +2,8 @@ COMMENT =	Parse Python docstrings in reST, Google and Numpydoc format
 
 MODPY_DISTV =	0.18.0
 DISTNAME =	docstring_parser-${MODPY_DISTV}
+REVISION = 0
+EPOCH = 0
 PKGNAME =	py-${DISTNAME:S/_/-/}
 
 CATEGORIES =	devel

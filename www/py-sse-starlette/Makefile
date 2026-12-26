@@ -3,6 +3,8 @@ COMMENT =		SSE plugin for Starlette
 MODPY_DISTV =	4.0.3
 
 DISTNAME =	sse-starlette-${MODPY_DISTV}
+REVISION = 0
+EPOCH = 0
 PKGNAME =	py-${DISTNAME}
 
 CATEGORIES =		www

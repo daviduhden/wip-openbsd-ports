@@ -6,6 +6,8 @@ GH_ACCOUNT =		assaultcube
 GH_PROJECT =		AC
 GH_TAGNAME =		v1.3.0.2
 PKGNAME =		assaultcube-${GH_TAGNAME:S/v//}
+REVISION = 0
+EPOCH = 0
 CATEGORIES =		games
 HOMEPAGE =		https://assault.cubers.net/
 

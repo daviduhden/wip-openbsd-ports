@@ -1,4 +1,6 @@
 COMMENT =		key and address utilities for the I2P network
+REVISION = 0
+EPOCH = 0
 
 GH_ACCOUNT =		PurpleI2P
 GH_PROJECT =		i2pd-tools

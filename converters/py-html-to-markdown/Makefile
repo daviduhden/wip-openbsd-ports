@@ -7,6 +7,8 @@ GH_ACCOUNT =	xberg-io
 GH_PROJECT =	html-to-markdown
 GH_TAGNAME =	v${MODPY_DISTV}
 PKGNAME =	py-${GH_PROJECT}-${MODPY_DISTV}
+REVISION = 0
+EPOCH = 0
 
 CATEGORIES =	converters
 

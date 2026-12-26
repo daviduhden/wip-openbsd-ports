@@ -4,6 +4,7 @@ DISTNAME =	ximaging-src-1.9.3
 PKGNAME =	ximaging-1.9.3
 
 REVISION =	0
+EPOCH =	0
 
 CATEGORIES =	graphics x11
 HOMEPAGE =	https://fastestcode.org/ximaging.html

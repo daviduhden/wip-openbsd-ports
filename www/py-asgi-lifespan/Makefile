@@ -2,6 +2,8 @@ COMMENT =	ASGI lifespan protocol helpers
 
 MODPY_DISTV =	2.1.0
 DISTNAME =	asgi-lifespan-${MODPY_DISTV}
+REVISION = 0
+EPOCH = 0
 PKGNAME =	py-${DISTNAME:S/_/-/}
 
 CATEGORIES =	www

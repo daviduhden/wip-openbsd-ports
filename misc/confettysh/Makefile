@@ -8,6 +8,7 @@ WRKDIST =		${WRKDIR}/${MODGO_MODNAME}@${MODGO_VERSION}
 
 CATEGORIES =		misc
 REVISION =		0
+EPOCH =		0
 
 HOMEPAGE =		https://github.com/charmbracelet/confettysh
 

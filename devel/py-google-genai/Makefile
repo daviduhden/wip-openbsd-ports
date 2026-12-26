@@ -2,6 +2,8 @@ COMMENT =	GenAI Python SDK
 
 MODPY_DISTV =	2.34.0
 DISTNAME =	google_genai-${MODPY_DISTV}
+REVISION = 0
+EPOCH = 0
 PKGNAME =	py-${DISTNAME:S/_/-/}
 
 CATEGORIES =	devel

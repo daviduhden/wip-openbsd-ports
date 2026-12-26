@@ -7,6 +7,8 @@ GH_TAGNAME = v1.0.6
 # Build against the same Monero release as the runtime dependency.
 VERSION = 0.18.5.5
 DISTNAME = ${GH_PROJECT}-${GH_TAGNAME:S/^v//}
+REVISION = 0
+EPOCH = 0
 PKGNAME = monero-lws-${GH_TAGNAME:S/^v//}
 
 DISTFILES = ${GH_DISTFILE}

@@ -7,6 +7,7 @@ GH_PROJECT =		sudo-rs
 GH_TAGNAME =		v${V}
 CATEGORIES =		security
 REVISION =		0
+EPOCH =		0
 
 HOMEPAGE =		https://github.com/trifectatechfoundation/sudo-rs/
 

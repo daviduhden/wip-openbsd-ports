@@ -2,6 +2,8 @@ COMMENT =	Google authentication library
 
 MODPY_DISTV =	2.63.7
 DISTNAME =	google_auth-${MODPY_DISTV}
+REVISION = 0
+EPOCH = 0
 PKGNAME =	py-${DISTNAME:S/_/-/}
 
 CATEGORIES =	security

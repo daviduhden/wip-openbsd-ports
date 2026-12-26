@@ -1,6 +1,7 @@
 Adapt ncrypto to legacy APIs that LibreSSL does not provide.
 Keep unsupported features failing closed instead of returning
 fabricated success.
+Validate legacy EC keys through the LibreSSL compatibility helpers.
 
 Index: deps/ncrypto/ncrypto.cc
 --- deps/ncrypto/ncrypto.cc.orig
@@ -201,7 +202,23 @@ Index: deps/ncrypto/ncrypto.cc
  }
 
  bool CipherCtxPointer::isCcmMode() const {
-@@ -7015,7 +7078,9 @@ EVPKeyPointer EVPKeyCtxPointer::paramgen
+@@ -6692,8 +6755,15 @@ bool ECKeyPointer::checkKey() const {
+   if (!pkey || !pkey.set(*this)) return false;
+   EVPKeyCtxPointer ctx(EVP_PKEY_CTX_new(pkey.get(), nullptr));
+   if (!ctx) return false;
++#ifdef LIBRESSL_VERSION_NUMBER
++  if (pub_ != nullptr && ncrypto_evp_pkey_public_check(ctx.get()) != 1)
++    return false;
++  if (priv_ != nullptr && ncrypto_evp_pkey_private_check(ctx.get()) != 1)
++    return false;
++#else
+   if (pub_ != nullptr && EVP_PKEY_public_check(ctx.get()) != 1) return false;
+   if (priv_ != nullptr && EVP_PKEY_private_check(ctx.get()) != 1) return false;
++#endif
+   return true;
+ }
+
+@@ -7015,7 +7085,9 @@ EVPKeyPointer EVPKeyCtxPointer::paramgen
  bool EVPKeyCtxPointer::publicCheck() const {
    if (!ctx_) return false;
  #ifndef OPENSSL_IS_BORINGSSL
@@ -212,7 +229,7 @@ Index: deps/ncrypto/ncrypto.cc
    return EVP_PKEY_public_check_quick(ctx_.get()) == 1;
  #else
    return EVP_PKEY_public_check(ctx_.get()) == 1;
-@@ -7031,7 +7096,11 @@ bool EVPKeyCtxPointer::publicCheck() con
+@@ -7031,7 +7103,11 @@ bool EVPKeyCtxPointer::publicCheck() con
  bool EVPKeyCtxPointer::privateCheck() const {
    if (!ctx_) return false;
  #ifndef OPENSSL_IS_BORINGSSL
@@ -224,7 +241,7 @@ Index: deps/ncrypto/ncrypto.cc
  #else
    // Boringssl appears not to support this operation.
    // TODO(jasnell): Is there an alternative approach that Boringssl does
-@@ -7374,7 +7443,7 @@ const Rsa::OtherPrimeInfos Rsa::getOther
+@@ -7374,7 +7450,7 @@ const Rsa::OtherPrimeInfos Rsa::getOther
    for (const auto& info : other_prime_infos_) {
      infos.push_back({info.r.get(), info.d.get(), info.t.get()});
    }
@@ -233,7 +250,7 @@ Index: deps/ncrypto/ncrypto.cc
    if (rsa_ == nullptr) return infos;
    const int count = RSA_get_multi_prime_extra_count(rsa_);
    if (count <= 0) return infos;
-@@ -7553,7 +7622,7 @@ bool Rsa::setPrivateKey(BignumPointer&&
+@@ -7553,7 +7629,7 @@ bool Rsa::setPrivateKey(BignumPointer&&
    dq.release();
    qi.release();
 
@@ -242,7 +259,7 @@ Index: deps/ncrypto/ncrypto.cc
    if (!other_prime_infos.empty()) {
      std::vector<BIGNUM*> factors;
      std::vector<BIGNUM*> exponents;
-@@ -8135,9 +8204,16 @@ bool EVPMDCtxPointer::digestFinalInto(Bu
+@@ -8135,9 +8211,16 @@ bool EVPMDCtxPointer::digestFinalInto(Bu
 
    auto ptr = static_cast<unsigned char*>(buf->data);
 
@@ -259,7 +276,7 @@ Index: deps/ncrypto/ncrypto.cc
 
    if (ret != 1) [[unlikely]]
      return false;
-@@ -8160,8 +8236,12 @@ const EVP_MD* EVPMDCtxPointer::getDigest
+@@ -8160,8 +8243,12 @@ const EVP_MD* EVPMDCtxPointer::getDigest
  }
 
  bool EVPMDCtxPointer::hasXofFlag() const {

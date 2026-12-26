@@ -5,6 +5,7 @@ Keep JavaScript read callbacks outside an unfinished DoWrite request.
 Reject per-connection trust changes unavailable in LibreSSL.
 
 Disable server resumption and renegotiation without early SNI binding.
+Reject getTLSTicket on LibreSSL instead of returning undefined.
 
 Index: src/crypto/crypto_tls.cc
 --- src/crypto/crypto_tls.cc.orig
@@ -179,20 +180,18 @@ Index: src/crypto/crypto_tls.cc
  }
 
  void TLSWrap::ExportKeyingMaterial(const FunctionCallbackInfo<Value>& args) {
-@@ -2331,6 +2391,12 @@ void TLSWrap::GetTLSTicket(const Functio
+@@ -2331,6 +2391,10 @@ void TLSWrap::GetTLSTicket(const Functio
    if (sess == nullptr)
      return;
 
 +#ifdef LIBRESSL_VERSION_NUMBER
-+  // LibreSSL does not expose the raw TLS ticket bytes.
-+  (void)env;
-+  (void)sess;
-+  return;
++  return THROW_ERR_CRYPTO_UNSUPPORTED_OPERATION(
++      env, "getTLSTicket is not supported with LibreSSL");
 +#else
    const unsigned char* ticket;
    size_t length;
    SSL_SESSION_get0_ticket(sess, &ticket, &length);
-@@ -2340,6 +2406,7 @@ void TLSWrap::GetTLSTicket(const Functio
+@@ -2340,6 +2404,7 @@ void TLSWrap::GetTLSTicket(const Functio
          Buffer::Copy(env, reinterpret_cast<const char*>(ticket), length)
              .FromMaybe(Local<Object>()));
    }

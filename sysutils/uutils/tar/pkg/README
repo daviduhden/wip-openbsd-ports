@@ -2,9 +2,18 @@
 | Running ${PKGSTEM} on OpenBSD
 +-----------------------------------------------------------------------
 
-This port follows the pinned prerelease source and has no pledge or unveil
-policy. Run it with the permissions and destination directory appropriate
-for the archive being processed; there is no process sandbox.
+The uu-tar command installs a pledge(2) policy on OpenBSD before parsing
+operations. It permits stdio, readable archive and input paths, file and
+directory creation and writing, permission and timestamp changes, and
+terminal detection. Ownership changes are not enabled by the pinned tar
+crate configuration, and no external compression or helper program is
+executed.
+
+There is no unveil policy: archive and extraction paths remain
+user-selected and follow normal permissions. This is a syscall boundary,
+not filesystem confinement or transactional extraction. Run it with the
+permissions and destination directory appropriate for the archive being
+processed.
 
 The tar library skips entries containing parent-directory components.
 The port reports those skipped unsafe paths as extraction errors rather

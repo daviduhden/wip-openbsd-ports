@@ -1,0 +1,37 @@
+Restrict the OpenBSD standalone tar binary before parsing operations.
+Archive create, list and extract use local files, metadata changes,
+stdio and terminal detection; no external helper is executed.
+
+Index: src/bin/tarapp.rs
+--- src/bin/tarapp.rs.orig
++++ src/bin/tarapp.rs
+@@ -7,6 +7,29 @@ use std::env;
+ use tar::uumain;
+
+ fn main() {
++    #[cfg(target_os = "openbsd")]
++    {
++        unsafe extern "C" {
++            fn pledge(
++                promises: *const std::ffi::c_char,
++                execpromises: *const std::ffi::c_char,
++            ) -> std::ffi::c_int;
++        }
++
++        // Archive operations only use local files, metadata, stdio and tty.
++        // No external compression or helper program is executed.
++        if unsafe {
++            pledge(
++                c"stdio rpath wpath cpath fattr tty".as_ptr(),
++                std::ptr::null(),
++            )
++        } == -1
++        {
++            uucore::show_error!("pledge: {}", std::io::Error::last_os_error());
++            std::process::exit(1);
++        }
++    }
++
+     let exit_code = uumain(env::args_os());
+
+     // If exiting with code 2, show the "not recoverable" message

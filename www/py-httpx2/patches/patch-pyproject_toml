@@ -1,0 +1,27 @@
+Fix monorepo-relative README and LICENSE paths for the PyPI sdist.
+Hatchling resolves these fragments relative to the extracted root, where
+README.md and LICENSE.md already live.
+
+Index: pyproject.toml
+--- pyproject.toml.orig
++++ pyproject.toml
+@@ -88,8 +88,8 @@ Source = "https://github.com/pydantic/ht
+ include = ["/httpx2", "/CHANGELOG.md"]
+
+ [tool.hatch.build.targets.sdist.force-include]
+-"../../README.md" = "README.md"
+-"../../LICENSE.md" = "LICENSE.md"
++"README.md" = "README.md"
++"LICENSE.md" = "LICENSE.md"
+
+ [tool.hatch.build.targets.wheel]
+ packages = ["httpx2"]
+@@ -98,7 +98,7 @@ packages = ["httpx2"]
+ content-type = "text/markdown"
+
+ [[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
+-path = "../../README.md"
++path = "README.md"
+
+ [[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
+ text = "\n## Release Information\n\n"

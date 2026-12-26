@@ -1,10 +1,19 @@
 Make the desktop wheel depend on the matching packaged CLI release,
-relax compatible GUI dependency pins, and include the download mode
-assets required by the desktop application.
+relax compatible GUI dependency pins, include download mode assets
+required by the desktop application, and allow Python 3.14.
 
 Index: desktop/pyproject.toml
 --- desktop/pyproject.toml.orig
 +++ desktop/pyproject.toml
+@@ -1,7 +1,7 @@
+ [project]
+ name = "onionshare"
+ version = "2.7.3"
+-requires-python = ">=3.10,<3.14"
++requires-python = ">=3.10,<4.0"
+ description = "Securely and anonymously share files, host websites, and chat with friends using the Tor network"
+ authors = [
+     { name = "Micah Lee", email = "micah@micahflee.com" },
 @@ -22,11 +22,11 @@ classifiers = [
      "Environment :: Web Environment",
  ]
@@ -18,14 +27,14 @@ Index: desktop/pyproject.toml
 -    "onionshare_cli",
 +    "onionshare_cli == 2.7.3",
  ]
- 
+
  [project.urls]
 @@ -36,7 +36,6 @@ documentation = "https://docs.onionshare
- 
+
  [project.scripts]
  onionshare = 'onionshare:main'
 -onionshare-cli = "onionshare_cli:main"
- 
+
  [tool.setuptools]
  packages = [
 @@ -47,6 +46,7 @@ packages = [
@@ -34,12 +43,12 @@ Index: desktop/pyproject.toml
      "onionshare.tab.mode.chat_mode",
 +    "onionshare.tab.mode.download_mode",
  ]
- 
+
  [tool.setuptools.package-data]
 @@ -58,9 +58,6 @@ onionshare = [
      "resources/countries/*",
  ]
- 
+
 -[tool.poetry.dependencies]
 -onionshare_cli = { path = "../cli", develop = true }
 -

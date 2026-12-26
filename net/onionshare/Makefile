@@ -3,12 +3,12 @@ COMMENT-gui =		Qt interface for OnionShare
 
 MODPY_DISTV =		2.7.3
 DISTNAME =		onionshare-${MODPY_DISTV}
+REVISION =		1
 CATEGORIES =		net
 HOMEPAGE =		https://onionshare.org/
 ONIONSHARE_SITE=https://github.com/onionshare/onionshare/releases/download
 SITES =	${ONIONSHARE_SITE}/v${MODPY_DISTV}/
 DIST_SUBDIR =		onionshare
-WRKDIST =		${WRKDIR}/onionshare
 
 MULTI_PACKAGES =		-main -gui
 PKGNAME-main =		onionshare-cli-${MODPY_DISTV}
@@ -47,7 +47,7 @@ RUN_DEPENDS-gui =	${BASE_PKGPATH},-main=${MODPY_DISTV} \
 			x11/qt6/pyside6/pyside
 
 TEST_DEPENDS =		${RUN_DEPENDS-main} \
-			devel/py-pytest
+			devel/py-test
 PORTHOME =		${WRKDIR}
 
 post-patch:

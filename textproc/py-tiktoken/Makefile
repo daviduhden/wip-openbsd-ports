@@ -4,6 +4,8 @@ MODPY_DISTV =	0.14.0
 DISTNAME =	tiktoken-${MODPY_DISTV}
 PKGNAME =	py-${DISTNAME}
 REVISION =	0
+# LiteLLM requires tiktoken <1.0.
+PORTROACH =	limit:^0\.
 
 CATEGORIES =	textproc
 

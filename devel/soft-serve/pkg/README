@@ -34,7 +34,9 @@ Listener configuration is read from /var/db/soft-serve/config.yaml. The
 default configuration enables the SSH server (:23231), the git daemon
 (:9418), the HTTP server (:23232) and the stats endpoint
 (localhost:23233); the rc.d(8) environment above overrides the git, HTTP,
-SSH and stats settings.
+SSH and stats settings. To change those listener addresses, edit
+rc_start() in /etc/rc.d/soft_serve; rc.subr(8) does not import arbitrary
+SOFT_SERVE_* variables from /etc/rc.conf.local.
 
 The generated configuration file is owned by _softserve and is not
 managed by the package: it is preserved across upgrades.

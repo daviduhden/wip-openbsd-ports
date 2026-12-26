@@ -4,6 +4,7 @@ MODULES =	devel/cabal
 MODCABAL_STEM =	fourmolu
 MODCABAL_VERSION =	0.21.1.0
 MODCABAL_EXECUTABLES =	fourmolu
+REVISION =	1
 
 CATEGORIES =	devel
 HOMEPAGE =	https://github.com/fourmolu/fourmolu
@@ -13,8 +14,7 @@ PERMIT_PACKAGE =	Yes
 
 WANTLIB +=	c ffi gmp iconv m pthread util
 
-LIB_DEPENDS =	archivers/zstd \
-		converters/libiconv \
+LIB_DEPENDS =	converters/libiconv \
 		devel/gmp \
 		devel/libffi
 

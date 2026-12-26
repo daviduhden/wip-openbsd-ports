@@ -1,0 +1,8 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+The local patch makes uvicorn --uds sockets respect the process umask
+instead of forcing mode 0666. Choose a suitable umask before startup;
+other users cannot connect unless the socket is explicitly made
+group-writable or world-writable.

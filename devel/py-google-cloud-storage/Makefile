@@ -2,7 +2,7 @@ COMMENT =	Google Cloud Storage API client library
 
 MODPY_DISTV =	3.18.2
 DISTNAME =	google_cloud_storage-${MODPY_DISTV}
-PKGNAME =	py-${DISTNAME:S/_/-/}
+PKGNAME =	py-${DISTNAME:S/_/-/g}
 
 CATEGORIES =	devel
 

@@ -2,7 +2,7 @@ COMMENT =	Google API client core library
 
 MODPY_DISTV =	2.46.2
 DISTNAME =	google_api_core-${MODPY_DISTV}
-PKGNAME =	py-${DISTNAME:S/_/-/}
+PKGNAME =	py-${DISTNAME:S/_/-/g}
 
 CATEGORIES =	devel
 

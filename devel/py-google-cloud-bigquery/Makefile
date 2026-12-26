@@ -2,7 +2,7 @@ COMMENT =	Google BigQuery API client library
 
 MODPY_DISTV =	3.47.2
 DISTNAME =	google_cloud_bigquery-${MODPY_DISTV}
-PKGNAME =	py-${DISTNAME:S/_/-/}
+PKGNAME =	py-${DISTNAME:S/_/-/g}
 
 CATEGORIES =	devel
 

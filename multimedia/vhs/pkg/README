@@ -9,7 +9,10 @@ should only be used in an isolated, firewalled environment. Bind it to
 localhost, protect it with authorized keys, and never run it as root:
 the port refuses to serve as root unless both VHS_GID and VHS_UID are
 set, and requires them together. Supplementary groups are cleared before
-dropping privileges.
+dropping privileges. After dropping privileges the server clears its
+inherited environment, sets HOME, USER, LOGNAME, SHELL and PATH from the
+configured uid, and changes to `/` before accepting sessions. A failed
+tape evaluation closes the session after reporting errors.
 
 Each served session uses a private temporary directory instead of a
 predictable name in /tmp. vhs publish is an explicit opt-in that sends a

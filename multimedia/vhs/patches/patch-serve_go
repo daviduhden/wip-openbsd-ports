@@ -1,18 +1,23 @@
 Harden VHS SSH serving: require authorized keys unless explicitly
-overridden, use private temp directories, and refuse unsafe root use.
+overridden, use private temp directories, refuse unsafe root use,
+and reset the environment to the target account after dropping
+privileges.  Stop processing after reporting an evaluation error.
 
 Index: serve.go
 --- serve.go.orig
 +++ serve.go
-@@ -6,7 +6,6 @@ import (
+@@ -6,9 +6,9 @@ import (
  	"fmt"
  	"io"
  	"log"
 -	"math/rand"
  	"net"
  	"os"
++	"os/user"
  	"path/filepath"
-@@ -21,8 +20,7 @@ import (
+ 	"strconv"
+ 	"time"
+@@ -21,8 +21,7 @@ import (
  )
  
  const (
@@ -22,7 +27,35 @@ Index: serve.go
  )
  
  type config struct {
-@@ -49,6 +47,16 @@ var serveCmd = &cobra.Command{
+@@ -36,0 +36,27 @@
++func sanitizeDroppedEnvironment(uid int) error {
++	u, err := user.LookupId(strconv.Itoa(uid))
++	if err != nil {
++		return fmt.Errorf("lookup uid %d: %w", uid, err)
++	}
++	home := u.HomeDir
++	if home == "" {
++		home = "/"
++	}
++	os.Clearenv()
++	for _, kv := range [][2]string{
++		{"HOME", home},
++		{"USER", u.Username},
++		{"LOGNAME", u.Username},
++		{"SHELL", "/bin/sh"},
++		{"PATH", "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"},
++	} {
++		if err := os.Setenv(kv[0], kv[1]); err != nil {
++			return fmt.Errorf("setenv %s: %w", kv[0], err)
++		}
++	}
++	if err := os.Chdir("/"); err != nil {
++		return fmt.Errorf("chdir: %w", err)
++	}
++	return nil
++}
++
+@@ -49,6 +75,16 @@ var serveCmd = &cobra.Command{
  		if key == "" {
  			key = filepath.Join(".ssh", "vhs_ed25519")
  		}
@@ -39,7 +72,7 @@ Index: serve.go
  		addr := net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port))
  		s, err := wish.NewServer(
  			wish.WithAddress(addr),
-@@ -89,10 +97,14 @@ var serveCmd = &cobra.Command{
+@@ -89,10 +125,14 @@ var serveCmd = &cobra.Command{
  							return
  						}
  
@@ -58,3 +91,13 @@ Index: serve.go
  						errs := Evaluate(s.Context(), b.String(), s.Stderr(), func(v *VHS) {
  							var gifOutput, mp4Output, webmOutput string
  							switch {
+@@ -116,2 +156,3 @@
+ 							_ = s.Exit(1)
++							return
+ 						}
+@@ -145,2 +186,5 @@
+ 			}
++			if err := sanitizeDroppedEnvironment(uid); err != nil {
++				return err
++			}
+ 		}

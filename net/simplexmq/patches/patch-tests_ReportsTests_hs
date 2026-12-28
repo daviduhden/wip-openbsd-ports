@@ -12,10 +12,10 @@ Index: tests/ReportsTests.hs
  {-# LANGUAGE RankNTypes #-}
  {-# LANGUAGE ScopedTypeVariables #-}
  {-# LANGUAGE TupleSections #-}
-@@ -54,14 +55,14 @@ import SMPAgentClient (agentCfg, initAge
- import SMPClient (AServerConfig (..), cfgMS, serverBracket, testKeyHash, testPort, testPrometheusMetricsFile)
+@@ -56,14 +57,14 @@ import ServerTests (controlPortCommands)
  import Simplex.Messaging.Agent (AgentClient, createConnection)
  import Simplex.Messaging.Agent.Protocol (ConnReqUriData (..), ConnShortLink (..), ConnectionLink (..), ConnectionMode (..), ConnectionRequestUri (..), ContactConnType (..), CreatedConnLink (..), LinkKey (..), SConnectionMode (..), SMPQueueAddress (..), SMPQueueUri (..), ShortLinkScheme (..), UserConnLinkData (..), UserContactData (..), UserLinkData (..), supportedSMPAgentVRange)
+ import Simplex.Messaging.Agent.RetryInterval (RetryInterval (..))
 -import Simplex.Messaging.Client (data NRMInteractive)
 +import Simplex.Messaging.Client (pattern NRMInteractive)
  import Simplex.Messaging.Compression (compressionLevel)
@@ -28,4 +28,4 @@ Index: tests/ReportsTests.hs
 +import Simplex.Messaging.Protocol (BlockingInfo (..), BlockingReason (..), BrokerMsg (..), EncDataBytes (..), EntityId (..), ErrorType (..), QueueMode (..), RecipientId, SMPServer, SParty (..), SenderId, SubscriptionMode (..), supportedSMPClientVRange, pattern NoCorrId, pattern NoEntity, pattern SMPServer)
  import Simplex.Messaging.Protocol.Types (ClientNotice (..))
  import Simplex.Messaging.Server (BlockQueueError (..), blockSenderQueue, runSMPServerEnv, unblockSenderQueue)
- import Simplex.Messaging.Server.Env.STM (AStoreType (..), Client (Client, clientTHParams, sndQ), Env (server, serverStats), Server (Server, subscribers), ServerConfig (..), ServerSubscribers (ServerSubscribers, queueSubscribers), lookupSubscribedClient, msgStore, newClient, newEnv, readWriteQueueStore, upsertSubscribedClient)
+ import Simplex.Messaging.Server.Env.STM (AStoreType (..), Client (Client, clientTHParams, sndQ), Env (server, serverActive, serverStats), Server (Server, subscribers), ServerConfig (..), StartOptions (..), ServerSubscribers (ServerSubscribers, queueSubscribers), lookupSubscribedClient, msgStore, newClient, newEnv, readWriteQueueStore, upsertSubscribedClient)

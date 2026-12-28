@@ -73,8 +73,16 @@ and
 .Xr unveil 2 .
 It allows the configuration directory, the state directory, the configured
 web static path and HTTPS certificate and key files, the random devices
-used by the cryptographic library, and the system CA file when the name
-resolver is enabled.
+used by the cryptographic library, and the TLS trust store when an HTTPS
+name resolver or report webhook needs it.
+The trust store follows
+.Ev SSL_CERT_FILE ,
+.Ev SSL_CERT_DIR ,
+.Ev SYSTEM_CERTIFICATE_PATH
+and the existing OpenBSD system CA paths; a configured trust path must be
+absolute and exist or startup fails closed. An HTTP-only resolver or
+webhook does not expose CA paths. Configured PostgreSQL read-only TLS and
+credential paths must also be absolute and present.
 The path list is locked before listeners, credentials, and stores are
 opened, and the final promise set is
 .Dq stdio rpath wpath cpath inet dns .

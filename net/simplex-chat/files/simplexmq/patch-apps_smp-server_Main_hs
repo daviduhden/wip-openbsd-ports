@@ -4,8 +4,8 @@ smp-server.
 Index: apps/smp-server/Main.hs
 --- apps/smp-server/Main.hs.orig
 +++ apps/smp-server/Main.hs
-@@ -7,10 +7,10 @@ import Simplex.Messaging.Server.Web (ser
- import SMPWeb (smpGenerateSite)
+@@ -8,10 +8,10 @@ import SMPWeb (smpGenerateSite)
+ import Web.Embedded (embeddedContent)
 
  defaultCfgPath :: FilePath
 -defaultCfgPath = "/etc/opt/simplex"

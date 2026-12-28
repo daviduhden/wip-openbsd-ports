@@ -5,9 +5,9 @@ DEBUG ?= 0
 GH_ACCOUNT = simplex-chat
 GH_PROJECT = simplex-chat
 # Upstream master snapshot.
-GH_COMMIT = 2ef04c67267e3f00e84218a8dbe421d46805d63d
+GH_COMMIT = 3fd286b2a678121af3bea70f883f9d1da6317560
 
-V = 7.2.0.0
+V = 7.2.0.1
 REVISION = 0
 EPOCH = 0
 DISTNAME = ${GH_PROJECT}-${V}
@@ -19,7 +19,7 @@ ONLY_FOR_ARCHS = amd64 arm64
 
 # Use Chat's exact upstream Cabal pin; standalone MQ tracks its own snapshot.
 DIST_TUPLE += github simplex-chat simplexmq \
-		2e8255ea5c73d23e59393596f352080a0804cb82 ../simplexmq
+		2ae51aa7b2f4132ef66e59ea36080b53867cadf6 ../simplexmq
 DIST_TUPLE += github supranational blst \
 		db3defd0d501cc2bb1cdd59cb955d1a421821441 ../simplexmq/cbits/blst
 DIST_TUPLE += github simplex-chat libbbs \
@@ -73,7 +73,7 @@ WANTLIB = c crypto ffi gmp iconv m pthread sqlcipher util z zstd
 
 MODULES = devel/cabal
 MODCABAL_STEM = simplex-chat
-MODCABAL_VERSION = 7.2.0.0
+MODCABAL_VERSION = 7.2.0.1
 MODCABAL_EXECUTABLES = simplex-chat
 
 .if ${DEBUG} == 1

@@ -3,8 +3,8 @@ Use constructor namespaces supported by GHC 9.10 and later.
 Index: src/Simplex/Chat/Remote/Protocol.hs
 --- src/Simplex/Chat/Remote/Protocol.hs.orig
 +++ src/Simplex/Chat/Remote/Protocol.hs
-@@ -48,7 +48,7 @@ import qualified Simplex.Messaging.Crypt
- import Simplex.Messaging.Crypto.File (CryptoFile (..))
+@@ -49,7 +49,7 @@ import Simplex.Messaging.Crypto.File (Cr
+ import qualified Simplex.Messaging.Crypto.File as CF
  import Simplex.Messaging.Crypto.Lazy (LazyByteString)
  import Simplex.Messaging.Encoding
 -import Simplex.Messaging.Parsers (defaultJSON, dropPrefix, taggedObjectJSON, data SingleFieldJSONTag, data TaggedObjectJSONData, data TaggedObjectJSONTag)

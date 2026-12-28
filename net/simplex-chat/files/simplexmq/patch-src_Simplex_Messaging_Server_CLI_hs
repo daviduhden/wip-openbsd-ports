@@ -5,8 +5,9 @@ opening listeners, credentials, stores, or web files. Reject empty or
 invalid sandbox paths and permissions. Parse PostgreSQL connection
 strings and URIs so PostgreSQL server mode reveals only configured Unix
 socket, TLS, and password file paths and adds the unix promise. Reject
-service files in the sandboxed server start path. Enable FFI for pledge
-and unveil imports.
+service files in the sandboxed server start path. Require configured
+read-only TLS and credential paths to be absolute and present. Enable
+FFI for pledge and unveil imports.
 Qualify the PostgreSQL sandbox signature with the existing B module.
 
 Index: src/Simplex/Messaging/Server/CLI.hs
@@ -47,12 +48,13 @@ Index: src/Simplex/Messaging/Server/CLI.hs
  import Simplex.Messaging.Transport.Server (AddHTTP, loadFileFingerprint)
  import Simplex.Messaging.Transport.WebSockets (WS)
 -import Simplex.Messaging.Util (eitherToMaybe, whenM)
+-import System.Directory (doesDirectoryExist, listDirectory, removeDirectoryRecursive, removePathForcibly)
 +import Simplex.Messaging.Util (eitherToMaybe, safeDecodeUtf8, whenM)
- import System.Directory (doesDirectoryExist, listDirectory, removeDirectoryRecursive, removePathForcibly)
++import System.Directory (doesDirectoryExist, doesFileExist, listDirectory, removeDirectoryRecursive, removePathForcibly)
  import System.Environment (lookupEnv)
  import System.Exit (exitFailure)
 -import System.FilePath (combine)
-+import System.FilePath (combine, normalise)
++import System.FilePath (combine, isAbsolute, normalise)
  import System.IO (IOMode (..), hFlush, hGetLine, stdout, withFile)
 -import System.Process (readCreateProcess, shell)
 +import System.Info (os)
@@ -113,7 +115,7 @@ Index: src/Simplex/Messaging/Server/CLI.hs
      c = combine cfgPath . ($ x509cfg)
      createOpensslCaConf =
        writeFile
-@@ -475,3 +501,302 @@ clearDirIfExists path = whenM (doesDirec
+@@ -475,3 +501,328 @@ clearDirIfExists path = whenM (doesDirec
  
  getEnvPath :: String -> FilePath -> IO FilePath
  getEnvPath name def = maybe def (\case "" -> def; f -> f) <$> lookupEnv name
@@ -212,10 +214,36 @@ Index: src/Simplex/Messaging/Server/CLI.hs
 +postgresSandbox connstr = do
 +  envVals <- mapM lookupEnv pgEnvNames
 +  let envMap = [(k, v) | (k, Just v) <- zip pgEnvNames envVals, not (null v)]
-+  pure $ do
-+    fields <- parseConnInfo (B.unpack connstr)
-+    buildPostgresSandbox fields envMap
++      result = do
++        fields <- parseConnInfo (B.unpack connstr)
++        buildPostgresSandbox fields envMap
++  case result of
++    Left err -> pure (Left err)
++    Right (promises, paths) -> do
++      checked <- checkReadPaths paths
++      pure $ case checked of
++        Left err -> Left err
++        Right rules -> Right (promises, rules)
 +  where
++    checkReadPaths :: [(FilePath, String)] -> IO (Either String [(FilePath, String)])
++    checkReadPaths = go []
++      where
++        go acc [] = pure (Right (reverse acc))
++        go acc (entry@(path, perms) : rest)
++          | perms == "r" = do
++              let absolute = isAbsolute path
++              exists <-
++                if not absolute
++                  then pure False
++                  else do
++                    isFile <- doesFileExist path
++                    if isFile then pure True else doesDirectoryExist path
++              if not absolute
++                then pure (Left ("PostgreSQL read path must be absolute: " <> path))
++                else if not exists
++                  then pure (Left ("PostgreSQL read path does not exist: " <> path))
++                  else go (entry : acc) rest
++          | otherwise = go (entry : acc) rest
 +    pgEnvNames =
 +      [ "PGHOST",
 +        "PGHOSTADDR",

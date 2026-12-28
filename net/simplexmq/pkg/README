@@ -31,12 +31,19 @@ unprivileged port using PF and keep SimpleX TLS termination on the server.
 The server `start` commands apply `pledge(2)` and `unveil(2)`. They allow
 only the configuration and state directories, the XFTP file store, configured
 web static and TLS paths, the random devices used by the cryptographic
-library, and the system CA file when the `[NAMES]` resolver is enabled.
+library, and the TLS trust store needed by an HTTPS `[NAMES]` name resolver
+endpoint or an HTTPS `[WEB] report_webhook`. The trust store selects the paths
+used by the Haskell TLS client: `SSL_CERT_FILE` and `SSL_CERT_DIR` when set,
+otherwise `SYSTEM_CERTIFICATE_PATH`, otherwise every existing default system
+CA path (including `/etc/ssl/cert.pem` and `/etc/ssl/certs`). An explicitly
+configured trust path must exist and be absolute or startup fails closed; an
+HTTP-only resolver or report webhook does not expose CA paths.
 The configured `WEB.static_path` is writable (`rwc`) because `start`
 regenerates the server static pages there each time; keep it in a private
 directory. The path list is locked before listeners, credentials, and
 stores are opened, and the final promise set is
-`stdio rpath wpath cpath inet dns`; `exec`,
+`stdio rpath wpath cpath inet dns` (plus `unix` only when PostgreSQL is
+configured with Unix-socket paths); `exec`,
 `error`, `proc`, and `prot_exec` are not requested. Empty sandbox paths and
 invalid sandbox permissions reject startup instead of widening access.
 `init`, `cert`, and `delete` are not sandboxed because they create files or
@@ -59,7 +66,7 @@ with store_messages=journal must export its messages with smp-server
 package is built without PostgreSQL storage support). See the upstream
 CHANGELOG for the migration commands.
 
-This standalone 7.2.0.1 package tracks upstream tag v7.2.0; SimpleX Chat
+This standalone 7.2.2.0 package tracks upstream tag v7.2.2; SimpleX Chat
 builds the separate commit pinned by its own Cabal project. The standalone
 snapshot builds its secp256k1 and libntruprime code from the upstream pinned
 submodules. The port applies GHC 9.10 compatibility and OpenBSD patches to
@@ -78,7 +85,9 @@ The server sandbox also unveils the resolver and time files
 (/etc/resolv.conf, /etc/hosts, /etc/services, /etc/protocols and
 /etc/localtime) read-only. Sandbox paths containing NUL bytes and
 canonical root "/" rules are rejected. When any queue or message store
-uses PostgreSQL, libpq Unix-socket and resolver paths are added; paths
-outside that list still fail closed. init, cert and delete remain
-unsandboxed and require the operator to set umask 077 and run as the
-service user.
+uses PostgreSQL, the `unix` promise is added with the configured libpq
+Unix-socket, TLS certificate/key/CRL and password file paths; configured
+read-only TLS and credential paths must be absolute and present, PostgreSQL
+service files are rejected and paths outside that list still fail closed.
+init, cert and delete remain unsandboxed and require the operator to set
+umask 077 and run as the service user.

@@ -67,8 +67,8 @@ Index: tests/ChatTests/Direct.hs
  import Simplex.Chat.Protocol (MsgPriority (..), supportedChatVRange)
  import Simplex.Chat.Terminal.Notification (hideException)
  import Simplex.Chat.Terminal.Output (ChatTerminal (ChatTerminal, activeTo))
--import Simplex.Chat.Types (ContactId, VersionRangeChat, authErrDisableCount, sameVerificationCode, verificationCode, data VersionChat)
-+import Simplex.Chat.Types (ContactId, VersionRangeChat, authErrDisableCount, sameVerificationCode, verificationCode, pattern VersionChat)
+-import Simplex.Chat.Types (ChatPeerType (..), ContactId, Profile (peerType), VersionRangeChat, authErrDisableCount, sameVerificationCode, verificationCode, data VersionChat)
++import Simplex.Chat.Types (ChatPeerType (..), ContactId, Profile (peerType), VersionRangeChat, authErrDisableCount, sameVerificationCode, verificationCode, pattern VersionChat)
  import Simplex.Messaging.Agent.Env.SQLite
  import Simplex.Messaging.Agent.RetryInterval
  import qualified Simplex.Messaging.Agent.Store.DB as DB
@@ -102,7 +102,7 @@ Index: tests/ChatTests/Direct.hs
    describe "direct messages" $ do
      describe "add contact and send/receive messages" testAddContact
      it "retry connecting via the same link" testRetryConnecting
-@@ -227,7 +240,6 @@ testAddContact = versionTestMatrix2 runT
+@@ -228,7 +241,6 @@ testAddContact = versionTestMatrix2 runT
        concurrently_
          (bob <## "alice (Alice): contact is connected")
          (alice <## "bob (Bob): contact is connected")
@@ -110,7 +110,7 @@ Index: tests/ChatTests/Direct.hs
        chatsEmpty
        alice #> "@bob hello there 🙂"
        bob <# "alice> hello there 🙂"
-@@ -337,7 +349,17 @@ testRetryConnectingClientTimeout ps = do
+@@ -338,7 +350,17 @@ testRetryConnectingClientTimeout ps = do
          bob <## "invitation link: ok to connect"
          _sLinkData <- getTermLine bob
          bob ##> ("/_connect 1 " <> inv)
@@ -129,7 +129,7 @@ Index: tests/ChatTests/Direct.hs
 
        pure inv
 
-@@ -355,10 +377,12 @@ testRetryConnectingClientTimeout ps = do
+@@ -356,10 +378,12 @@ testRetryConnectingClientTimeout ps = do
          bob <## "invitation link: ok to connect"
          _sLinkData <- getTermLine bob
          bob ##> ("/_connect 1 " <> inv)
@@ -145,7 +145,7 @@ Index: tests/ChatTests/Direct.hs
            (alice <## "bob (Bob): contact is connected")
          alice #> "@bob message 1"
          bob <# "alice> message 1"
-@@ -1621,12 +1645,16 @@ testNegotiateCall =
+@@ -1633,12 +1657,16 @@ testNegotiateCall =
      threadDelay 100000
      (bob ##> "/_get chat @2 count=100" >> chat <$> getTermLine bob) `shouldEventuallyReturn` (chatFeatures <> [(0, "incoming call: connecting...")])
      -- participants can update calls as connected
@@ -162,7 +162,7 @@ Index: tests/ChatTests/Direct.hs
      threadDelay 100000
      bob #$> ("/_get chat @2 count=100", callChat, chatFeatures <> [(0, "incoming call: in progress")])
      -- either party can restart ICE of a connected call
-@@ -1637,18 +1665,43 @@ testNegotiateCall =
+@@ -1649,18 +1677,43 @@ testNegotiateCall =
      alice <## "ok"
      bob <## "call extra info from alice"
      -- either party can end the call
@@ -208,7 +208,7 @@ Index: tests/ChatTests/Direct.hs
  testCfgCallV1 :: ChatConfig
  testCfgCallV1 = testCfg {callVRange = callInitialVRange}
 
-@@ -1741,13 +1794,11 @@ testStopStartChat ps =
+@@ -1753,13 +1806,11 @@ testStopStartChat ps =
        let ChatController {agentAsync, cleanupManagerAsync, expireCIThreads, timedItemThreads} = chatController alice
        Just (a1, Just a2) <- readTVarIO agentAsync
        Just cleanupA <- readTVarIO cleanupManagerAsync
@@ -225,7 +225,7 @@ Index: tests/ChatTests/Direct.hs
        isNothing <$> readTVarIO agentAsync `shouldReturn` True
        isNothing <$> readTVarIO cleanupManagerAsync `shouldReturn` True
        M.null <$> readTVarIO expireCIThreads `shouldReturn` True
-@@ -2652,20 +2703,20 @@ testUsersDifferentCIExpirationTTL ps = d
+@@ -2664,20 +2715,20 @@ testUsersDifferentCIExpirationTTL ps = d
        bob #> "@alisa alisa 2"
        alice <# "bob> alisa 2"
 
@@ -251,7 +251,7 @@ Index: tests/ChatTests/Direct.hs
 
        alice #> "@bob alice 3"
        bob <# "alice> alice 3"
-@@ -2677,7 +2728,7 @@ testUsersDifferentCIExpirationTTL ps = d
+@@ -2689,7 +2740,7 @@ testUsersDifferentCIExpirationTTL ps = d
        -- second user messages
        alice ##> "/user alisa"
        showActiveUser alice "alisa"
@@ -260,7 +260,7 @@ Index: tests/ChatTests/Direct.hs
 
        alice #> "@bob alisa 3"
        bob <# "alisa> alisa 3"
-@@ -2686,12 +2737,15 @@ testUsersDifferentCIExpirationTTL ps = d
+@@ -2698,12 +2749,15 @@ testUsersDifferentCIExpirationTTL ps = d
 
        alice #$> ("/_get chat @5 count=100", chat, chatFeatures <> [(1, "alisa 1"), (0, "alisa 2"), (1, "alisa 3"), (0, "alisa 4")])
 
@@ -277,7 +277,7 @@ Index: tests/ChatTests/Direct.hs
        (alice ##> "/_get chat @2 count=100" >> chat <$> getTermLine alice) `shouldEventuallyReturn` [(1,"chat banner")]
 
        -- second user messages
-@@ -2699,8 +2753,9 @@ testUsersDifferentCIExpirationTTL ps = d
+@@ -2711,8 +2765,9 @@ testUsersDifferentCIExpirationTTL ps = d
        showActiveUser alice "alisa"
        alice #$> ("/_get chat @5 count=100", chat, chatFeatures <> [(1, "alisa 1"), (0, "alisa 2"), (1, "alisa 3"), (0, "alisa 4")])
 
@@ -288,7 +288,7 @@ Index: tests/ChatTests/Direct.hs
        (alice ##> "/_get chat @5 count=100" >> chat <$> getTermLine alice) `shouldEventuallyReturn` [(1,"chat banner")]
    where
      cfg = testCfg {initialCleanupManagerDelay = 0, cleanupManagerStepDelay = 0, ciExpirationInterval = 500000}
-@@ -2709,14 +2764,14 @@ testUsersRestartCIExpiration :: HasCallS
+@@ -2721,14 +2776,14 @@ testUsersRestartCIExpiration :: HasCallS
  testUsersRestartCIExpiration ps = do
    withNewTestChat ps "bob" bobProfile $ \bob -> do
      withNewTestChatCfg ps cfg "alice" aliceProfile $ \alice -> do
@@ -307,7 +307,7 @@ Index: tests/ChatTests/Direct.hs
        connectUsers alice bob
 
        -- first user messages
-@@ -2748,7 +2803,7 @@ testUsersRestartCIExpiration ps = do
+@@ -2760,7 +2815,7 @@ testUsersRestartCIExpiration ps = do
        -- first user messages
        alice ##> "/user alice"
        showActiveUser alice "alice (Alice)"
@@ -316,7 +316,7 @@ Index: tests/ChatTests/Direct.hs
 
        alice #> "@bob alice 3"
        bob <# "alice> alice 3"
-@@ -2760,7 +2815,7 @@ testUsersRestartCIExpiration ps = do
+@@ -2772,7 +2827,7 @@ testUsersRestartCIExpiration ps = do
        -- second user messages
        alice ##> "/user alisa"
        showActiveUser alice "alisa"
@@ -325,7 +325,7 @@ Index: tests/ChatTests/Direct.hs
 
        alice #> "@bob alisa 3"
        bob <# "alisa> alisa 3"
-@@ -2769,12 +2824,14 @@ testUsersRestartCIExpiration ps = do
+@@ -2781,12 +2836,14 @@ testUsersRestartCIExpiration ps = do
 
        alice #$> ("/_get chat @5 count=100", chat, chatFeatures <> [(1, "alisa 1"), (0, "alisa 2"), (1, "alisa 3"), (0, "alisa 4")])
 
@@ -341,7 +341,7 @@ Index: tests/ChatTests/Direct.hs
        (alice ##> "/_get chat @2 count=100" >> chat <$> getTermLine alice) `shouldEventuallyReturn` [(1,"chat banner")]
 
        -- second user messages
-@@ -2782,8 +2839,9 @@ testUsersRestartCIExpiration ps = do
+@@ -2794,8 +2851,9 @@ testUsersRestartCIExpiration ps = do
        showActiveUser alice "alisa"
        alice #$> ("/_get chat @5 count=100", chat, chatFeatures <> [(1, "alisa 1"), (0, "alisa 2"), (1, "alisa 3"), (0, "alisa 4")])
 
@@ -352,7 +352,7 @@ Index: tests/ChatTests/Direct.hs
        (alice ##> "/_get chat @5 count=100" >> chat <$> getTermLine alice) `shouldEventuallyReturn` [(1,"chat banner")]
    where
      cfg = testCfg {initialCleanupManagerDelay = 0, cleanupManagerStepDelay = 0, ciExpirationInterval = 500000}
-@@ -2870,7 +2928,10 @@ testDisableCIExpirationOnlyForOneUser ps
+@@ -2882,7 +2940,10 @@ testDisableCIExpirationOnlyForOneUser ps
        -- create second user and set ttl
        alice ##> "/create user alisa"
        showActiveUser alice "alisa"
@@ -364,7 +364,7 @@ Index: tests/ChatTests/Direct.hs
        connectUsers alice bob
 
        -- first user disables expiration
-@@ -2882,7 +2943,7 @@ testDisableCIExpirationOnlyForOneUser ps
+@@ -2894,7 +2955,7 @@ testDisableCIExpirationOnlyForOneUser ps
        -- second user still has ttl configured
        alice ##> "/user alisa"
        showActiveUser alice "alisa"
@@ -373,7 +373,7 @@ Index: tests/ChatTests/Direct.hs
 
        alice #> "@bob alisa 1"
        bob <# "alisa> alisa 1"
-@@ -2891,7 +2952,12 @@ testDisableCIExpirationOnlyForOneUser ps
+@@ -2903,7 +2964,12 @@ testDisableCIExpirationOnlyForOneUser ps
 
        alice #$> ("/_get chat @5 count=100", chat, chatFeatures <> [(1, "alisa 1"), (0, "alisa 2")])
 
@@ -387,7 +387,7 @@ Index: tests/ChatTests/Direct.hs
 
        -- second user messages are deleted
        (alice ##> "/_get chat @5 count=100" >> chat <$> getTermLine alice) `shouldEventuallyReturn` [(1,"chat banner")]
-@@ -2901,7 +2967,7 @@ testDisableCIExpirationOnlyForOneUser ps
+@@ -2913,7 +2979,7 @@ testDisableCIExpirationOnlyForOneUser ps
        alice <## "subscribed 1 connections on server localhost"
 
        -- second user still has ttl configured after restart
@@ -396,7 +396,7 @@ Index: tests/ChatTests/Direct.hs
 
        alice #> "@bob alisa 3"
        bob <# "alisa> alisa 3"
-@@ -2922,13 +2988,13 @@ testUsersTimedMessages ps' = do
+@@ -2934,13 +3000,13 @@ testUsersTimedMessages ps' = do
    withNewTestChat ps "bob" bobProfile $ \bob -> do
      withNewTestChat ps "alice" aliceProfile $ \alice -> do
        connectUsers alice bob

@@ -4,11 +4,11 @@ DEBUG ?= 0
 
 GH_ACCOUNT = simplex-chat
 GH_PROJECT = simplexmq
-# Standalone stable tag v7.2.0 commit; Chat keeps its upstream MQ pin.
+# Standalone stable tag v7.2.2 commit; Chat keeps its upstream MQ pin.
 SIMPLEXMQ_INDEPENDENT = Yes
-GH_COMMIT = 9a6f7a6d949ffa00d59ebf0320fde148ed87fa58
+GH_COMMIT = ad705f55510defbded8849c1293cf018285458fb
 
-V = 7.2.0.1
+V = 7.2.2.0
 DISTNAME = ${GH_PROJECT}-${V}
 REVISION = 0
 EPOCH = 0
@@ -52,7 +52,7 @@ WANTLIB = c crypto ffi gmp iconv m pthread sqlcipher util z zstd
 
 MODULES = devel/cabal
 MODCABAL_STEM = simplexmq
-MODCABAL_VERSION = 7.2.0.1
+MODCABAL_VERSION = 7.2.2.0
 MODCABAL_EXECUTABLES = smp-server xftp-server
 
 .if ${DEBUG} == 1

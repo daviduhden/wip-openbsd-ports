@@ -6,6 +6,9 @@ database backend.
 
 Adapt GHC 9.14 data namespace specifiers to pattern synonyms for GHC
 9.10.
+Unveil the TLS trust store for HTTPS name resolver endpoints, matching
+the TLS client environment variables and OpenBSD system CA paths; reject
+missing or invalid configured CA paths.
 
 Index: src/Simplex/Messaging/Server/Main.hs
 --- src/Simplex/Messaging/Server/Main.hs.orig
@@ -24,18 +27,21 @@ Index: src/Simplex/Messaging/Server/Main.hs
  import Network.URI (URI (..), URIAuth (..), parseAbsoluteURI)
 -import Simplex.Messaging.Protocol (BasicAuth (..), ProtoServerWithAuth (ProtoServerWithAuth), data SMPServer)
 +import Simplex.Messaging.Protocol (BasicAuth (..), ProtoServerWithAuth (ProtoServerWithAuth), pattern SMPServer)
- import Simplex.Messaging.Server (AttachHTTP, runSMPServer)
+ import Network.Wai (Middleware)
+ import Simplex.Messaging.Server (AttachHTTP, runSMPServerEnv)
  import Simplex.Messaging.Server.CLI
- import Simplex.Messaging.Server.Env.STM
-@@ -81,6 +82,7 @@ import Simplex.Messaging.Transport.HTTP2
+@@ -83,8 +84,9 @@ import Simplex.Messaging.Transport.HTTP2
  import Simplex.Messaging.Transport.Server (ServerCredentials (..), defaultCredentialCheckInterval, mkTransportServerConfig)
  import Simplex.Messaging.Util (eitherToMaybe, safeDecodeUtf8)
  import System.Directory (createDirectoryIfMissing, doesDirectoryExist, doesFileExist)
 +import System.Environment (lookupEnv)
  import System.Exit (exitFailure)
- import System.FilePath (combine)
+-import System.FilePath (combine)
++import System.FilePath (combine, isAbsolute, splitSearchPath)
  import System.IO (BufferMode (..), hSetBuffering, stderr, stdout)
-@@ -123,7 +125,12 @@ smpServerCLI_ generateSite serveStaticFi
+ import Text.Read (readMaybe)
+
+@@ -127,7 +129,12 @@ smpServerCLI_ generateSite serveStaticFi
          True -> exitError $ "Error: server is already initialized (" <> iniFile <> " exists).\nRun `" <> executableName <> " start`."
          _ -> initializeServer opts
      OnlineCert certOpts -> withIniFile $ \_ -> genOnline cfgPath certOpts
@@ -49,21 +55,23 @@ Index: src/Simplex/Messaging/Server/Main.hs
      Delete -> do
        confirmOrExit
          "WARNING: deleting the server will make all queues inaccessible, because the server identity (certificate fingerprint) will change.\nTHIS CANNOT BE UNDONE!"
-@@ -267,6 +274,48 @@ smpServerCLI_ generateSite serveStaticFi
+@@ -271,6 +278,87 @@ smpServerCLI_ generateSite serveStaticFi
        doesFileExist iniFile >>= \case
          True -> readIniFile iniFile >>= either exitError a
          _ -> exitError $ "Error: server is not initialized (" <> iniFile <> " does not exist).\nRun `" <> executableName <> " init`."
 +    serverSandboxPaths :: Ini -> IO [(FilePath, String)]
 +    serverSandboxPaths ini = do
 +      certOverride <- lookupEnv "SYSTEM_CERTIFICATE_PATH"
++      sslCertFile <- lookupEnv "SSL_CERT_FILE"
++      sslCertDir <- lookupEnv "SSL_CERT_DIR"
 +      let textPath section key perms =
 +            maybe [] (\p -> [(T.unpack p, perms)]) $ eitherToMaybe $ lookupValue section key ini
 +          staticPaths = textPath "WEB" "static_path" "rwc"
 +          namesEnabled = fromMaybe False $ iniOnOff "NAMES" "enable" ini
-+          namesPaths =
-+            if namesEnabled
-+              then ("/etc/ssl/cert.pem", "r") : maybe [] (\p -> if null p then [] else [(p, "r")]) certOverride
-+              else []
++          namesTls =
++            namesEnabled
++              && maybe False ((T.isPrefixOf "https://") . T.toLower) (eitherToMaybe $ lookupValue "NAMES" "resolver_endpoint" ini)
++      certPaths <- tlsTrustPaths namesTls certOverride sslCertFile sslCertDir
 +      createDirectoryIfMissing True logPath
 +      forM_ staticPaths $ \(path, _) -> createDirectoryIfMissing True path
 +      pure $
@@ -80,7 +88,44 @@ Index: src/Simplex/Messaging/Server/Main.hs
 +          <> staticPaths
 +          <> textPath "WEB" "cert" "r"
 +          <> textPath "WEB" "key" "r"
-+          <> namesPaths
++          <> certPaths
++    tlsTrustPaths :: Bool -> Maybe String -> Maybe String -> Maybe String -> IO [(FilePath, String)]
++    tlsTrustPaths enabled certOverride sslCertFile sslCertDir
++      | not enabled = pure []
++      | otherwise = do
++          let nonEmpty = maybe [] (\p -> [p | not (null p)])
++              envFiles = nonEmpty sslCertFile
++              envDirs = filter (not . null) $ concatMap splitSearchPath $ nonEmpty sslCertDir
++          if not (null envFiles && null envDirs)
++            then concat <$> mapM requireCertPath (envFiles <> envDirs)
++            else case certOverride of
++              Just p -> requireCertPath p
++              Nothing -> do
++                existing <- filterM pathExists defaultCertPaths
++                when (null existing) $
++                  exitError "Error: no system CA trust store found for TLS clients"
++                pure [(p, "r") | p <- existing]
++      where
++        -- Match System.X509.Unix on OpenBSD, which reads every existing
++        -- default path only when the SSL_CERT_* overrides are unset.
++        defaultCertPaths =
++          [ "/etc/ssl/cert.pem",
++            "/etc/ssl/certs",
++            "/usr/local/share/certs",
++            "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem",
++            "/system/etc/security/cacerts"
++          ]
++        pathExists p = do
++          isFile <- doesFileExist p
++          if isFile then pure True else doesDirectoryExist p
++        requireCertPath p
++          | null p || p == "/" || not (isAbsolute p) =
++              exitError "Error: invalid TLS CA path"
++          | otherwise = do
++              exists <- pathExists p
++              if exists
++                then pure [(p, "r")]
++                else exitError $ "Error: configured TLS CA path does not exist: " <> p
 +    postgresSandboxPaths :: Ini -> IO ([String], [(FilePath, String)])
 +#if defined(dbServerPostgres)
 +    postgresSandboxPaths ini =

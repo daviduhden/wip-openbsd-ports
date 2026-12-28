@@ -9,7 +9,9 @@ directory, /var/mail when present, existing ~/Mail, ~/mail,
 ~/.cache/neomutt and ~/.local/share/neomutt directories, system and
 package configuration directories, terminal data (/dev/tty),
 /dev/null, /dev/urandom, DNS and password/group lookup files, and the
-base-system TLS certificate store.
+base-system TLS certificate store. HOME and any existing writable home
+directories must be owned by the invoking user and must not be
+group- or world-writable; startup fails otherwise.
 Running as root is refused.
 
 Paths outside those locations are unavailable. In particular, a -F

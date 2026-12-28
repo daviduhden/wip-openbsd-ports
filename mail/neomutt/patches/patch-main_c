@@ -2,6 +2,9 @@ Drop descriptor-passing promises that NeoMutt never uses.
 The program has no sendmsg or recvmsg path; GPGME cannot start a helper
 without exec, so the promises only widened the policy.
 Cover tty, entropy and group lookup files in the locked unveil policy.
+Require HOME and existing writable home paths to be owned by the user
+and not group- or world-writable, and verify the per-run temp directory
+is a user-owned 0700 directory before locking unveil.
 
 Index: main.c
 --- main.c.orig
@@ -21,7 +24,7 @@ Index: main.c
  #include "address/lib.h"
  #include "config/lib.h"
  #include "email/lib.h"
-@@ -182,6 +184,226 @@
+@@ -182,6 +184,257 @@
 
  bool StartupComplete = false; ///< When the config has been read
 
@@ -107,6 +110,15 @@ Index: main.c
 +      (stat(resolved_home, &st) == -1) || !S_ISDIR(st.st_mode))
 +  {
 +    fprintf(stderr, "neomutt: unable to resolve user's home directory\n");
++    return false;
++  }
++
++  if ((st.st_uid != getuid()) ||
++      ((st.st_mode & (S_IWGRP | S_IWOTH)) != 0))
++  {
++    fprintf(stderr,
++            "neomutt: home directory must be owned by the user and not "
++            "group- or world-writable\n");
 +    return false;
 +  }
 +
@@ -216,6 +228,28 @@ Index: main.c
 +              home_rules[i].resolved);
 +      return false;
 +    }
++    if ((i > 0) && home_rules[i].present)
++    {
++      if ((i == 1) &&
++          ((stat(home_rules[i].resolved, &st) == -1) ||
++           !S_ISDIR(st.st_mode) || (st.st_uid != getuid()) ||
++           ((st.st_mode & (S_IRWXG | S_IRWXO)) != 0) ||
++           ((st.st_mode & S_IRWXU) != S_IRWXU)))
++      {
++        fprintf(stderr, "neomutt: private temp directory is insecure: %s\n",
++                home_rules[i].resolved);
++        return false;
++      }
++      if ((i > 1) &&
++          ((stat(home_rules[i].resolved, &st) == -1) ||
++           (st.st_uid != getuid()) ||
++           ((st.st_mode & (S_IWGRP | S_IWOTH)) != 0)))
++      {
++        fprintf(stderr, "neomutt: refusing non-private writable path: %s\n",
++                home_rules[i].resolved);
++        return false;
++      }
++    }
 +  }
 +
 +  const size_t rule_count = sizeof(rules) / sizeof(rules[0]);
@@ -248,7 +282,7 @@ Index: main.c
  void show_cli(enum HelpMode mode, bool use_color);
 
  /**
-@@ -1079,6 +1301,7 @@ int main(int argc, char *argv[], char *e
+@@ -1079,6 +1332,7 @@ int main(int argc, char *argv[], char *e
  {
    struct Email *e = NULL;
    SendFlags sendflags = SEND_NO_FLAGS;
@@ -256,7 +290,7 @@ Index: main.c
    int rc = 1;
    bool repeat_error = false;
    struct Buffer *expanded_infile = buf_pool_get();
-@@ -1128,6 +1351,42 @@ int main(int argc, char *argv[], char *e
+@@ -1128,6 +1382,42 @@ int main(int argc, char *argv[], char *e
    if (!get_user_info(cs))
      goto main_exit;
 
@@ -299,7 +333,7 @@ Index: main.c
    reset_tilde(cs);
  #ifdef ENABLE_NLS
    localise_config(cs);
-@@ -1843,5 +2102,8 @@ main_exit:
+@@ -1843,5 +2133,8 @@ main_exit:
    cs_free(&cs);
    log_queue_flush(log_disp_terminal);
    mutt_log_stop();

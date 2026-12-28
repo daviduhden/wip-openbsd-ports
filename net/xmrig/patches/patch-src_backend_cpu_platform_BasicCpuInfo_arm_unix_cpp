@@ -1,0 +1,37 @@
+Use OpenBSD elf_aux_info(2) and machine/elf.h for ARM detection
+instead of Linux asm/hwcap.h and getauxval(3).
+
+Index: src/backend/cpu/platform/BasicCpuInfo_arm_unix.cpp
+--- src/backend/cpu/platform/BasicCpuInfo_arm_unix.cpp.orig
++++ src/backend/cpu/platform/BasicCpuInfo_arm_unix.cpp
+@@ -27,7 +27,10 @@
+ #include <thread>
+
+
+-#if __ARM_FEATURE_CRYPTO
++#if defined(XMRIG_OS_OPENBSD)
++#   include <sys/auxv.h>
++#   include <machine/elf.h>
++#elif __ARM_FEATURE_CRYPTO
+ #   include <sys/auxv.h>
+ #   if !defined(XMRIG_OS_FREEBSD)
+ #       include <asm/hwcap.h>
+@@ -134,7 +137,17 @@ static void appendArmVersion(char *brand
+
+ void xmrig::BasicCpuInfo::init_arm()
+ {
+-#   if __ARM_FEATURE_CRYPTO
++#   if defined(XMRIG_OS_OPENBSD)
++#   if defined(__aarch64__)
++    unsigned long hwcap = 0;
++    if (elf_aux_info(AT_HWCAP, &hwcap, sizeof(hwcap)) == 0)
++        m_flags.set(FLAG_AES, (hwcap & HWCAP_AES) != 0);
++#   elif defined(__ARM_FEATURE_CRYPTO)
++    unsigned long hwcap = 0;
++    if (elf_aux_info(AT_HWCAP2, &hwcap, sizeof(hwcap)) == 0)
++        m_flags.set(FLAG_AES, (hwcap & HWCAP2_AES) != 0);
++#   endif
++#   elif __ARM_FEATURE_CRYPTO
+ #   if defined(XMRIG_OS_FREEBSD)
+     uint64_t isar0 = READ_SPECIALREG(id_aa64isar0_el1);
+     m_flags.set(

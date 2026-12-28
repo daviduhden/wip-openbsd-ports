@@ -1,5 +1,6 @@
 Use a per-uid FvwmMFL socket directory and reject unsafe existing
-paths; open the lock file without following symlinks.
+paths; open the lock file without following symlinks.  Reject a
+socket path that does not fit sockaddr_un before strcpy.
 
 Index: modules/FvwmMFL/FvwmMFL.c
 --- modules/FvwmMFL/FvwmMFL.c.orig
@@ -39,3 +40,16 @@ Index: modules/FvwmMFL/FvwmMFL.c
  		return fd;
  	l.l_start = 0;
  	l.l_type = F_WRLCK;
+@@ -810,6 +820,12 @@ int main(int argc, char **argv)
+
+ 	set_pathnames();
+
++	if (strlen(socket_name) >= sizeof(sin.sun_path)) {
++		fprintf(stderr, "FvwmMFL: socket path is too long: %s\n",
++		    socket_name);
++		return (1);
++	}
++
+ 	/* If we're already running... */
+ 	if ((fvwmmfl_lock_fd = lock_fvwmmfl()) == -1)
+ 		return (1);

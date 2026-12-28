@@ -9,6 +9,9 @@ is started and is reacquired only around auth_userokay(3). Spawned
 children reset real, effective and saved group IDs and close inherited
 descriptors before exec, so they do not retain the authentication group.
 The session script is run through the absolute /bin/sh path.
+If xmsm is not running with the effective auth group (for example, the
+setgid bit is unavailable), screen locking is disabled at startup rather
+than allowing an unlock prompt that cannot authenticate.
 The long-lived xmsm process keeps the saved auth group for in-process
 authentication; splitting authentication into a short-lived helper would
 remove that remaining capability but is not implemented.

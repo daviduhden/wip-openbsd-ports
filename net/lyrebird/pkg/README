@@ -2,6 +2,12 @@
 | Running ${PKGSTEM} on OpenBSD
 +-----------------------------------------------------------------------
 
+The packaged net/tor service enables Sandbox 1 and does not grant the
+pledge(2) exec promise, so it cannot launch managed pluggable transports.
+Use lyrebird with a separately managed Tor instance whose policy permits
+the helper, or configure an external transport proxy; do not widen the
+packaged Tor sandbox. See net/tor/pkg/README for that profile.
+
 To use obfs4 as a Bridge Client, please add the following configuration
 to your 'torrc' config file:
 

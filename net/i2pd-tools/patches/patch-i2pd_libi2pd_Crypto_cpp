@@ -1,18 +1,20 @@
-Check AEAD initialization, update, final and tag operations and reject
-length overflows in the pinned i2pd crypto library.
+Check single-buffer and buffered AEAD and ChaCha20 EVP operations.
+Abort on failure in the void buffered APIs so no unverified output is
+used. Reject length overflows in the pinned i2pd crypto library.
 
 Index: i2pd/libi2pd/Crypto.cpp
 --- i2pd/libi2pd/Crypto.cpp.orig
 +++ i2pd/libi2pd/Crypto.cpp
-@@ -11,6 +11,7 @@
+@@ -11,6 +11,8 @@
  #include <vector>
  #include <mutex>
  #include <memory>
 +#include <limits>
++#include <cstdlib>
  #include <openssl/dh.h>
  #include <openssl/md5.h>
  #include <openssl/crypto.h>
-@@ -649,43 +650,42 @@ namespace crypto
+@@ -649,43 +651,42 @@ namespace crypto
  
  // AEAD/ChaCha20/Poly1305
  
@@ -85,3 +87,41 @@ Index: i2pd/libi2pd/Crypto.cpp
  	}
  
  	bool AEADChaCha20Poly1305 (const uint8_t * msg, size_t msgLen, const uint8_t * ad, size_t adLen, 
+@@ -721,4 +722,6 @@ namespace crypto
+-		int outlen = 0;
+-		EVP_EncryptInit_ex(m_Ctx, EVP_chacha20_poly1305(), 0, 0, 0);
+-		EVP_CIPHER_CTX_ctrl(m_Ctx, EVP_CTRL_AEAD_SET_IVLEN, 12, 0);
+-		EVP_EncryptInit_ex(m_Ctx, NULL, NULL, key, nonce);
++		if (!m_Ctx) std::abort ();
++		int outlen = 0, finalLen = 0;
++		if (EVP_EncryptInit_ex (m_Ctx, EVP_chacha20_poly1305 (), nullptr, nullptr, nullptr) != 1 ||
++			EVP_CIPHER_CTX_ctrl (m_Ctx, EVP_CTRL_AEAD_SET_IVLEN, 12, nullptr) != 1 ||
++			EVP_EncryptInit_ex (m_Ctx, nullptr, nullptr, key, nonce) != 1)
++			std::abort ();
+@@ -726,3 +729,9 @@ namespace crypto
+-			EVP_EncryptUpdate(m_Ctx, it.first, &outlen, it.first, it.second);
+-		EVP_EncryptFinal_ex(m_Ctx, NULL, &outlen);
+-		EVP_CIPHER_CTX_ctrl(m_Ctx, EVP_CTRL_AEAD_GET_TAG, 16, mac);
++		{
++			if (it.second > (size_t)std::numeric_limits<int>::max () ||
++				EVP_EncryptUpdate (m_Ctx, it.first, &outlen, it.first, (int)it.second) != 1 ||
++				outlen != (int)it.second)
++				std::abort ();
++		}
++		if (EVP_EncryptFinal_ex (m_Ctx, nullptr, &finalLen) != 1 || finalLen != 0 ||
++			EVP_CIPHER_CTX_ctrl (m_Ctx, EVP_CTRL_AEAD_GET_TAG, 16, mac) != 1)
++			std::abort ();
+@@ -749,0 +759,2 @@ namespace crypto
++		if (!ctx || msgLen > (size_t)std::numeric_limits<int>::max ())
++			std::abort ();
+@@ -752,4 +763,6 @@ namespace crypto
+-		EVP_EncryptInit_ex(ctx, EVP_chacha20 (), NULL, key, (const uint8_t *)iv);
+-		int outlen = 0;
+-		EVP_EncryptUpdate(ctx, out, &outlen, msg, msgLen);
+-		EVP_EncryptFinal_ex(ctx, NULL, &outlen);
++		int outlen = 0, finalLen = 0;
++		if (EVP_EncryptInit_ex (ctx, EVP_chacha20 (), nullptr, key, (const uint8_t *)iv) != 1 ||
++			EVP_EncryptUpdate (ctx, out, &outlen, msg, (int)msgLen) != 1 ||
++			outlen != (int)msgLen ||
++			EVP_EncryptFinal_ex (ctx, nullptr, &finalLen) != 1 || finalLen != 0)
++			std::abort ();

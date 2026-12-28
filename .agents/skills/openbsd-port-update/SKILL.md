@@ -366,7 +366,9 @@ cap a major version even when the dependency itself has moved on.
   drop patches that the new release incorporated.
 - When a sibling declares an exact pin, update it in the same change. Prefer
   the packaged patch release over upstream's tested pin and record the
-  deviation in the port comment or handoff.
+  deviation in the port comment or handoff. Check every version carrier,
+  including a patch that rewrites a PEP 517 `requires = ["tool==X"]` line
+  alongside a Makefile `BUILD_DEPENDS` pin and the sibling recipe version.
   An explicit request to match the consumer's exact upstream input overrides
   that preference.
 - For SimpleX Chat and SimpleXMQ, classify published tags without a
@@ -379,7 +381,12 @@ cap a major version even when the dependency itself has moved on.
   and Chat's vendored dependency unless the user explicitly selects a
   separate standalone version. For that override, set
   `SIMPLEXMQ_INDEPENDENT = Yes` in the standalone port, keep Chat at its
-  upstream pin, and replay both series independently. The parity checker
+  upstream pin, and replay both series independently. A port that
+  intentionally tracks a documented development branch, such as Chat's
+  master snapshot, advances its pinned commit to the reviewed branch tip
+  and takes its coupled MQ pin from that tip's `cabal.project`; record the
+  newer stable channel separately and never downgrade it to an older stable
+  tag. The parity checker
   compares dependency patch sets and static headers present in both ports,
   allows independent fork pins and dependency versions in the standalone
   port, and verifies each port's own manifest against its Makefile.
@@ -420,14 +427,31 @@ a matching version does not mean the official port is unchanged.
 For a repeated update, compare the two pinned official snapshots at the
 resolved counterpart paths, shared port files and prerequisites used in
 the selection. Record which paths changed. An official revision can
-advance because of unrelated ports. Carry forward a prior file disposition
-only when its official and local inputs still match and the selected
-upstream source is the same.
+advance because of unrelated ports. When it changes none of those paths,
+record the no-op comparison and carry forward the prior dispositions with
+that evidence. Carry forward a prior file disposition only when its official
+and local inputs still match and the selected upstream source is the same.
 
 When the official port uses a repository archive and the overlay uses a
 published sdist, check the selected sdist's build metadata and test files
 before adopting official patches or test targets. Record which official
 changes depend on the repository layout and which also apply to the sdist.
+
+### Changed targets and GHC 9.10 compatibility refresh
+
+When an update changes both upstream and local patch targets, merge the
+local patched tree against the new pristine source with a three-way merge,
+resolve overlapping hunks by retaining both behaviours, and regenerate only
+the changed target patches from the pristine and merged files. Keep
+byte-identical unchanged patches byte-for-byte, record them as
+regenerated-identical, and replay the complete series with zero fuzz. For
+GHC 9.10 overlay ports (`lang/ghc`, Cabal ports, `net/simplex-chat` and
+`net/simplexmq`), scan every patched module in the new source for fresh
+`data`/`type` namespace import specifiers and extend the existing
+`pattern` compatibility patches; otherwise the series can apply cleanly yet
+fail with boot GHC. For independent SimpleX pins, rebase the vendored
+`files/simplexmq` patch copies against Chat's exact MQ commit rather than
+copying the standalone tag's patches blindly.
 
 ### Required collection record
 
@@ -667,6 +691,24 @@ not define either to a newer value.
   functionality was actually exercised.
 - The Git sources match the tree that was tested, and the final diff contains
   no unrelated changes.
+
+## Collection update acceptance gates
+
+For a collection-wide request, keep the mandatory nine-point policy in
+[AGENTS.md](../../../AGENTS.md) as the non-negotiable contract. Before
+delivery, verify that the final change: checked the newest stable upstream
+release for every inventoried port; recorded the immutable official
+`-current` snapshot and compared official and local files; reconciled valid
+official fixes while retaining justified local behavior; selected the newest
+compatible version under maintained consumer and official prerequisite bounds;
+regenerated and zero-fuzz replayed every retained patch with `diff -u -p`,
+`Index:` and comments of at most 72 columns; reviewed each `Makefile` and
+`pkg/README`; left every reserved `distinfo`, `pkg/PLIST*` and `*.inc` file
+unchanged outside OpenBSD while naming its exact native regeneration target;
+reported blocked or excluded upstream versions with the blocking requirement;
+and updated the applicable `AGENTS.md`/`SKILL.md` instructions and validated
+them with `perl scripts/validate-agent-knowledge.pl --scope worktree`. Static
+patch checks are not configure, build, package or runtime evidence.
 
 ## Common failures
 

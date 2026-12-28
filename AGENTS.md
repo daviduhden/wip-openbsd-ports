@@ -81,7 +81,13 @@ update. The minimum policy is:
    stable channel, record that state and follow the update skill before
    changing the version or its coupled dependencies. Apply the same check
    to an explicitly selected development commit whose manifest version is
-   ahead of the stable channel.
+   ahead of the stable channel. A port that documents an upstream branch
+   snapshot, such as `net/simplex-chat`, remains on that branch: advance its
+   pinned commit to the reviewed branch tip and update the exact dependency
+   pin from the new tip's own manifest (`cabal.project`), without downgrading
+   to an older stable tag. Keep an independent `net/simplexmq` on its own
+   highest stable tag and rebase its patches separately against that exact
+   commit.
 3. Compare upstream, official and local sources file by file, including
    `Makefile`, `patches/`, dependency subtrees and package `README`/`DESCR`.
    Integrate the official maintainer fixes that remain valid, and keep local
@@ -92,7 +98,10 @@ update. The minimum policy is:
    continue to the selected upstream release; do not stop at the official
    version or replace the local directory with official files. For a repeated
    update, verify which comparisons the new official revision affects before
-   carrying forward earlier decisions. Check whether official fixes depend on
+   carrying forward earlier decisions. When the refreshed official snapshot
+   advances only unrelated paths, record the no-op comparison for the
+   unaffected counterpart paths and carry forward their file dispositions;
+   do not reopen or replace them. Check whether official fixes depend on
    a different archive layout before adopting them.
 4. Resolve cross-port dependency bounds and check the official versions of
    prerequisites outside the overlay in the same snapshot before choosing a
@@ -104,6 +113,10 @@ update. The minimum policy is:
    sibling declares an exact pin, update that pin in the same change; prefer
    the packaged patch release unless the user requests upstream's exact pin.
    Follow the update skill's coupled-source selection and record deviations.
+   Treat exact build-tool pins as version carriers in every file: keep a
+   sibling `BUILD_DEPENDS` pin such as `devel/maturin=X` synchronized with
+   the consumer's patched PEP 517 backend requirement and the sibling port
+   version, and check both when either side changes.
 5. Bump the version carriers only after the selected source and its
    compatibility changes have been reviewed. Remove `REVISION` for a new
    upstream version, bump it for packaging-only changes, and keep a customized
@@ -218,6 +231,24 @@ must include a static OpenBSD compatibility review using
     or legacy custom-CA fallbacks that might otherwise downgrade to plaintext
     or system roots. Use underscore patch suffixes and verify new-file patch
     headers before replaying the sorted series.
+12. On OpenBSD 7.5+ with Go 1.27+, indirect `syscall.Syscall*` calls return
+    `ENOSYS` except the platform ioctl/sysctl trampolines. Never call raw
+    `SYS_PLEDGE` or `SYS_GETSOCKOPT` numbers from Go; use the libc-backed
+    `golang.org/x/sys/unix` wrapper (or another verified libc trampoline)
+    and confirm the module version is present in `modules.inc` and `distinfo`,
+    recording verified hashes in `go.sum` (adding them by patch when absent)
+    before adding a direct requirement.
+13. Trace every TLS client that remains reachable after `unveil`, including
+    optional resolver, report-webhook and validation paths, and mirror the
+    client library's actual trust-store selection (`SSL_CERT_FILE`,
+    `SSL_CERT_DIR`, `SYSTEM_CERTIFICATE_PATH` and existing default CA paths,
+    with the upstream precedence) in the unveil set. Explicitly configured CA
+    paths must be absolute and present or startup must fail closed; do not
+    expose CA paths for an HTTP-only endpoint.
+14. Require `HOME` and every writable unveil root to be a canonical directory
+    owned by the invoking user and not group- or world-writable, and verify a
+    newly created private temporary directory is the expected type, owned by
+    the user and mode 0700 before unveiling it. Refuse root and `/`.
 
 ## Collection-wide static security audits
 
@@ -433,7 +464,11 @@ bootstrap plan, or Cabal bound.
    patch from pristine sources and replay the whole series with zero
    fuzz.  Remove patches whose behaviour is upstream (for example, the
    OpenBSD `Strip.hs` case now in Cabal), and adapt stage0 bootstrap
-   patches when the bootstrap compiler and in-tree base diverge.
+   patches when the bootstrap compiler and in-tree base diverge.  After
+   each upstream refresh, scan the patched modules for newly added `data`
+   or `type` namespace import specifiers and adapt them to the repository's
+   GHC 9.10-compatible `pattern` imports; a cleanly applying patch does not
+   prove new upstream imports still compile with boot GHC.
    Preserve `USE_NOEXECONLY`, `USE_NOBTCFI`, and the GHC linker flags;
    native configure, build, `update-plist`, `WANTLIB`, and runtime
    checks remain pending on a matching OpenBSD host.

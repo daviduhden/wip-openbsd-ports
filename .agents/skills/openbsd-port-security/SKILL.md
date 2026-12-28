@@ -93,14 +93,17 @@ errors before installing hooks, parsing configuration or starting workers.
    utility, and helper processes separately; state which process each rule
    confines, and do not claim site isolation or renderer containment from a
    single-process policy. For a single-process client, claim only path,
-   syscall, and external-execution confinement. Require HOME to resolve to an
-   existing directory before deriving home-scoped rules. Prefer exact state
-   files over a whole-HOME rule, skip `cwd` when it is HOME or an ancestor of
-   HOME, refuse temp/save roots that cover HOME, and verify canonicalized
-   directory roots do not escape their intended parent through symlinks. Guard
-   path-prefix checks for `/` and shorter paths; never install a `/` rule.
-   Disclose remaining writable roots such as `/tmp` and any loss of arbitrary
-   local-file browsing.
+   syscall, and external-execution confinement. Require HOME to resolve to a
+   canonical directory owned by the invoking user, not `/`, and not group- or
+   world-writable before deriving home-scoped rules; apply the same ownership
+   and mode checks to existing writable home paths and to a newly created
+   per-run temporary directory (expected type, owner and mode 0700). Prefer
+   exact state files over a whole-HOME rule, skip `cwd` when it is HOME or an
+   ancestor of HOME, refuse temp/save roots that cover HOME, and verify
+   canonicalized directory roots do not escape their intended parent through
+   symlinks. Guard path-prefix checks for `/` and shorter paths; never install
+   a `/` rule. Disclose remaining writable roots such as `/tmp` and any loss
+   of arbitrary local-file browsing.
 9. For interactive clients whose configuration selects files and commands at
    runtime, map the configuration parser, included files, hooks, mailbox or
    workspace backends, caches, certificates, temporary files, and helper
@@ -158,8 +161,10 @@ for the target OpenBSD release.
 
 For a fixed-path NeoMutt policy, apply `unveil` after resolving the
 unprivileged user's home and before `mutt_init()` reads configuration or
-`source` includes. Resolve HOME canonically, reject root and `/`, use a
-private per-run temporary directory under HOME, and lock the rules. Keep
+`source` includes. Resolve HOME canonically, reject root and `/`, require
+HOME and existing writable home paths to be owned by the invoking user and
+not group- or world-writable, stat the private per-run temporary directory
+under HOME as an owned mode-0700 directory, and lock the rules. Keep
 mail spool, DNS/password lookups, terminfo, CA files, package/system config,
 SASL sockets/plugins and flavor-specific GPGME socket access explicit.
 Document that startup and runtime paths outside the allowlist fail; do not
@@ -187,14 +192,37 @@ sandbox helper. Check that the standalone and Chat-vendored copies match
 the behavior required by their respective source pins. Verify that
 configuration is read and directories exist before the path policy is
 locked. Trace the configured web certificates, name resolver trust
-store and file storage paths through the startup code. Review optional
-PostgreSQL Unix socket and credential paths separately from the default
-package build. Test unsupported connection settings and missing paths
-on OpenBSD as well as startup, restart, transfers and shutdown.
+store, HTTPS report webhook and file storage paths through the startup
+code. Mirror the TLS library's actual trust-store environment precedence
+(`SSL_CERT_FILE`/`SSL_CERT_DIR`, then `SYSTEM_CERTIFICATE_PATH`, then
+existing default CA paths), reject missing or relative configured CA paths
+fail closed, and do not unveil CA paths for an HTTP-only webhook. Review
+optional PostgreSQL Unix socket and credential paths separately from the
+default package build. Test unsupported connection settings and missing
+paths on OpenBSD as well as startup, restart, transfers and shutdown.
 Check the patched imports with PostgreSQL support disabled, which is the
 default package configuration. For Haskell foreign imports, bring the
 constructors of the C wrapper types into scope and verify the ABI
 against the OpenBSD headers.
+
+### Go syscalls and TLS trust-store coverage
+
+On OpenBSD 7.5+ with Go 1.27+, indirect `syscall.Syscall*` calls return
+`ENOSYS` except for the ioctl and sysctl trampolines. Do not call raw
+`SYS_PLEDGE`, `SYS_GETSOCKOPT` or other syscall numbers from Go. Use the
+libc-backed `golang.org/x/sys/unix` wrapper or a verified exported libc
+wrapper, check the Go and module source actually compiled, and confirm any
+new direct module version appears in `modules.inc` and `distinfo`, recording
+verified hashes in `go.sum` (adding them by patch when absent). For a raw
+socket option, verify the kernel's output length and structure layout from
+the target OpenBSD source before decoding it.
+
+Trace every TLS client reachable after `unveil` is locked, including optional
+resolver, report-webhook, push and validation clients. Match the client
+library's trust-store environment precedence exactly, unveil only the exact
+files or directories selected, and require explicitly configured CA files or
+directories to be absolute and present or abort startup. Do not expose CA
+paths for an HTTP-only transport.
 
 ### Target-specific process inheritance
 

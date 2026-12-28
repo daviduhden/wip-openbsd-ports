@@ -152,6 +152,10 @@ If regenerated context exposes upstream trailing whitespace or an otherwise
 unchanged blank EOF, reduce unified context with `diff -U<n> -p`
 instead of changing upstream source formatting. Recheck the complete series
 without fuzz and compare the resulting source bytes after this adjustment.
+When trimming a hunk manually to avoid trailing whitespace, keep balanced
+trailing context or use a zero-context insertion/deletion hunk; some
+patch(1) versions reject a hunk with leading context only under `-F0` even
+when the context matches. Replay the sorted series with `-F0` to catch this.
 
 During an integral update, this regeneration applies to every retained
 patch, including unchanged-version ports and ports whose official counterpart
@@ -177,6 +181,17 @@ an unambiguous, zero-fuzz replay. Save the fresh generated diff and compare
 the resulting source bytes before preserving an equivalent existing patch
 representation. Do not expand context, normalize blank context prefixes, or
 rewrite unchanged patch files merely to make regeneration visible in Git.
+
+When upstream and local changes touch the same target, reconstruct the
+local-patched baseline from the current patch series and merge it against
+the selected pristine source (for example with a three-way merge), preserving
+both upstream fixes and local behavior. Regenerate changed target patches
+from the pristine and merged trees, keep unchanged target patches
+byte-identical when their source did not move, and replay the complete
+sorted series with zero fuzz. For GHC 9.10 overlay ports, also inspect newly
+added upstream `data`/`type` namespace import specifiers and extend the
+existing `pattern` compatibility hunks; applying the old series cleanly is
+not enough if new upstream code introduces unsupported namespace syntax.
 
 For a security-only audit without a source version change, regenerate only
 patches requiring corrections; leave correct unchanged patches intact. This

@@ -166,6 +166,13 @@ bounds and report the excluded version and blocker.
 
 ### Go compiler requirements
 
+When an OpenBSD portability patch adds a direct Go module requirement, verify
+the exact version and `go.sum` hashes already present in `modules.inc` and
+`distinfo`, and confirm it supplies the libc-backed syscall wrapper required
+on current Go/OpenBSD (for example `golang.org/x/sys/unix` for `pledge(2)` or
+`SO_PEERCRED`). Do not add a new module solely to avoid raw syscall numbers if
+the packaged module set already provides the same trampoline.
+
 Compare the selected source's `go` directive, including its patch component,
 with `lang/go` in the same official snapshot. This is a compiler minimum;
 the separate `toolchain` directive can express a preferred newer compiler.
@@ -198,6 +205,14 @@ upstream requirement. Check the release archive's build backend and test
 files before adopting official build or test dependencies. Repository
 archives can require a generator or include tests that a PyPI sdist has
 already generated or omitted.
+
+Treat an exact Python build-backend pin as a version carrier in every file.
+When a port uses `BUILD_DEPENDS += devel/maturin=X` or an equivalent tool pin,
+keep it synchronized with the consumer's patched PEP 517 requirement
+(`requires = ["maturin==X"]`) and the sibling `devel/maturin` recipe version
+in the same change. `MODPY_PYBUILD` alone does not remove an explicit pin;
+record the checked versions in the handoff when they differ in official
+`-current`.
 
 ### Strict LibreSSL version metadata
 

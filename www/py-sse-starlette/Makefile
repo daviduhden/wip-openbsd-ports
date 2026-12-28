@@ -1,6 +1,6 @@
 COMMENT =		SSE plugin for Starlette
 
-MODPY_DISTV =	4.0.3
+MODPY_DISTV =	5.0.0
 
 DISTNAME =	sse-starlette-${MODPY_DISTV}
 REVISION = 0
@@ -27,6 +27,7 @@ RUN_DEPENDS =	net/py-anyio>=4.7.0 \
 
 TEST_DEPENDS = www/py-asgi-lifespan \
 	devel/py-test-asyncio \
+	www/py-fastapi \
 	www/py-httpx2 \
 	www/py-uvicorn
 

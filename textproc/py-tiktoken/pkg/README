@@ -1,0 +1,11 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+By default tiktoken stores downloaded encodings in a private per-user
+directory named data-gym-cache-<uid> under the system temporary directory.
+Set TIKTOKEN_CACHE_DIR or DATA_GYM_CACHE_DIR to choose another cache
+location, or set the variable to an empty value to disable on-disk
+caching. Explicit cache locations are used as configured by the user.
+The default directory is created with mode 0700 and is not shared with
+other users.

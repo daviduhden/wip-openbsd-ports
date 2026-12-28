@@ -52,7 +52,7 @@ MODCARGO_CARGOTOML =	${WRKSRC}/litellm-rust/crates/python-bridge/Cargo.toml
 MODCARGO_CARGOLOCK =	${WRKSRC}/litellm-rust/Cargo.lock
 MODCARGO_CRATES_KEEP =	libsqlite3-sys
 
-BUILD_DEPENDS +=	devel/cmake/core devel/maturin=1.17.1
+BUILD_DEPENDS +=	devel/cmake/core devel/maturin=1.17.2
 LIB_DEPENDS =	textproc/oniguruma
 WANTLIB +=	${MODCARGO_WANTLIB} m onig
 

@@ -1,6 +1,6 @@
 COMMENT =	next-generation HTTP client
 
-MODPY_DISTV =	2.18.2
+MODPY_DISTV =	2.18.4
 DISTNAME =	httpx2-${MODPY_DISTV}
 REVISION = 0
 EPOCH = 0

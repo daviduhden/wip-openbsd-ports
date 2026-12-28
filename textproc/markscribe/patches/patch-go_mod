@@ -1,0 +1,14 @@
+Import golang.org/x/sys/unix for the OpenBSD pledge wrapper.
+Version v0.18.0 is already present in modules.inc and distinfo.
+
+Index: go.mod
+--- go.mod.orig
++++ go.mod
+@@ -13,6 +13,7 @@ require (
+ 	github.com/shurcooL/githubv4 v0.0.0-20191127044304-8f68eb5628d0
+ 	github.com/shurcooL/graphql v0.0.0-20181231061246-d48a9a75455f
+ 	golang.org/x/oauth2 v0.7.0
++	golang.org/x/sys v0.18.0
+ )
+
+ require (

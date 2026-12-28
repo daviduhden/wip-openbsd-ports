@@ -4,8 +4,9 @@
 
 Markscribe installs a pledge(2) policy on OpenBSD before reading the template
 or processing network-backed template functions. The policy permits stdio,
-readable input paths, TCP/UDP networking and DNS; -write additionally permits
-creating and writing the selected output path. No subprocess execution is
-available under this policy. There is no unveil policy: template and output
-paths remain user-controlled, and the syscall boundary is not filesystem
-confinement. Native OpenBSD build and runtime validation remain required.
+readable input paths, TCP/UDP networking and DNS. With -write, the policy
+additionally permits creating and writing any path allowed by the invoking
+user; there is no unveil path restriction. No subprocess execution is
+available under this policy. Template and output paths remain user-controlled,
+and the syscall boundary is not filesystem confinement. Native OpenBSD build
+and runtime validation remain required.

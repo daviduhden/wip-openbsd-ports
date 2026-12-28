@@ -1,0 +1,35 @@
+Reject plugin archive entries that escape the plugin directory.
+Validate every archive path component and verify the joined target
+stays inside targetDir before creating directories or files.
+
+Index: internal/config/plugin_installer.go
+--- internal/config/plugin_installer.go.orig
++++ internal/config/plugin_installer.go
+@@ -435,12 +435,25 @@ func (pv *PluginVersion) DownloadAndInst
+
+ 	// Install files and directory's
+ 	for _, f := range z.File {
+-		parts := strings.Split(f.Name, "/")
++		name := strings.TrimSuffix(f.Name, "/")
++		parts := strings.Split(name, "/")
+ 		if allPrefixed {
+ 			parts = parts[1:]
+ 		}
++		for _, part := range parts {
++			if part == "" || part == "." || part == ".." || strings.ContainsRune(part, '\\') {
++				return fmt.Errorf("invalid path in plugin archive: %q", f.Name)
++			}
++		}
++		if len(parts) == 0 && !f.FileInfo().IsDir() {
++			return fmt.Errorf("invalid path in plugin archive: %q", f.Name)
++		}
+
+-		targetName := filepath.Join(targetDir, filepath.Join(parts...))
++		targetName := filepath.Join(append([]string{targetDir}, parts...)...)
++		if rel, err := filepath.Rel(targetDir, targetName); err != nil ||
++			rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
++			return fmt.Errorf("invalid path in plugin archive: %q", f.Name)
++		}
+ 		if f.FileInfo().IsDir() {
+ 			if err := os.MkdirAll(targetName, dirPerm); err != nil {
+ 				return err

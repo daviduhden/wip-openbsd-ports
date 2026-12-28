@@ -1,6 +1,6 @@
 COMMENT =	minimal low-level HTTP client
 
-MODPY_DISTV =	2.18.2
+MODPY_DISTV =	2.18.4
 DISTNAME =	httpcore2-${MODPY_DISTV}
 REVISION = 0
 EPOCH = 0

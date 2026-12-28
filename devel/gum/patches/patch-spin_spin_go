@@ -1,18 +1,21 @@
 Serialize shared command-output buffers and copy snapshots under lock.
-Keep spinner rendering from reading buffers while copy threads write.
+Close the PTY slaves after the child exits and bound the reader drain
+so descendants holding a PTY cannot hang or truncate captured output.
 
 Index: spin/spin.go
 --- spin/spin.go.orig
 +++ spin/spin.go
-@@ -21,6 +21,7 @@ import (
+@@ -21,7 +21,9 @@ import (
  	"os"
  	"os/exec"
  	"runtime"
 +	"sync"
  	"syscall"
++	"time"
 
  	"charm.land/bubbles/v2/spinner"
-@@ -48,10 +49,27 @@ type model struct {
+ 	tea "charm.land/bubbletea/v2"
+@@ -48,10 +50,27 @@ type model struct {
  	err        error
  }
 
@@ -43,3 +46,48 @@ Index: spin/spin.go
 
  	executing *exec.Cmd
  )
+@@ -105,13 +124,42 @@ func commandStart(command []string) tea.
+ 				executing.Stderr = errUnixPty.Slave()
+ 			}
+
+-			go io.Copy(io.MultiWriter(&bothbuf, &outbuf), stdoutPty) //nolint:errcheck
+-			go io.Copy(io.MultiWriter(&bothbuf, &errbuf), stderrPty) //nolint:errcheck
++			stdoutDone := make(chan struct{})
++			stderrDone := make(chan struct{})
++			go func() {
++				_, _ = io.Copy(io.MultiWriter(&bothbuf, &outbuf), stdoutPty)
++				close(stdoutDone)
++			}()
++			go func() {
++				_, _ = io.Copy(io.MultiWriter(&bothbuf, &errbuf), stderrPty)
++				close(stderrDone)
++			}()
+
+ 			if err = stdoutPty.Start(executing); err != nil {
+ 				return errorMsg(err)
+ 			}
+ 			_ = xpty.WaitProcess(context.Background(), executing)
++			// Release the parent's slave descriptors so the readers can
++			// reach EOF.
++			if p, ok := stdoutPty.(*xpty.UnixPty); ok {
++				_ = p.Slave().Close()
++			}
++			if p, ok := stderrPty.(*xpty.UnixPty); ok {
++				_ = p.Slave().Close()
++			}
++			// Bound the drain: a descendant can keep a slave open.
++			timer := time.NewTimer(250 * time.Millisecond)
++		drain:
++			for _, done := range []<-chan struct{}{stdoutDone, stderrDone} {
++				select {
++				case <-done:
++				case <-timer.C:
++					_ = stdoutPty.Close()
++					_ = stderrPty.Close()
++					break drain
++				}
++			}
++			timer.Stop()
+ 		} else {
+ 			executing.Stdout = os.Stdout
+ 			executing.Stderr = os.Stderr

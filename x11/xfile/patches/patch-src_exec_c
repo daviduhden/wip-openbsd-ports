@@ -1,0 +1,22 @@
+Reserve the argv terminator slot so commands with an exact multiple
+of 32 arguments cannot overflow the heap array.  Free the command
+string when argument parsing fails.
+
+Index: src/exec.c
+--- src/exec.c.orig
++++ src/exec.c
+@@ -282,7 +282,7 @@ int split_arguments(char *cmd_spec, char
+ 		/* finish token if unescaped blank or zero */
+ 		if((is_space(*p) && pc != '\\') || *p == '\0'){
+ 			if(*p == '\0') done = 1;
+-			if(argv_size < argc + 1){
++			if(argv_size < argc + 2){
+ 				char **new_ptr;
+ 				new_ptr = realloc(argv, (argv_size += 32) * sizeof(char*));
+ 				if(!new_ptr){
+@@ -336 +336,2 @@
+-	if( (errval = split_arguments(str, &argv, NULL)) )
++	if( (errval = split_arguments(str, &argv, NULL)) ) {
++		free(str);
+@@ -337,0 +339 @@
++	}

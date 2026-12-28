@@ -1,0 +1,60 @@
+Create the user configuration privately, tighten an existing directory,
+reject symlinks with O_NOFOLLOW, and close the file after writing.
+Do not create the config directory with 0777 or leave the file open.
+
+Index: config.go
+--- config.go.orig
++++ config.go
+@@ -6,6 +6,7 @@ import (
+ 	"io/fs"
+ 	"os"
+ 	"path/filepath"
++	"syscall"
+ 	"time"
+
+ 	"github.com/adrg/xdg"
+@@ -110,21 +111,39 @@ func saveUserConfig(config Config) error
+ 	config.Output = ""
+ 	config.Interactive = false
+
+-	err := os.MkdirAll(filepath.Dir(userConfigPath), os.ModePerm) //nolint:gosec
+-	if err != nil {
++	dir := filepath.Dir(userConfigPath)
++	if err := os.MkdirAll(dir, 0o700); err != nil {
++		return err //nolint: wrapcheck
++	}
++	if err := os.Chmod(dir, 0o700); err != nil {
+ 		return err //nolint: wrapcheck
+ 	}
+-	f, err := os.Create(userConfigPath)
++	f, err := os.OpenFile(userConfigPath, os.O_WRONLY|os.O_CREATE|syscall.O_NOFOLLOW, 0o600)
+ 	if err != nil {
+ 		return err //nolint: wrapcheck
+ 	}
++	if err := f.Chmod(0o600); err != nil {
++		_ = f.Close()
++		return err //nolint: wrapcheck
++	}
++	if err := f.Truncate(0); err != nil {
++		_ = f.Close()
++		return err //nolint: wrapcheck
++	}
+ 	b, err := json.Marshal(config)
+ 	if err != nil {
++		_ = f.Close()
++		return err //nolint: wrapcheck
++	}
++	if _, err = f.Write(b); err != nil {
++		_ = f.Close()
++		return err //nolint: wrapcheck
++	}
++	if err := f.Close(); err != nil {
+ 		return err //nolint: wrapcheck
+ 	}
+-	_, err = f.Write(b)
+
+ 	printFilenameOutput(userConfigPath)
+
+-	return err //nolint: wrapcheck
++	return nil
+ }

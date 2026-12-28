@@ -1,10 +1,41 @@
-Reject empty command expansions before indexing the argument list.
-Keep the OpenBSD PTY reader synchronization and timeout handling.
+Reject empty command expansions and bound PTY reader drain waits.
+Close the PTY slaves after the child exits and synchronize captured
+output so a descendant holding a PTY cannot hang or race the reader.
 
 Index: pty.go
 --- pty.go.orig
 +++ pty.go
-@@ -18,6 +18,9 @@ func executeCommand(config Config) (stri
+@@ -7,17 +7,39 @@ import (
+ 	"io"
+ 	"os"
+ 	"os/exec"
++	"sync"
++	"time"
+
+ 	"github.com/caarlos0/go-shellwords"
+ 	"github.com/charmbracelet/x/term"
+ 	"github.com/charmbracelet/x/xpty"
+ )
+
++type capturedOutput struct {
++	mu   sync.Mutex
++	data bytes.Buffer
++}
++
++func (out *capturedOutput) Write(p []byte) (int, error) {
++	out.mu.Lock()
++	defer out.mu.Unlock()
++	return out.data.Write(p)
++}
++
++func (out *capturedOutput) String() string {
++	out.mu.Lock()
++	defer out.mu.Unlock()
++	return string(out.data.Bytes())
++}
++
+ func executeCommand(config Config) (string, error) {
+ 	args, err := shellwords.Parse(config.Execute)
  	if err != nil {
  		return "", fmt.Errorf("could not execute: %w", err)
  	}
@@ -14,11 +45,13 @@ Index: pty.go
 
  	ctx, cancel := context.WithTimeout(context.Background(), config.ExecuteTimeout)
  	defer cancel()
-@@ -40,14 +43,25 @@ func executeCommand(config Config) (stri
+@@ -39,15 +61,33 @@ func executeCommand(config Config) (stri
+ 		return "", fmt.Errorf("could not execute: %w", err)
  	}
 
- 	var out bytes.Buffer
+-	var out bytes.Buffer
 -	var errorOut bytes.Buffer
++	var out capturedOutput
 +	done := make(chan struct{})
  	go func() {
  		_, _ = io.Copy(&out, pty)
@@ -33,11 +66,18 @@ Index: pty.go
 +	if unixPty, ok := pty.(*xpty.UnixPty); ok {
 +		_ = unixPty.Slave().Close()
 +	}
++	timer := time.NewTimer(250 * time.Millisecond)
++	defer timer.Stop()
 +	select {
 +	case <-done:
 +	case <-ctx.Done():
 +		_ = pty.Close()
-+		<-done
++		select {
++		case <-done:
++		case <-timer.C:
++		}
++	case <-timer.C:
++		_ = pty.Close()
 +	}
 +	if err != nil {
 +		return out.String(), fmt.Errorf("could not execute: %w", err)

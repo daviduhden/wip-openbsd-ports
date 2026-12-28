@@ -5,11 +5,15 @@ Do not let a current-directory rule expose HOME through an ancestor.
 Cover both LibreSSL default CA bundle names and configured identities.
 Require explicitly configured TLS files and directories, reject missing
 or directory-valued required files, and add utmp.
+Reject root, foreign-owned and group- or world-writable HOME before
+deriving and locking the fixed unveil rules. Require existing writable
+state files and their parent directories to be private and user-owned,
+and reject writable symlinks outside HOME.
 
 Index: src/LYMain.c
 --- src/LYMain.c.orig
 +++ src/LYMain.c
-@@ -1039,6 +1039,415 @@ static void SetLocale(void)
+@@ -1039,6 +1039,509 @@ static void SetLocale(void)
      LYSetTextDomain();
  }
  
@@ -243,6 +247,77 @@ Index: src/LYMain.c
 +	unveil_fatal(temp_file);
 +}
 +
++/* True when path is root itself or a descendant of root. */
++static int unveil_path_under(const char *path, const char *root)
++{
++    size_t len;
++
++    if (path == NULL || root == NULL || *root == '\0')
++	return 0;
++    if (strcmp(root, "/") == 0)
++	return 1;
++    len = strlen(root);
++    return strncmp(path, root, len) == 0 &&
++	(path[len] == '\0' || path[len] == '/');
++}
++
++/* Existing writable state files must be private and user-owned. */
++static void unveil_check_writable_file(const char *path, const char *resolved)
++{
++    struct stat st;
++    struct stat lst;
++    struct stat pst;
++    char *home;
++    char *parent;
++    char *slash;
++
++    if (stat(resolved, &st) != 0 || !S_ISREG(st.st_mode) ||
++	st.st_uid != getuid() ||
++	(st.st_mode & (S_IWGRP | S_IWOTH)) != 0) {
++	fprintf(stderr, "%s: refusing insecure writable file: %s\n",
++		getprogname(), path);
++	if (LYCursesON)
++	    stop_curses();
++	exit_immediately(EXIT_FAILURE);
++    }
++    parent = strdup(resolved);
++    if (parent == NULL)
++	unveil_fatal(resolved);
++    slash = strrchr(parent, '/');
++    if (slash == NULL || slash == parent || slash[1] == '\0') {
++	free(parent);
++	fprintf(stderr, "%s: refusing writable file without parent directory: %s\n",
++		getprogname(), path);
++	if (LYCursesON)
++	    stop_curses();
++	exit_immediately(EXIT_FAILURE);
++    }
++    *slash = '\0';
++    if (stat(parent, &pst) != 0 || !S_ISDIR(pst.st_mode) ||
++	pst.st_uid != getuid() ||
++	(pst.st_mode & (S_IWGRP | S_IWOTH)) != 0) {
++	free(parent);
++	fprintf(stderr, "%s: refusing writable file in insecure directory: %s\n",
++		getprogname(), path);
++	if (LYCursesON)
++	    stop_curses();
++	exit_immediately(EXIT_FAILURE);
++    }
++    free(parent);
++    if (lstat(path, &lst) == 0 && S_ISLNK(lst.st_mode)) {
++	home = non_empty(LYGetEnv("HOME")) ? realpath(Home_Dir(), NULL) : NULL;
++	if (home == NULL || !unveil_path_under(resolved, home)) {
++	    free(home);
++	    fprintf(stderr, "%s: refusing writable symlink outside HOME: %s\n",
++		    getprogname(), path);
++	    if (LYCursesON)
++		stop_curses();
++	    exit_immediately(EXIT_FAILURE);
++	}
++	free(home);
++    }
++}
++
 +/*
 + * Unveil a file that may not exist yet.  If realpath() succeeds, use
 + * its resolved name; otherwise resolve the parent directory and append
@@ -293,6 +368,8 @@ Index: src/LYMain.c
 +	    free(resolved);
 +	    return;
 +	}
++	if (strchr(perms, 'w') != NULL || strchr(perms, 'c') != NULL)
++	    unveil_check_writable_file(path, resolved);
 +	unveil_rule_add(resolved, perms);
 +	free(resolved);
 +	return;
@@ -300,6 +377,14 @@ Index: src/LYMain.c
 +    if (errno != ENOENT) {
 +	unveil_fatal(path);
 +	return;
++    }
++    if ((strchr(perms, 'w') != NULL || strchr(perms, 'c') != NULL) &&
++	lstat(path, &st) == 0) {
++	fprintf(stderr, "%s: refusing unresolvable writable path: %s\n",
++		getprogname(), path);
++	if (LYCursesON)
++	    stop_curses();
++	exit_immediately(EXIT_FAILURE);
 +    }
 +    if (required) {
 +	fprintf(stderr, "%s: required unveil file does not exist: %s\n",
@@ -351,6 +436,19 @@ Index: src/LYMain.c
 +	FREE(copy);
 +	unveil_fatal(path);
 +	return;
++    }
++    if (strchr(perms, 'w') != NULL || strchr(perms, 'c') != NULL) {
++	if (stat(parent, &st) != 0 || !S_ISDIR(st.st_mode) ||
++	    st.st_uid != getuid() ||
++	    (st.st_mode & (S_IWGRP | S_IWOTH)) != 0) {
++	    fprintf(stderr, "%s: refusing writable file in insecure directory: %s\n",
++		    getprogname(), path);
++	    free(parent);
++	    FREE(copy);
++	    if (LYCursesON)
++		stop_curses();
++	    exit_immediately(EXIT_FAILURE);
++	}
 +    }
 +    unveil_rule_add(combined, perms);
 +    free(parent);
@@ -425,7 +523,7 @@ Index: src/LYMain.c
  /*
   * Wow!  Someone wants to start up Lynx.
   */
-@@ -2182,6 +2591,189 @@ int main(int argc,
+@@ -2182,6 +2685,198 @@ int main(int argc,
      }
  
      /*
@@ -468,10 +566,19 @@ Index: src/LYMain.c
 +	home_real = non_empty(LYGetEnv("HOME"))
 +	    ? realpath(Home_Dir(), NULL)
 +	    : NULL;
-+	if (home_real == NULL || stat(home_real, &home_st) != 0 ||
++	if (home_real == NULL || !strcmp(home_real, "/") ||
++	    stat(home_real, &home_st) != 0 ||
 +	    !S_ISDIR(home_st.st_mode)) {
-+	    fprintf(stderr, "%s: HOME must name an existing directory\n",
++	    fprintf(stderr, "%s: HOME must name an existing non-root directory\n",
 +		    getprogname());
++	    if (LYCursesON)
++		stop_curses();
++	    exit_immediately(EXIT_FAILURE);
++	}
++	if (home_st.st_uid != getuid() ||
++	    (home_st.st_mode & (S_IWGRP | S_IWOTH)) != 0) {
++	    fprintf(stderr, "%s: HOME must be owned by the user and "
++		    "not group- or world-writable\n", getprogname());
 +	    if (LYCursesON)
 +		stop_curses();
 +	    exit_immediately(EXIT_FAILURE);

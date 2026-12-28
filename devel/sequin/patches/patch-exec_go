@@ -1,18 +1,21 @@
 Synchronize PTY output writes and return independent byte snapshots.
-Do not wait for descendants that retain the PTY after the child exits.
+Close the parent slave descriptor after the child exits and bound the
+reader drain so background descendants cannot hang the command or
+leave a truncated capture.
 
 Index: exec.go
 --- exec.go.orig
 +++ exec.go
-@@ -6,6 +6,7 @@ import (
+@@ -6,6 +6,8 @@ import (
  	"io"
  	"os"
  	"os/exec"
 +	"sync"
++	"time"
 
  	"github.com/charmbracelet/x/term"
  	"github.com/charmbracelet/x/xpty"
-@@ -16,6 +17,23 @@ const (
+@@ -16,6 +18,23 @@ const (
  	defaultHeight = 24
  )
 
@@ -36,20 +39,42 @@ Index: exec.go
  //nolint:wrapcheck
  func executeCommand(ctx context.Context, args []string) ([]byte, error) {
  	width, height, err := term.GetSize(os.Stdout.Fd())
-@@ -37,15 +55,13 @@ func executeCommand(ctx context.Context,
+@@ -37,15 +56,34 @@ func executeCommand(ctx context.Context,
  		return nil, err
  	}
 
 -	var out bytes.Buffer
 -	var errorOut bytes.Buffer
 +	var out capturedOutput
++	done := make(chan struct{})
  	go func() {
  		_, _ = io.Copy(&out, pty)
 -		errorOut.Write(out.Bytes())
++		close(done)
  	}()
 
- 	if err := xpty.WaitProcess(ctx, cmd); err != nil {
+-	if err := xpty.WaitProcess(ctx, cmd); err != nil {
 -		return errorOut.Bytes(), err //nolint: wrapcheck
++	err = xpty.WaitProcess(ctx, cmd)
++	// Release the parent's slave descriptor so the reader can reach EOF.
++	if unixPty, ok := pty.(*xpty.UnixPty); ok {
++		_ = unixPty.Slave().Close()
++	}
++	// Bound the drain: a descendant can keep the slave open indefinitely.
++	timer := time.NewTimer(250 * time.Millisecond)
++	defer timer.Stop()
++	select {
++	case <-done:
++	case <-ctx.Done():
++		_ = pty.Close()
++		select {
++		case <-done:
++		case <-timer.C:
++		}
++	case <-timer.C:
++		_ = pty.Close()
++	}
++	if err != nil {
 +		return out.snapshot(), err //nolint: wrapcheck
  	}
 -	return out.Bytes(), nil

@@ -1,6 +1,6 @@
 COMMENT =	peer-to-peer mining pool for Monero
 
-V =		4.18.1
+V =		4.19
 GH_ACCOUNT =	SChernykh
 GH_PROJECT =	p2pool
 GH_TAGNAME =	v${V}
@@ -9,7 +9,7 @@ DISTNAME =	${GH_PROJECT}-${V}
 # The release archive omits its git submodules.  Pin each source used by
 # enabled CMake features so configuration stays offline.
 DIST_TUPLE += github SChernykh RandomX \
-		12bd428622c103787449f607b19d459a78aabea8 \
+		99dbb1f55674faeb24a0f5c23a06d3d5f7008c44 \
 		./external/src/RandomX
 DIST_TUPLE += github SChernykh cppzmq \
 		88c28b1f91a02a041040595c25e20d0f322e609c \

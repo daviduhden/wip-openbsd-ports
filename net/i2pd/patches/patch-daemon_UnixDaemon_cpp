@@ -1,5 +1,6 @@
 Reject forbidden promises, NUL bytes and root paths in sandbox policies.
 Initialize OpenBSD sandbox option booleans to their documented defaults.
+Unveil the base TLS trust store for verified reseed HTTPS.
 
 Index: daemon/UnixDaemon.cpp
 --- daemon/UnixDaemon.cpp.orig
@@ -74,7 +75,7 @@ Index: daemon/UnixDaemon.cpp
  			// Signal handler
  			struct sigaction sa;
  			sa.sa_handler = handle_signal;
-@@ -229,13 +275,161 @@ namespace i2p
+@@ -229,13 +275,163 @@ namespace i2p
  				sigaction(SIGCONT, &sa, 0);
  			}
  
@@ -177,7 +178,9 @@ Index: daemon/UnixDaemon.cpp
 +				// syslog, the resolver, host lookups and log timestamps.
 +				if (!allow ("/dev/log", "w") || !allow ("/etc/resolv.conf", "r") ||
 +					!allow ("/etc/hosts", "r") || !allow ("/etc/services", "r") ||
-+					!allow ("/etc/localtime", "r")) return false;
++					!allow ("/etc/localtime", "r") ||
++					!allow ("/etc/ssl/cert.pem", "r") ||
++					!allow ("/etc/ssl/certs", "r")) return false;
 +				for (const char * option : {"conf", "tunconf", "tunnelsdir", "reseed.file", "reseed.zipfile"})
 +				{
 +					std::string path; i2p::config::GetOption (option, path);
@@ -236,7 +239,7 @@ Index: daemon/UnixDaemon.cpp
  		}
  
  		void DaemonUnix::run ()
-@@ -244,6 +438,36 @@ namespace i2p
+@@ -244,6 +440,36 @@ namespace i2p
  			while (running)
  			{
  				std::this_thread::sleep_for (std::chrono::seconds(1));

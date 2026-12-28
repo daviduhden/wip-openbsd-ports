@@ -1,10 +1,15 @@
 Use OpenSSL 3 certificate APIs only with OpenSSL, preserving LibreSSL
-support.
+support. Verify reseed HTTPS peers and hostnames against the base trust
+store. Check certificate and public-key allocations and short filenames.
 
 Index: libi2pd/Reseed.cpp
 --- libi2pd/Reseed.cpp.orig
 +++ libi2pd/Reseed.cpp
-@@ -16,7 +16,7 @@
+@@ -13,10 +13,11 @@
+ #include <utility> // for C++20 with boost < 1.81
+ #include <boost/asio.hpp>
+ #include <boost/asio/ssl.hpp>
++#include <boost/asio/ssl/host_name_verification.hpp>
  #include <boost/algorithm/string.hpp>
  #include <openssl/ssl.h>
  #include <openssl/err.h>
@@ -13,21 +18,105 @@ Index: libi2pd/Reseed.cpp
  #include <openssl/core_names.h>
  #endif
  #include <zlib.h>
-@@ -537,7 +537,7 @@ namespace data
+@@ -516,10 +517,21 @@ namespace data
+ 	void Reseeder::LoadCertificate (const std::string& filename)
+ 	{
+ 		SSL_CTX * ctx = SSL_CTX_new (TLS_method ());
++		if (!ctx)
++		{
++			LogPrint (eLogCritical, "Reseed: Can't create TLS context");
++			return;
++		}
+ 		int ret = SSL_CTX_use_certificate_file (ctx, filename.c_str (), SSL_FILETYPE_PEM);
+ 		if (ret)
+ 		{
+ 			SSL * ssl = SSL_new (ctx);
++			if (!ssl)
++			{
++				LogPrint (eLogCritical, "Reseed: Can't create TLS session for ", filename);
++				SSL_CTX_free (ctx);
++				return;
++			}
+ 			X509 * cert = SSL_get_certificate (ssl);
+ 			// verify
+ 			if (cert)
+@@ -536,30 +548,39 @@ namespace data
+ 				}
  				// extract RSA key (we need n only, e = 65537)
  				EVP_PKEY * pubKey = X509_get_pubkey (cert);
- 				const BIGNUM * n = nullptr;
+-				const BIGNUM * n = nullptr;
 -#if (OPENSSL_VERSION_NUMBER >= 0x030000000) // since 3.0.0
+-				BIGNUM * n1 = BN_new ();
+-				if (EVP_PKEY_get_bn_param (pubKey, OSSL_PKEY_PARAM_RSA_N, &n1) > 0)
+-					n = n1;
++				if (pubKey)
++				{
++					const BIGNUM * n = nullptr;
 +#if !defined(LIBRESSL_VERSION_NUMBER) && OPENSSL_VERSION_NUMBER >= 0x30000000L // since 3.0.0
- 				BIGNUM * n1 = BN_new ();
- 				if (EVP_PKEY_get_bn_param (pubKey, OSSL_PKEY_PARAM_RSA_N, &n1) > 0)
- 					n = n1;
-@@ -557,7 +557,7 @@ namespace data
++					BIGNUM * n1 = BN_new ();
++					if (n1 && EVP_PKEY_get_bn_param (pubKey, OSSL_PKEY_PARAM_RSA_N, &n1) > 0)
++						n = n1;
+ #else
+-				const RSA * key = EVP_PKEY_get0_RSA (pubKey);
+-				const BIGNUM * e, * d;
+-				RSA_get0_key(key, &n, &e, &d);
++					const RSA * key = EVP_PKEY_get0_RSA (pubKey);
++					if (key)
++					{
++						const BIGNUM * e, * d;
++						RSA_get0_key(key, &n, &e, &d);
++					}
+ #endif
+-				if (n)
+-				{
+-					PublicKey value;
+-					i2p::crypto::bn2buf (n, value, 512);
+-					if (cn)
+-						m_SigningKeys[cn] = value;
++					if (n)
++					{
++						PublicKey value;
++						i2p::crypto::bn2buf (n, value, 512);
++						if (cn)
++							m_SigningKeys[cn] = value;
++						else
++							LogPrint (eLogError, "Reseed: Can't find CN field in ", filename);
++					}
+ 					else
+-						LogPrint (eLogError, "Reseed: Can't find CN field in ", filename);
++						LogPrint (eLogError, "Reseed: Can't extract RSA key from ", filename);
++#if !defined(LIBRESSL_VERSION_NUMBER) && OPENSSL_VERSION_NUMBER >= 0x30000000L // since 3.0.0
++					BN_free (n1);
++#endif
++					EVP_PKEY_free (pubKey);
  				}
  				else
- 					LogPrint (eLogError, "Reseed: Can't extract RSA key from ", filename);
+-					LogPrint (eLogError, "Reseed: Can't extract RSA key from ", filename);
 -#if (OPENSSL_VERSION_NUMBER >= 0x030000000) // since 3.0.0
-+#if !defined(LIBRESSL_VERSION_NUMBER) && OPENSSL_VERSION_NUMBER >= 0x30000000L // since 3.0.0
- 				BN_free (n1);
- #endif
+-				BN_free (n1);
+-#endif
++					LogPrint (eLogError, "Reseed: Can't extract public key from ", filename);
  			}
+ 			SSL_free (ssl);
+ 		}
+@@ -581,7 +602,7 @@ namespace data
+ 		}
+
+ 		for (const std::string & file : files) {
+-			if (file.compare(file.size() - 4, 4, ".crt") != 0) {
++			if (file.size() < 4 || file.compare(file.size() - 4, 4, ".crt") != 0) {
+ 				LogPrint(eLogWarning, "Reseed: Ignoring file ", file);
+ 				continue;
+ 			}
+@@ -627,8 +648,10 @@ namespace data
+ 		boost::system::error_code ecode;
+
+ 		boost::asio::ssl::context ctx(boost::asio::ssl::context::sslv23);
+-		ctx.set_verify_mode(boost::asio::ssl::context::verify_none);
++		ctx.set_default_verify_paths();
++		ctx.set_verify_mode(boost::asio::ssl::context::verify_peer);
+ 		boost::asio::ssl::stream<boost::asio::ip::tcp::socket> s(service, ctx);
++		s.set_verify_callback(boost::asio::ssl::host_name_verification(url.host));
+
+ 		if(proxyUrl.schema.size())
+ 		{

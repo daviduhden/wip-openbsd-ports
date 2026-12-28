@@ -178,3 +178,10 @@ input. Custom unveil paths reject NUL bytes and canonical root "/";
 each listed path still receives read, write and create permissions.
 A reseed.file URL value is not supported as a filesystem path under the
 sandbox profile.
+
+Reseed HTTPS connections verify the server certificate and hostname
+against the base system trust store. The sandbox unveils
+/etc/ssl/cert.pem and /etc/ssl/certs read-only. A custom reseed server
+using a private CA must have that CA installed in the system trust
+store, or use a local reseed.file instead. A missing or invalid trust
+file causes the handshake to fail closed.

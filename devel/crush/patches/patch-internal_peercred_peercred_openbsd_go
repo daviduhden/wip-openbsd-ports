@@ -1,48 +1,32 @@
-Resolve OpenBSD Unix-socket peer credentials from SO_PEERCRED.
-Keep the same UID policy as the Linux, macOS and FreeBSD backends.
+Resolve OpenBSD Unix-socket peer credentials via SO_PEERCRED.
+Do not use syscall.Syscall6 for SYS_GETSOCKOPT: Go 1.27.5 returns
+ENOSYS for indirect syscalls on OpenBSD, breaking local sockets.
+Use the libc-backed syscall.GetsockoptIPv6Mreq wrapper with a 20-byte
+buffer for sockpeercred and decode the leading uint32 uid in native
+byte order.
 
 Index: internal/peercred/peercred_openbsd.go
 --- /dev/null
 +++ internal/peercred/peercred_openbsd.go
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,24 @@
 +//go:build openbsd
 +
 +package peercred
 +
 +import (
++	"encoding/binary"
 +	"syscall"
-+	"unsafe"
 +)
 +
-+// sockpeercred mirrors struct sockpeercred from <sys/socket.h>.
-+type sockpeercred struct {
-+	uid uint32
-+	gid uint32
-+	pid int32
-+}
-+
++// rawUID reads the leading uint32 uid from struct sockpeercred returned by
++// SO_PEERCRED. IPv6Mreq supplies a 20-byte buffer for the 12-byte result.
 +func rawUID(raw syscall.RawConn) (uid int, err error) {
 +	ctrlErr := raw.Control(func(fd uintptr) {
-+		var cred sockpeercred
-+		length := uint32(unsafe.Sizeof(cred))
-+		_, _, errno := syscall.Syscall6(
-+			syscall.SYS_GETSOCKOPT,
-+			fd,
-+			syscall.SOL_SOCKET,
-+			syscall.SO_PEERCRED,
-+			uintptr(unsafe.Pointer(&cred)),
-+			uintptr(unsafe.Pointer(&length)),
-+			0,
-+		)
-+		if errno != 0 {
-+			err = errno
-+			return
++		var mreq *syscall.IPv6Mreq
++		mreq, err = syscall.GetsockoptIPv6Mreq(int(fd), syscall.SOL_SOCKET, syscall.SO_PEERCRED)
++		if err == nil {
++			uid = int(binary.NativeEndian.Uint32(mreq.Multiaddr[:4]))
 +		}
-+		if length != uint32(unsafe.Sizeof(cred)) {
-+			err = syscall.EIO
-+			return
-+		}
-+		uid = int(cred.uid)
 +	})
 +	if ctrlErr != nil {
 +		return 0, ctrlErr

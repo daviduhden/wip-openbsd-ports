@@ -1,11 +1,12 @@
 Use ${LOCALBASE} for Tor and GeoIP data, discover optional transport
 binaries through PATH, and reject relative XDG_CONFIG_HOME values so
 OnionShare resolves its data directory consistently in ports installs.
+Fall back to the packaged lyrebird binary when obfs4proxy is absent.
 
 Index: cli/onionshare_cli/common.py
 --- cli/onionshare_cli/common.py.orig
 +++ cli/onionshare_cli/common.py
-@@ -386,13 +386,13 @@ class Common:
+@@ -386,13 +386,15 @@ class Common:
                  tor_geo_ipv6_file_path = os.path.join(prefix, "share/tor/geoip6")
  
          elif self.platform == "BSD":
@@ -19,14 +20,16 @@ Index: cli/onionshare_cli/common.py
 +            tor_path = "${LOCALBASE}/bin/tor"
 +            tor_geo_ip_file_path = "${LOCALBASE}/share/tor/geoip"
 +            tor_geo_ipv6_file_path = "${LOCALBASE}/share/tor/geoip6"
-+            obfs4proxy_file_path = shutil.which("obfs4proxy")
++            obfs4proxy_file_path = shutil.which("obfs4proxy") or shutil.which(
++                "lyrebird"
++            )
 +            snowflake_file_path = shutil.which("snowflake-client")
 +            meek_client_file_path = shutil.which("meek-client")
 +            webtunnel_file_path = shutil.which("webtunnel-client")
  
          return (
              tor_path,
-@@ -417,6 +417,8 @@ class Common:
+@@ -417,6 +419,8 @@ class Common:
                  # (like running tests in Linux while pretending to be in Windows)
                  try:
                      xdg_config_home = os.environ["XDG_CONFIG_HOME"]
@@ -35,7 +38,7 @@ Index: cli/onionshare_cli/common.py
                      onionshare_data_dir = f"{xdg_config_home}/onionshare"
                  except Exception:
                      onionshare_data_dir = os.path.expanduser("~/.config/onionshare")
-@@ -427,6 +429,8 @@ class Common:
+@@ -427,6 +431,8 @@ class Common:
          else:
              try:
                  xdg_config_home = os.environ["XDG_CONFIG_HOME"]

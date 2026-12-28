@@ -1,0 +1,30 @@
+Store persistent mode settings and onion client keys with mode 0600
+instead of relying on the umask. Open without following symlinks and
+truncate only after tightening the file mode.
+
+Index: cli/onionshare_cli/mode_settings.py
+--- cli/onionshare_cli/mode_settings.py.orig
++++ cli/onionshare_cli/mode_settings.py
+@@ -166,8 +166,20 @@ class ModeSettings:
+             return
+
+         if self.filename:
+-            with open(self.filename, "w") as file:
+-                file.write(json.dumps(self._settings, indent=2))
++            fd = os.open(
++                self.filename,
++                os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW,
++                0o600,
++            )
++            try:
++                os.fchmod(fd, 0o600)
++                os.ftruncate(fd, 0)
++                with os.fdopen(fd, "w") as file:
++                    fd = -1
++                    file.write(json.dumps(self._settings, indent=2))
++            finally:
++                if fd >= 0:
++                    os.close(fd)
+
+     def delete(self):
+         # Delete the file from disk

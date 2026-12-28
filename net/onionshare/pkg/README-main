@@ -8,7 +8,10 @@ rc.d service solely for OnionShare. Tor is not embedded in this package.
 
 Bridge transports are optional. Install the appropriate transport and
 configure bridges explicitly if required. Missing transports must cause
-bridge setup to fail, not bypass the requested bridge. Built-in bridge
+bridge setup to fail, not bypass the requested bridge. When net/lyrebird
+is installed and obfs4proxy is absent, its lyrebird binary is used for
+obfs4 and legacy obfs/meek transports; snowflake-client and
+webtunnel-client must be supplied separately in PATH. Built-in bridge
 addresses and Tor transport interoperability need runtime verification.
 
 Chat uses the system Flask-SocketIO 5, python-socketio 5, python-engineio 4,
@@ -37,3 +40,8 @@ net/tor rc.d Sandbox profile does not apply to that child. Transport
 helpers are resolved through the invoking user's PATH, so run with a
 trusted PATH. When a requested bridge transport is missing, startup fails
 with an error instead of removing policy-relevant torrc lines.
+
+OnionShare settings and persistent mode files are written with owner-only
+mode 0600 without following symlinks. They contain the Tor control password
+and, for persistent shares, onion and client-auth private keys. Keep the
+configuration directory private and protect backups accordingly.

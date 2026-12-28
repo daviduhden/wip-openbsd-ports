@@ -1,6 +1,8 @@
 Do not fall back to plaintext temporary keys after encryption fails.
 Keep parse failures separate so already-encrypted keys still reach the
 SSL loader, while a recognized plaintext key must be encrypted.
+Fail closed when an explicitly selected certificate config is missing
+instead of falling back to legacy SecureConnect metadata.
 
 Index: google/auth/transport/_mtls_helper.py
 --- google/auth/transport/_mtls_helper.py.orig
@@ -62,3 +64,19 @@ Index: google/auth/transport/_mtls_helper.py
 
  def _secure_wipe_and_remove(file_path: str):
      """Overwrites a file with null bytes before deleting it.
+@@ -846,4 +849,15 @@ def get_client_ssl_credentials(
+         return True, cert, key, None
+
++    # Fail closed when an explicitly selected certificate config is missing;
++    # do not silently fall back to legacy context-aware metadata or no cert.
++    if (
++        (certificate_config_path is not None or _has_explicit_cert_config_env())
++        and _get_cert_config_path(certificate_config_path) is None
++        and _get_spiffe_polling_config_path(certificate_config_path) is None
++    ):
++        raise exceptions.ClientCertError(
++            "Explicit certificate configuration file is missing."
++        )
++
+     # 2. Check for context aware metadata json
+     metadata_path = _check_config_path(context_aware_metadata_path)

@@ -7,3 +7,12 @@ file, encryption must succeed. The port propagates encryption failures
 instead of silently writing that key without encryption. Already-encrypted
 keys retain the upstream loading path. Temporary files have private modes;
 their cleanup does not guarantee erasure from physical storage or swap.
+
+In the synchronous get_client_ssl_credentials helper, an explicitly
+configured certificate config path that does not exist fails closed with
+ClientCertError instead of falling back to legacy context-aware metadata.
+Explicit configuration comes from the certificate_config_path argument,
+GOOGLE_API_CERTIFICATE_CONFIG, or
+CLOUDSDK_CONTEXT_AWARE_CERTIFICATE_CONFIG_FILE_PATH. SPIFFE startup polling
+paths retain their upstream polling behavior; the async helper does not fall
+back to legacy context-aware metadata either.

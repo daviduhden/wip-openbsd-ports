@@ -14,6 +14,6 @@ Index: apps/simplex-store-service/src/StoreService/Names/Profiles.hs
  import Simplex.Messaging.Agent.Protocol (ConnShortLink (..), ConnectionMode (..), simplexShortLink)
 -import Simplex.Messaging.Client (data NRMInteractive)
 +import Simplex.Messaging.Client (pattern NRMInteractive)
- import Simplex.Messaging.Encoding.String (strEncode)
+ import Simplex.Messaging.Encoding.String (strEncodeBytes)
  import Simplex.Messaging.Parsers (defaultJSON, dropPrefix, enumJSON, taggedObjectJSON)
  import Simplex.Messaging.Protocol (ProtocolServer (..))

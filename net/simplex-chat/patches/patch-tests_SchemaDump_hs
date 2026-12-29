@@ -40,9 +40,9 @@ Index: tests/SchemaDump.hs
  testVerifyLintFKeyIndexes = do
    savedLint <- ifM (doesFileExist appLint) (readFile appLint) (pure "")
    savedLint `deepseq` pure ()
--  void $ createChatStore (DBOpts testDB chatDBFunctions "" False True TQOff) (MigrationConfig MCError Nothing)
+-  void $ createChatStore (DBOpts testDB chatDBFunctions "" False True TQOff True) (MigrationConfig MCError Nothing)
 -  getLintFKeyIndexes testDB "tests/tmp/chat_lint.sql" `shouldReturn` savedLint
-+  Right st <- createChatStore (DBOpts testDB chatDBFunctions "" False True TQOff) (MigrationConfig MCError Nothing)
++  Right st <- createChatStore (DBOpts testDB chatDBFunctions "" False True TQOff True) (MigrationConfig MCError Nothing)
 +  bracket (pure st) closeDBStore $ \_ ->
 +    getLintFKeyIndexes testDB "tests/tmp/chat_lint.sql" `shouldReturn` savedLint
    removeFile testDB
@@ -61,7 +61,7 @@ Index: tests/SchemaDump.hs
 @@ -108,8 +112,9 @@ testSchemaMigrations migrations skipComp
  testVerifyStrict :: IO ()
  testVerifyStrict = do
-   Right st <- createDBStore (DBOpts testDB chatDBFunctions "" False True TQOff) Store.migrations (MigrationConfig MCError Nothing)
+   Right st <- createDBStore (DBOpts testDB chatDBFunctions "" False True TQOff True) Store.migrations (MigrationConfig MCError Nothing)
 -  withConnection st (`DB.query_` "SELECT name FROM sqlite_master WHERE type = 'table' AND name != 'sqlite_sequence' AND sql NOT LIKE '% STRICT'")
 -    `shouldReturn` ([] :: [Only Text])
 +  bracket (pure st) closeDBStore $ \st' ->
@@ -72,7 +72,7 @@ Index: tests/SchemaDump.hs
  skipComparisonForUpMigrations =
 @@ -186,8 +191,14 @@ saveQueryPlans = it "verify and overwrit
        agentQueryStats
-       (createAgentStore (DBOpts testAgentDB [] "" False True TQOff) (MigrationConfig MCError Nothing))
+       (createAgentStore (DBOpts testAgentDB [] "" False True TQOff True) (MigrationConfig MCError Nothing))
        (const $ pure ())
 -  chatSavedPlans' == chatSavedPlans `shouldBe` True
 -  agentSavedPlans' == agentSavedPlans `shouldBe` True

@@ -12,7 +12,7 @@ Index: src/Simplex/Messaging/Server/Stats.hs
 
  module Simplex.Messaging.Server.Stats
    ( ServerStats (..),
-@@ -61,7 +62,7 @@ import qualified Data.IntSet as IS
+@@ -60,7 +61,7 @@ import qualified Data.IntSet as IS
  import Data.Set (Set)
  import qualified Data.Set as S
  import Data.Text (Text)

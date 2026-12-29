@@ -31,9 +31,9 @@ Index: src/Simplex/Messaging/Client.hs
  import Control.Concurrent.Async
  import Control.Concurrent.STM
  import Control.Exception (Exception, Handler (..), IOException, SomeAsyncException, SomeException)
-@@ -213,7 +213,8 @@ data PClient v err msg = PClient
+@@ -214,7 +214,8 @@ data PClient v err msg = PClient
      sentCommands :: TMap CorrId (Request err msg),
-     sndQ :: TBQueue (Maybe (Request err msg), ByteString),
+     sndQ :: TBQueue (Maybe (Request err msg), SizedBuilder),
      rcvQ :: TBQueue (NonEmpty (Transmission (Either err msg))),
 -    msgQ :: Maybe (TBQueue (ServerTransmissionBatch v err msg))
 +    msgQ :: Maybe (TBQueue (ServerTransmissionBatch v err msg)),
@@ -41,7 +41,7 @@ Index: src/Simplex/Messaging/Client.hs
    }
 
  smpClientStub :: TVar ChaChaDRG -> SessionId -> VersionSMP -> Maybe (THandleAuth 'TClient) -> Maybe (TBQueue (ServerTransmissionBatch SMPVersion ErrorType BrokerMsg)) -> IO SMPClient
-@@ -227,6 +228,7 @@ smpClientStub g sessionId thVersion thAu
+@@ -228,6 +229,7 @@ smpClientStub g sessionId thVersion thAu
    timeoutErrorCount <- newTVarIO 0
    sndQ <- newTBQueueIO 100
    rcvQ <- newTBQueueIO 100
@@ -49,7 +49,7 @@ Index: src/Simplex/Messaging/Client.hs
    let NetworkConfig {tcpConnectTimeout, tcpTimeout} = defaultNetworkConfig
    return
      ProtocolClient
-@@ -259,7 +261,8 @@ smpClientStub g sessionId thVersion thAu
+@@ -260,7 +262,8 @@ smpClientStub g sessionId thVersion thAu
                sentCommands,
                sndQ,
                rcvQ,
@@ -59,7 +59,7 @@ Index: src/Simplex/Messaging/Client.hs
              }
        }
 
-@@ -604,6 +607,7 @@ getProtocolClient g nm transportSession@
+@@ -605,6 +608,7 @@ getProtocolClient g nm transportSession@
        sentCommands <- TM.emptyIO
        sndQ <- newTBQueueIO qSize
        rcvQ <- newTBQueueIO qSize
@@ -67,7 +67,7 @@ Index: src/Simplex/Messaging/Client.hs
        return
          PClient
            { connected,
-@@ -619,7 +623,8 @@ getProtocolClient g nm transportSession@
+@@ -620,7 +624,8 @@ getProtocolClient g nm transportSession@
              sentCommands,
              sndQ,
              rcvQ,
@@ -77,7 +77,7 @@ Index: src/Simplex/Messaging/Client.hs
            }
 
      runClient :: (ServiceName, ATransport 'TClient) -> TransportHost -> PClient v err msg -> IO (Either (ProtocolClientError err) (ProtocolClient v err msg))
-@@ -629,14 +634,17 @@ getProtocolClient g nm transportSession@
+@@ -630,14 +635,17 @@ getProtocolClient g nm transportSession@
            socksCreds = clientSocksCredentials networkConfig proxySessTs transportSession
        tId <-
          restore (runTransportClient tcConfig socksCreds useHost port' (Just $ keyHash srv) (client t c cVar))
@@ -100,7 +100,7 @@ Index: src/Simplex/Messaging/Client.hs
 
      useTransport :: (ServiceName, ATransport 'TClient)
      useTransport = case port srv of
-@@ -769,7 +777,9 @@ unexpectedResponse = PCEUnexpectedRespon
+@@ -770,7 +778,9 @@ unexpectedResponse = PCEUnexpectedRespon
 
  -- | Disconnects client from the server and terminates client threads.
  closeProtocolClient :: ProtocolClient v err msg -> IO ()

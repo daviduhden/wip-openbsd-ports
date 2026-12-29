@@ -20,7 +20,7 @@ Index: src/Simplex/Messaging/Client/Agent.hs
  import Control.Concurrent.STM (retry)
  import qualified Control.Exception as E
  import Control.Logger.Simple
-@@ -84,7 +83,7 @@ import qualified Simplex.Messaging.TMap
+@@ -85,7 +84,7 @@ import qualified Simplex.Messaging.TMap
  import Simplex.Messaging.Transport
  import Simplex.Messaging.Util (catchAll_, ifM, safeDecodeUtf8, stateTVar', toChunks, tshow, whenM, ($>>=), (<$$>))
  import System.Timeout (timeout)
@@ -29,7 +29,7 @@ Index: src/Simplex/Messaging/Client/Agent.hs
  import UnliftIO.STM
 
  type SMPClientVar = SessionVar (Either (SMPClientError, Maybe UTCTime) (OwnServer, SMPClient))
-@@ -204,7 +203,7 @@ getSMPServerClient' ca srv = snd <$> get
+@@ -205,7 +204,7 @@ getSMPServerClient' ca srv = snd <$> get
  {-# INLINE getSMPServerClient' #-}
 
  getSMPServerClient'' :: SMPClientAgent p -> SMPServer -> ExceptT SMPClientError IO (OwnServer, SMPClient)
@@ -38,11 +38,11 @@ Index: src/Simplex/Messaging/Client/Agent.hs
    ts <- liftIO getCurrentTime
    withGetSessVar workerSeq srv smpClients ts (ExceptT . newSMPClient) waitForSMPClient
    where
-@@ -228,14 +227,20 @@ getSMPServerClient'' ca@SMPClientAgent {
+@@ -229,14 +228,20 @@ getSMPServerClient'' ca@SMPClientAgent {
        r <- connectClient ca srv v `E.catches` clientHandlers
        case r of
          Right smp -> do
--          logInfo . decodeUtf8 $ "Agent connected to " <> showServer srv
+-          logInfo . decodeUtf8 . buildBytes $ "Agent connected to " <> showServer srv
            let !owned = isOwnServer ca srv
                !c = (owned, smp)
 -          atomically $ do
@@ -58,14 +58,14 @@ Index: src/Simplex/Messaging/Client/Agent.hs
 +            pure isActive
 +          if isActive
 +            then do
-+              logInfo . decodeUtf8 $ "Agent connected to " <> showServer srv
++              logInfo . decodeUtf8 . buildBytes $ "Agent connected to " <> showServer srv
 +              notify ca $ CAConnected srv $ smpClientServiceId smp
 +              pure $ Right c
 +            else closeProtocolClient smp >> E.throwIO E.ThreadKilled
          Left e -> do
            let ei = persistErrorInterval agentCfg
            if ei == 0
-@@ -314,7 +319,7 @@ connectClient ca@SMPClientAgent {agentCf
+@@ -315,7 +320,7 @@ connectClient ca@SMPClientAgent {agentCf
  reconnectClient :: SMPClientAgent p -> SMPServer -> IO ()
  reconnectClient ca@SMPClientAgent {active, agentCfg, smpSubWorkers, workerSeq} srv = do
    ts <- getCurrentTime
@@ -74,7 +74,7 @@ Index: src/Simplex/Messaging/Client/Agent.hs
    where
      getWorkerVar ts =
        ifM
-@@ -323,7 +328,7 @@ reconnectClient ca@SMPClientAgent {activ
+@@ -324,7 +329,7 @@ reconnectClient ca@SMPClientAgent {activ
          (Just <$> getSessVar workerSeq srv smpSubWorkers ts)
      newSubWorker :: SessionVar (Async ()) -> IO ()
      newSubWorker v = do
@@ -83,7 +83,7 @@ Index: src/Simplex/Messaging/Client/Agent.hs
        atomically $ putTMVar (sessionVar v) a
      runSubWorker v =
        withRetryInterval (reconnectInterval agentCfg) $ \_ loop -> do
-@@ -389,18 +394,19 @@ lookupSMPServerClient SMPClientAgent {sm
+@@ -390,18 +395,19 @@ lookupSMPServerClient SMPClientAgent {sm
  closeSMPClientAgent :: SMPClientAgent p -> IO ()
  closeSMPClientAgent c = do
    atomically $ writeTVar (active c) False

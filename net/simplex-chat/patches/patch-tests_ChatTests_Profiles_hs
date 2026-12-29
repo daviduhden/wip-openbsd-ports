@@ -32,7 +32,7 @@ Index: tests/ChatTests/Profiles.hs
  import qualified Simplex.Messaging.Agent.Store.DB as DB
 -import Simplex.Messaging.Client (data NRMInteractive)
 +import Simplex.Messaging.Client (pattern NRMInteractive)
- import Simplex.Messaging.Encoding.String (StrEncoding (..))
+ import Simplex.Messaging.Encoding.String (StrEncoding (..), buildBytes, strEncodeBytes)
  import Simplex.Messaging.Protocol (SubscriptionMode (..))
  import Simplex.Messaging.Server.Env.STM hiding (subscriptions)
 @@ -3878,41 +3879,41 @@ testEnableTimedMessagesContact =

@@ -13,7 +13,7 @@ Index: src/Simplex/Messaging/Crypto.hs
      CorrCbNonce,
      cbEncrypt,
      cbEncryptNoPad,
-@@ -163,7 +163,7 @@ module Simplex.Messaging.Crypto
+@@ -164,7 +164,7 @@ module Simplex.Messaging.Crypto
 
      -- * NaCl crypto_secretbox
      SbKey (unSbKey),
@@ -22,7 +22,7 @@ Index: src/Simplex/Messaging/Crypto.hs
      sbEncrypt,
      sbDecrypt,
      sbKey,
-@@ -211,7 +211,7 @@ module Simplex.Messaging.Crypto
+@@ -212,7 +212,7 @@ module Simplex.Messaging.Crypto
 
      -- * Limited size ByteStrings
      MaxLenBS,

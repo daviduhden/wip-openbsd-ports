@@ -22,7 +22,7 @@ Index: src/Simplex/Messaging/Util.hs
  import Control.Exception (AllocationLimitExceeded (..), AsyncException (..))
  import qualified Control.Exception as E
  import Control.Monad
-@@ -99,6 +101,12 @@ import System.Directory (renameFile)
+@@ -101,6 +103,12 @@ import System.Directory (renameFile)
  import UnliftIO hiding (atomicModifyIORef')
  import qualified UnliftIO.Exception as UE
 
@@ -35,7 +35,7 @@ Index: src/Simplex/Messaging/Util.hs
  raceAny_ :: MonadUnliftIO m => [m a] -> m ()
  raceAny_ = r []
    where
-@@ -200,7 +208,7 @@ stateTVar' var f = do
+@@ -202,7 +210,7 @@ stateTVar' var f = do
  {-# INLINE stateTVar' #-}
 
  catchAll :: IO a -> (E.SomeException -> IO a) -> IO a

@@ -11,7 +11,7 @@ TLS.bye's internal timeout.
 Index: src/Simplex/Messaging/Transport/Client.hs
 --- src/Simplex/Messaging/Transport/Client.hs.orig
 +++ src/Simplex/Messaging/Transport/Client.hs
-@@ -65,6 +65,7 @@ import Simplex.Messaging.Util (bshow, ca
+@@ -66,6 +66,7 @@ import Simplex.Messaging.Util (bshow, ca
  import System.IO.Error
  import Text.Read (readMaybe)
  import UnliftIO.Exception (IOException)
@@ -19,7 +19,7 @@ Index: src/Simplex/Messaging/Transport/Client.hs
  import qualified UnliftIO.Exception as E
  import UnliftIO.STM
 
-@@ -175,7 +176,9 @@ runTLSTransportClient tlsParams caStore_
+@@ -176,7 +177,9 @@ runTLSTransportClient tlsParams caStore_
          _ -> connectTCPClient hostName
    h <- newIORef Nothing
    let set hc = (>>= \c -> writeIORef h (Just $ hc c) $> c)
@@ -30,7 +30,7 @@ Index: src/Simplex/Messaging/Transport/Client.hs
      mapM_ (setSocketKeepAlive sock) tcpKeepAlive `catchOwn` \e -> logError ("Error setting TCP keep-alive " <> tshow e)
      when (isJust clientCredentials) $ setSocketOption sock NoDelay 1
      let tCfg = clientTransportConfig cfg
-@@ -185,7 +188,7 @@ runTLSTransportClient tlsParams caStore_
+@@ -186,7 +189,7 @@ runTLSTransportClient tlsParams caStore_
      sent <- readIORef clientCredsSent
      client =<< set CHTransport (getTransportConnection tCfg sent chain tls)
    where

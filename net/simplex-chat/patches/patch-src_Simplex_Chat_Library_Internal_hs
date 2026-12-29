@@ -18,8 +18,8 @@ Index: src/Simplex/Chat/Library/Internal.hs
 +import Simplex.Messaging.Crypto.Ratchet (PQEncryption (..), PQSupport (..), pattern PQEncOff, pattern PQEncOn, pattern PQSupportOff, pattern PQSupportOn)
  import qualified Simplex.Messaging.Crypto.Ratchet as CR
  import Simplex.Messaging.Crypto.BBS (BBSPresHeader (..))
- import Simplex.Messaging.Encoding (smpDecode, smpEncode)
-@@ -110,7 +111,8 @@ import Simplex.Messaging.Util
+ import Simplex.Messaging.Encoding (smpDecode, smpEncode, smpEncodeBytes)
+@@ -111,7 +112,8 @@ import Simplex.Messaging.Util
  import Simplex.Messaging.Version
  import System.FilePath (takeFileName, (</>))
  import System.IO (Handle, IOMode (..), hFlush)
@@ -29,7 +29,7 @@ Index: src/Simplex/Chat/Library/Internal.hs
  import UnliftIO.Directory
  import UnliftIO.IO (hClose, openFile)
  import UnliftIO.STM
-@@ -1817,18 +1819,23 @@ startProximateTimedItemThread user itemR
+@@ -1818,18 +1820,23 @@ startProximateTimedItemThread user itemR
 
  startTimedItemThread :: User -> (ChatRef, ChatItemId) -> UTCTime -> CM ()
  startTimedItemThread user itemRef deleteAt = do

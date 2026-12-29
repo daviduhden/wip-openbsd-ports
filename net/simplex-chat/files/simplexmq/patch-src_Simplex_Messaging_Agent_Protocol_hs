@@ -7,7 +7,7 @@ Adapt GHC 9.14 data namespace specifiers to pattern synonyms for GHC
 Index: src/Simplex/Messaging/Agent/Protocol.hs
 --- src/Simplex/Messaging/Agent/Protocol.hs.orig
 +++ src/Simplex/Messaging/Agent/Protocol.hs
-@@ -40,7 +40,7 @@ module Simplex.Messaging.Agent.Protocol
+@@ -41,7 +41,7 @@ module Simplex.Messaging.Agent.Protocol
    ( -- * Protocol parameters
      VersionSMPA,
      VersionRangeSMPA,
@@ -16,7 +16,7 @@ Index: src/Simplex/Messaging/Agent/Protocol.hs
      ratchetOnConfSMPAgentVersion,
      rpcAddressSMPAgentVersion,
      currentSMPAgentVersion,
-@@ -91,8 +91,8 @@ module Simplex.Messaging.Agent.Protocol
+@@ -92,8 +92,8 @@ module Simplex.Messaging.Agent.Protocol
      MsgReceiptStatus (..),
      SndQAddr,
      SMPServer,
@@ -37,8 +37,8 @@ Index: src/Simplex/Messaging/Agent/Protocol.hs
 +    pattern PQSupportOn,
    )
  import Simplex.Messaging.Encoding
- import Simplex.Messaging.Encoding.String
-@@ -285,8 +285,8 @@ import Simplex.Messaging.Protocol
+ import qualified Simplex.Messaging.Encoding.Builder as BB
+@@ -286,8 +286,8 @@ import Simplex.Messaging.Protocol
      shortLinksSMPClientVersion,
      sndAuthKeySMPClientVersion,
      srvHostnamesSMPClientVersion,

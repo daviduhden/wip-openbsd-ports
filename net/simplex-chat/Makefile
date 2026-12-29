@@ -5,7 +5,7 @@ DEBUG ?= 0
 GH_ACCOUNT = simplex-chat
 GH_PROJECT = simplex-chat
 # Upstream master snapshot.
-GH_COMMIT = 3fd286b2a678121af3bea70f883f9d1da6317560
+GH_COMMIT = e34dc95a4b37c62f7766f13c6cef7d532eca2e28
 
 V = 7.2.0.1
 REVISION = 0
@@ -19,7 +19,7 @@ ONLY_FOR_ARCHS = amd64 arm64
 
 # Use Chat's exact upstream Cabal pin; standalone MQ tracks its own snapshot.
 DIST_TUPLE += github simplex-chat simplexmq \
-		2ae51aa7b2f4132ef66e59ea36080b53867cadf6 ../simplexmq
+		3c607d362bc8b0734799a92773ae1adf83e2565d ../simplexmq
 DIST_TUPLE += github supranational blst \
 		db3defd0d501cc2bb1cdd59cb955d1a421821441 ../simplexmq/cbits/blst
 DIST_TUPLE += github simplex-chat libbbs \
@@ -54,6 +54,8 @@ DIST_TUPLE += github nothings stb \
 
 DIST_TUPLE += github simplex-chat wide-word \
 	ea975840f57f44d6bd376ce32aa4de2bd1b2ec31 ../wide-word
+DIST_TUPLE += github simplex-chat base64-bytestring \
+		7d4eb383db1ff7876331e8cc568eee199717429f ../base64-bytestring
 DIST_TUPLE += github simplex-chat wai \
 	5642f69c9ac59b48af8828c5c48ebf800cb07f72 ../simplex-wai
 DIST_TUPLE += github well-typed cborg \
@@ -91,7 +93,7 @@ CABAL_INC_ENV = \
 	CABAL_INC_SKIP='${CABAL_INC_SKIP}' \
 	CABAL_INC_EXTRA='${CABAL_INC_EXTRA}' \
 	INSTALL_DATA_DIR="${INSTALL_DATA_DIR}"
-CABAL_INC_SKIP = simplexmq,aeson,socks,direct-sqlcipher,sqlcipher-simple,terminal,jpeg-turbo,JuicyPixels-jpeg-turbo,JuicyPixels-spng,JuicyPixels-stbir,wide-word,warp,cborg,serialise,witherable
+CABAL_INC_SKIP = simplexmq,aeson,socks,direct-sqlcipher,sqlcipher-simple,terminal,jpeg-turbo,JuicyPixels-jpeg-turbo,JuicyPixels-spng,JuicyPixels-stbir,wide-word,warp,cborg,serialise,witherable,base64-bytestring
 CABAL_INC_EXTRA = wai-app-static:3.1.9.1:0,wai-extra:3.1.18:0,yaml:0.11.11.2:0
 NETWORK_V = 3.2.16.0
 UNIX_TIME_V = 0.6.0
@@ -102,6 +104,7 @@ WITHERABLE_DIR = ${WRKDIR}/witherable-${WITHERABLE_V}
 DISTFILES.hs += {witherable-${WITHERABLE_V}/}witherable-${WITHERABLE_V}.tar.gz
 CHAT_CABAL_PACKAGES = \
 	'packages: ${WRKDIR}/simplexmq/simplexmq.cabal' \
+	'packages: ${WRKDIR}/base64-bytestring/base64-bytestring.cabal' \
 	'packages: ${WRKDIR}/hs-socks/socks.cabal' \
 	'packages: ${WRKDIR}/direct-sqlcipher/direct-sqlcipher.cabal' \
 	'packages: ${WRKDIR}/sqlcipher-simple/sqlcipher-simple.cabal' \
@@ -118,6 +121,7 @@ CHAT_CABAL_PACKAGES = \
 	'packages: ${WRKDIR}/JuicyPixels-stbir/JuicyPixels-stbir.cabal'
 CHAT_CABAL_PACKAGE_PATHS = \
 	${WRKDIR}/simplexmq/simplexmq.cabal \
+	${WRKDIR}/base64-bytestring/base64-bytestring.cabal \
 	${WRKDIR}/hs-socks/socks.cabal \
 	${WRKDIR}/direct-sqlcipher/direct-sqlcipher.cabal \
 	${WRKDIR}/sqlcipher-simple/sqlcipher-simple.cabal \

@@ -20,7 +20,7 @@ Index: src/Simplex/Messaging/Agent/Store/SQLite.hs
  import qualified Simplex.Messaging.Crypto as C
 -import Simplex.Messaging.Util (ifM, safeDecodeUtf8, tshow, whenM)
 +import Simplex.Messaging.Util (ifM, safeDecodeUtf8, tshow, unlessM, whenM)
- import System.Directory (copyFile, createDirectoryIfMissing, doesFileExist)
+ import System.Directory (copyFileWithMetadata, createDirectoryIfMissing, doesFileExist)
  import System.Environment (lookupEnv, setEnv)
  import System.FilePath (takeDirectory, takeFileName, (</>))
 @@ -157,9 +157,9 @@ xorMd5Combine idsHash rId = packZipWith
@@ -43,20 +43,20 @@ Index: src/Simplex/Messaging/Agent/Store/SQLite.hs
 -  bracketOnError
 -    (takeMVar dbConnection)
 -    (tryPutMVar dbConnection)
--    $ \DB.Connection {slow, track} -> do
--      DB.Connection {conn} <- connectDB dbFilePath dbFunctions key track
+-    $ \DB.Connection {slow, track, statements = cache} -> do
+-      DB.Connection {conn, statements} <- connectDB dbFilePath dbFunctions key track $ isJust cache
 -      atomically $ do
 -        writeTVar dbClosed False
 -        writeTVar dbKey $! storeKey key keepKey
--      putMVar dbConnection DB.Connection {conn, slow, track}
-+  modifyMVarMasked_ dbConnection $ \old@DB.Connection {slow, track} ->
+-      putMVar dbConnection DB.Connection {conn, slow, track, statements}
++  modifyMVarMasked_ dbConnection $ \old@DB.Connection {slow, track, statements = cache} ->
 +    ifM (readTVarIO dbClosed)
 +      (do
-+        DB.Connection {conn} <- connectDB dbFilePath dbFunctions key track
++        DB.Connection {conn, statements} <- connectDB dbFilePath dbFunctions key track $ isJust cache
 +        atomically $ do
 +          writeTVar dbClosed False
 +          writeTVar dbKey $! storeKey key keepKey
-+        pure DB.Connection {conn, slow, track})
++        pure DB.Connection {conn, slow, track, statements})
 +      (pure old)
 
  reopenDBStore :: DBStore -> IO ()

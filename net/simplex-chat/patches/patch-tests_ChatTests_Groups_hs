@@ -45,7 +45,7 @@ Index: tests/ChatTests/Groups.hs
 -import Simplex.Messaging.Crypto.Ratchet (data IKPQOff, data PQEncOff, data PQSupportOff)
 +import Simplex.Messaging.Client (pattern NRMInteractive)
 +import Simplex.Messaging.Crypto.Ratchet (pattern IKPQOff, pattern PQEncOff, pattern PQSupportOff)
- import Simplex.Messaging.Encoding.String (strDecode, strEncode)
+ import Simplex.Messaging.Encoding.String (strDecode, strEncodeBytes)
  import Simplex.Messaging.Protocol (MsgFlags (..), SubscriptionMode (..))
  import Simplex.Messaging.Server.Env.STM hiding (subscriptions)
 @@ -6721,11 +6722,21 @@ testGroupMsgForwardBlockedToModerators =

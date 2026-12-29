@@ -21,7 +21,7 @@ Index: src/Simplex/Messaging/Server/Main.hs
  {-# OPTIONS_GHC -fno-warn-ambiguous-fields #-}
 
  module Simplex.Messaging.Server.Main
-@@ -65,7 +66,7 @@ import qualified Simplex.Messaging.Crypt
+@@ -66,7 +67,7 @@ import qualified Simplex.Messaging.Crypt
  import Simplex.Messaging.Encoding.String
  import Simplex.Messaging.Parsers (parseAll)
  import Network.URI (URI (..), URIAuth (..), parseAbsoluteURI)
@@ -30,7 +30,7 @@ Index: src/Simplex/Messaging/Server/Main.hs
  import Network.Wai (Middleware)
  import Simplex.Messaging.Server (AttachHTTP, runSMPServerEnv)
  import Simplex.Messaging.Server.CLI
-@@ -83,8 +84,9 @@ import Simplex.Messaging.Transport.HTTP2
+@@ -84,8 +85,9 @@ import Simplex.Messaging.Transport.HTTP2
  import Simplex.Messaging.Transport.Server (ServerCredentials (..), defaultCredentialCheckInterval, mkTransportServerConfig)
  import Simplex.Messaging.Util (eitherToMaybe, safeDecodeUtf8)
  import System.Directory (createDirectoryIfMissing, doesDirectoryExist, doesFileExist)
@@ -41,7 +41,7 @@ Index: src/Simplex/Messaging/Server/Main.hs
  import System.IO (BufferMode (..), hSetBuffering, stderr, stdout)
  import Text.Read (readMaybe)
 
-@@ -127,7 +129,12 @@ smpServerCLI_ generateSite serveStaticFi
+@@ -128,7 +130,12 @@ smpServerCLI_ generateSite serveStaticFi
          True -> exitError $ "Error: server is already initialized (" <> iniFile <> " exists).\nRun `" <> executableName <> " start`."
          _ -> initializeServer opts
      OnlineCert certOpts -> withIniFile $ \_ -> genOnline cfgPath certOpts
@@ -55,7 +55,7 @@ Index: src/Simplex/Messaging/Server/Main.hs
      Delete -> do
        confirmOrExit
          "WARNING: deleting the server will make all queues inaccessible, because the server identity (certificate fingerprint) will change.\nTHIS CANNOT BE UNDONE!"
-@@ -271,6 +278,87 @@ smpServerCLI_ generateSite serveStaticFi
+@@ -272,6 +279,87 @@ smpServerCLI_ generateSite serveStaticFi
        doesFileExist iniFile >>= \case
          True -> readIniFile iniFile >>= either exitError a
          _ -> exitError $ "Error: server is not initialized (" <> iniFile <> " does not exist).\nRun `" <> executableName <> " init`."

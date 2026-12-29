@@ -1,6 +1,6 @@
 COMMENT =	simple WebSocket server and client
 
-MODPY_DISTV =	1.3.1
+MODPY_DISTV =	1.3.2
 DISTNAME =	simple_websocket-${MODPY_DISTV}
 REVISION = 0
 EPOCH = 0

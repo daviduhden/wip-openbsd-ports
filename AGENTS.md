@@ -46,7 +46,10 @@ update. The minimum policy is:
    update skill; matching version strings do not establish matching inputs.
    Distinguish pristine archive contents from the module's assembled source
    layout. Locally extracted vendor files are separate inputs, not upstream
-   additions between releases.
+   additions between releases. When an earlier deferred pass left `distinfo`
+   naming an older release, derive the selected archive from the Makefile's
+   version, tag or commit, record a fresh digest and extraction root, and do
+   not treat the stale `distinfo` name or hash as the selected input.
    For a repeated update, rebuild this baseline from the current checkout;
    follow the update skill's cache checks so recent fixes are not lost to an
    older patched work tree or release listing. Include pending changes and
@@ -116,7 +119,10 @@ update. The minimum policy is:
    Treat exact build-tool pins as version carriers in every file: keep a
    sibling `BUILD_DEPENDS` pin such as `devel/maturin=X` synchronized with
    the consumer's patched PEP 517 backend requirement and the sibling port
-   version, and check both when either side changes.
+   version, and check both when either side changes. Mirror exact companion
+   pins such as `net/py-boto3` with the official `net/py-botocore` version;
+   when the official companion lags the newest release, retain the matching
+   older release and record the excluded version and blocker.
 5. Bump the version carriers only after the selected source and its
    compatibility changes have been reviewed. Remove `REVISION` for a new
    upstream version, bump it for packaging-only changes, and keep a customized
@@ -143,10 +149,14 @@ update. The minimum policy is:
    instead of rewriting otherwise unchanged patch bytes. The repository
    contains both empty-line and single-space blank-context conventions:
    detect the existing convention per patch and preserve it instead of
-   applying one global normalization rule to a series. Do not normalize
-   blank context or expand an established context width while regenerating;
-   inspect each generated diff and run the complete sorted series against a
-   pristine extraction with zero fuzz. When a local policy moves into a
+   applying one global normalization rule to a series. A patch may mix
+   per-hunk context widths; do not expand a zero-context or shorter hunk to
+   three-line context. Also avoid ending a patch with a newly exposed blank
+   context line: either can add trailing whitespace or a blank line at EOF
+   rejected by `git diff --check`. Do not normalize blank context or expand
+   an established context width while regenerating; inspect each generated
+   diff and run the complete sorted series against a pristine extraction
+   with zero fuzz. When a local policy moves into a
    shared helper, replace the obsolete per-file patches with one patch on
    that helper. Account for byte-identical regenerated patches in the same
    evidence ledger as changed patches, following the update skill.

@@ -83,9 +83,12 @@ compatible release and list the exact requirement and prerequisite.
 When the task or host defers framework-generated files, do not regenerate
 `distinfo`, `pkg/PLIST*`, or any generated `*.inc` outside a matching OpenBSD
 ports tree. List each stale/deferred file and the OpenBSD target/check required
-to refresh it. A source update with these files pending is not package-ready;
-state that build, package, and runtime checks remain outstanding unless they
-were actually run on OpenBSD. `tools/detect-new-versions.pl` is a discovery
+to refresh it. When a reserved `distinfo` is stale, derive the selected source
+archive from the Makefile version, tag or commit and record its fresh digest
+separately; do not treat the old name or hash as the selected input or copy
+official metadata. A source update with these files pending is not
+package-ready; state that build, package, and runtime checks remain outstanding
+unless they were actually run on OpenBSD. `tools/detect-new-versions.pl` is a discovery
 aid only: manual ports, lookup failures, rate limits and prereleases need
 individual upstream checks, and a registry's latest field is not proof of the
 selected stable source. Preserve established patch context widths, including

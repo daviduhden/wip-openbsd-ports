@@ -294,6 +294,18 @@ dependency-subtree patches under `files/<dependency>/` against that
 dependency's exact layout, including Hackage revision `.cabal` files and
 separate testsuite archives named by `distinfo`.
 
+When a previous deferred pass left a reserved `distinfo` stale, derive the
+selected archive name and URL from the Makefile version, tag or commit, fetch
+that exact input, and record its fresh digest and extraction root in the
+source-identity ledger. Do not use the stale `distinfo` name or hash to
+validate the new source, and do not copy regenerated metadata from the
+official tree even when that tree carries matching hashes. For a branch
+snapshot such as `net/simplex-chat`, also diff the old and new snapshots'
+`cabal.project`: when it introduces a new `source-repository-package`, add the
+matching `DIST_TUPLE` pin, extraction path, package cwd list, and
+`CABAL_INC_SKIP` entry while removing the source pin in the patch so configure
+remains offline.
+
 For each row, record local/official/selected versions, exact source
 references, retained customizations, adopted and declined official changes,
 patch dispositions, deferred generated files and pending native checks.
@@ -513,9 +525,11 @@ changing the selection. Follow repository renames to their canonical project
 and check that release links belong to it. Release notes can link to versions
 published by other projects. For a cached archive, verify its recorded digest
 and the immutable selected commit or published artifact hash before
-extracting it again. Resolve annotated tags to their commit: a tag-object ID
-is not the source commit. Keep pristine extraction and assembled
-dependencies separate.
+extracting it again. A reserved `distinfo` hash proves only the older
+artifact that file names; when it is stale, compute and record the selected
+archive digest separately without overwriting the reserved file. Resolve
+annotated tags to their commit: a tag-object ID is not the source commit.
+Keep pristine extraction and assembled dependencies separate.
 Old application logs prove only their recorded source and patch baseline.
 
 For an existing prerelease explicitly selected by the user, record the exact

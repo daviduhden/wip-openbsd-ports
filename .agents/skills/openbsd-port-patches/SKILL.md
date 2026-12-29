@@ -114,8 +114,10 @@ Read [UPDATE.md](../../../docs/UPDATE.md) and the port's Makefile, existing patc
     When adding a hunk to a single-space blank-context patch, avoid new
     trailing-space context lines that `git diff --check` rejects: reuse an
     existing hunk's context or choose a smaller hunk/zero-context hunk instead
-    of normalizing the whole patch. Inspect generated diffs for accidental
-    changes, run
+    of normalizing the whole patch. Do not end a regenerated patch with an
+    expanded blank context line after the last change; trim that trailing
+    context and adjust the hunk counts so `git diff --check` does not report a
+    blank line at EOF. Inspect generated diffs for accidental changes, run
     `.agents/skills/openbsd-port-patches/scripts/check-patch-style.ksh` on
     every retained patch, and replay the complete sorted series against a
     pristine extraction with zero fuzz before replacing tracked files. Record

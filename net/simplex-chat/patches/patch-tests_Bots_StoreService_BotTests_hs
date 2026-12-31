@@ -1,0 +1,33 @@
+Close both the chat and agent stores when a test-owned bot service stops
+so PostgreSQL connection pools and descriptors do not leak across the
+suite.
+
+Index: tests/Bots/StoreService/BotTests.hs
+--- tests/Bots/StoreService/BotTests.hs.orig
++++ tests/Bots/StoreService/BotTests.hs
+@@ -33,7 +33,7 @@ import ChatTests.DBUtils
+ import ChatTests.Utils
+ import Control.Concurrent (newEmptyMVar, putMVar, takeMVar, threadDelay)
+ import Control.Concurrent.Async (async, cancel)
+-import Control.Concurrent.STM (TQueue, atomically, readTMVar, readTQueue, readTVarIO)
++import Control.Concurrent.STM (TQueue, atomically, readTMVar, readTQueue, readTVarIO, tryReadTMVar)
+ import Control.Monad (forM, forM_, replicateM, void, when)
+ import Control.Monad.Except (runExceptT)
+ import Control.Exception (finally)
+@@ -76,7 +76,6 @@ import Simplex.Chat.PaymentService (Serv
+ import Simplex.Chat.PaymentService.Types (InvoiceId (..), PaymentProvider (PPGoogle), StoreTransactionRef (StoreTransactionRef))
+ import Simplex.Chat.Store.Badges (StoreHoldKind (..), clearShownBadge, getLatestIssuedCredential, getNextHeldStoreReceipt, holdStoreReceipt, holdStoreTransfer, reholdStoreReceipt, storeReceiptHeldFor)
+ import Simplex.Chat.Store.Profiles (getUser, setUserBadge)
+-import Simplex.Messaging.Agent (disposeAgentClient)
+ import Simplex.Messaging.Agent.Env.SQLite (AgentConfig (..))
+ import Simplex.Messaging.Agent.RetryInterval (RetryInterval (..))
+ import Simplex.Messaging.Agent.Store.Common (DBStore, withTransaction)
+@@ -465,7 +464,7 @@ runStoreService ps verifier cfg opts act
+   t <- async $ storeService opts Nothing (fst $ testPortsCfg ps cfg testOpts) env
+   ready <- timeout 30000000 $ atomically $ readTMVar $ serviceCC env
+   when (isNothing ready) $ cancel t >> error "store service did not start"
+-  action env `finally` (cancel t >> atomically (readTMVar $ serviceCC env) >>= disposeAgentClient . smpAgent)
++  action env `finally` (cancel t >> atomically (tryReadTMVar $ serviceCC env) >>= mapM_ disposeTestChatController)
+
+ codeArg :: BadgeCode -> String
+ codeArg = T.unpack . formatBadgeCode

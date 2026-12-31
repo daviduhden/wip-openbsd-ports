@@ -5,9 +5,21 @@ one unrestricted credential through the production helper and reuses it
 for all reconnects, preserving the certificate fingerprint and SMP
 service identity.
 
+Use a four-connection PostgreSQL test server pool per pool to bound
+backend memory and connection churn on the disposable OpenBSD guest.
+
 Index: tests/SMPClient.hs
 --- tests/SMPClient.hs.orig
 +++ tests/SMPClient.hs
+@@ -107,7 +107,7 @@ testServerDBOpts =
+   DBOpts
+     { connstr = testServerDBConnstr,
+       schema = "smp_server",
+-      poolSize = 10,
++      poolSize = 4,
+       createSchema = True
+     }
+
 @@ -184,15 +184,14 @@ runSMPClient _ test' = testSMPClient tes
  runSMPServiceClient :: (HasTestEnv, Transport c) => TProxy c 'TServer -> (TLS.Credential, C.KeyPairEd25519) -> (THandleSMP c 'TClient -> IO a) -> IO a
  runSMPServiceClient _ serviceCreds test' = testSMPServiceClient serviceCreds test'

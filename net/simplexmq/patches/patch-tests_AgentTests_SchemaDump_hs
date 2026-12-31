@@ -1,8 +1,11 @@
-Close the SQLCipher stores opened by the final schema-dump tests. Open
-file descriptors do not by themselves keep the GHC runtime alive, so
-this is not the primary shutdown fix, but leaving three connections open
-until process exit can race the suite's final directory cleanup and
-hides genuine store-lifetime mistakes.
+Close the SQLCipher stores opened by the final schema-dump tests,
+canonicalize SQLite schema whitespace, comments and punctuation spacing
+across versions from raw .schema output, and compare dumps in temporary
+files without rewriting the checked-in fixtures. Open file descriptors
+do not by themselves keep the GHC runtime alive, so this is not the
+primary shutdown fix, but leaving three connections open until process
+exit can race the suite's final directory cleanup and hides genuine
+store-lifetime mistakes.
 
 Export only schemaDumpTest. Test.hs already imports only this entry
 point, so this keeps helpers private without changing the suite's
@@ -11,7 +14,7 @@ temporary-directory lifecycle.
 Index: tests/AgentTests/SchemaDump.hs
 --- tests/AgentTests/SchemaDump.hs.orig
 +++ tests/AgentTests/SchemaDump.hs
-@@ -1,9 +1,10 @@
+@@ -1,10 +1,12 @@
  {-# LANGUAGE NamedFieldPuns #-}
  {-# LANGUAGE OverloadedStrings #-}
 
@@ -21,18 +24,20 @@ Index: tests/AgentTests/SchemaDump.hs
  import Control.DeepSeq
 +import Control.Exception (bracket)
  import Control.Monad (unless, void)
++import Data.Char (isAlphaNum, isSpace)
  import Data.List (dropWhileEnd)
  import Data.Maybe (fromJust, isJust)
-@@ -55,16 +56,18 @@ testVerifySchemaDump :: IO ()
+ import Data.Text (Text)
+@@ -55,17 +57,17 @@ testVerifySchemaDump :: IO ()
  testVerifySchemaDump = do
    savedSchema <- ifM (doesFileExist appSchema) (readFile appSchema) (pure "")
    savedSchema `deepseq` pure ()
 -  void $ createDBStore (DBOpts testDB [] "" False True TQOff) appMigrations (MigrationConfig MCConsole Nothing)
 -  getSchema testDB appSchema `shouldReturn` savedSchema
+-  removeFile testDB
 +  Right st <- createDBStore (DBOpts testDB [] "" False True TQOff) appMigrations (MigrationConfig MCConsole Nothing)
-+  bracket (pure st) closeDBStore $ \_ ->
-+    getSchema testDB appSchema `shouldReturn` savedSchema
-   removeFile testDB
++  bracket (pure st) (\st' -> closeDBStore st' >> removeFile testDB) $ \_ ->
++    getSchema testDB testSchema `shouldReturn` normalizeSchema savedSchema
 
  testVerifyLintFKeyIndexes :: IO ()
  testVerifyLintFKeyIndexes = do
@@ -40,13 +45,14 @@ Index: tests/AgentTests/SchemaDump.hs
    savedLint `deepseq` pure ()
 -  void $ createDBStore (DBOpts testDB [] "" False True TQOff) appMigrations (MigrationConfig MCConsole Nothing)
 -  getLintFKeyIndexes testDB "tests/tmp/agent_lint.sql" `shouldReturn` savedLint
+-  removeFile testDB
 +  Right st <- createDBStore (DBOpts testDB [] "" False True TQOff) appMigrations (MigrationConfig MCConsole Nothing)
-+  bracket (pure st) closeDBStore $ \_ ->
++  bracket (pure st) (\st' -> closeDBStore st' >> removeFile testDB) $ \_ ->
 +    getLintFKeyIndexes testDB "tests/tmp/agent_lint.sql" `shouldReturn` savedLint
-   removeFile testDB
 
  testSchemaMigrations :: IO ()
-@@ -94,8 +97,9 @@ testSchemaMigrations = do
+ testSchemaMigrations = do
+@@ -94,8 +96,9 @@ testSchemaMigrations = do
  testVerifyStrict :: IO ()
  testVerifyStrict = do
    Right st <- createDBStore (DBOpts testDB [] "" False True TQOff) appMigrations (MigrationConfig MCConsole Nothing)
@@ -58,3 +64,49 @@ Index: tests/AgentTests/SchemaDump.hs
 
  testUsersMigrationNew :: IO ()
  testUsersMigrationNew = do
+@@ -157,10 +160,43 @@ skipComparisonForDownMigrations =
+     "m20261005_commands_autoincrement"
+   ]
+
++data SqlState = Normal | LineComment | BlockComment | SingleQuote | DoubleQuote | Backtick | Bracket
++
++normalizeSchema :: String -> String
++normalizeSchema = go Normal Nothing False
++  where
++    go _ _ _ [] = []
++    go Normal prev pending ('-':'-':cs) = go LineComment prev True cs
++    go Normal prev pending ('/':'*':cs) = go BlockComment prev True cs
++    go Normal prev pending (c:cs)
++      | isSpace c = go Normal prev True cs
++      | c == '\'' = emit prev pending c (go SingleQuote (Just c) False cs)
++      | c == '"' = emit prev pending c (go DoubleQuote (Just c) False cs)
++      | c == '`' = emit prev pending c (go Backtick (Just c) False cs)
++      | c == '[' = emit prev pending c (go Bracket (Just c) False cs)
++      | otherwise = emit prev pending c (go Normal (Just c) False cs)
++    go LineComment prev pending ('\n':cs) = go Normal prev pending cs
++    go LineComment prev pending (_:cs) = go LineComment prev pending cs
++    go BlockComment prev pending ('*':'/':cs) = go Normal prev pending cs
++    go BlockComment prev pending (_:cs) = go BlockComment prev pending cs
++    go SingleQuote _ _ ('\'':'\'':cs) = '\'' : '\'' : go SingleQuote (Just '\'') False cs
++    go SingleQuote _ _ ('\'':cs) = '\'' : go Normal (Just '\'') False cs
++    go SingleQuote _ _ (c:cs) = c : go SingleQuote (Just c) False cs
++    go DoubleQuote _ _ ('"':'"':cs) = '"' : '"' : go DoubleQuote (Just '"') False cs
++    go DoubleQuote _ _ ('"':cs) = '"' : go Normal (Just '"') False cs
++    go DoubleQuote _ _ (c:cs) = c : go DoubleQuote (Just c) False cs
++    go Backtick _ _ ('`':cs) = '`' : go Normal (Just '`') False cs
++    go Backtick _ _ (c:cs) = c : go Backtick (Just c) False cs
++    go Bracket _ _ (']':cs) = ']' : go Normal (Just ']') False cs
++    go Bracket _ _ (c:cs) = c : go Bracket (Just c) False cs
++    emit prev pending c rest =
++      (if pending && maybe False isWord prev && isWord c then " " else "") ++ (c : rest)
++    isWord c = isAlphaNum c || c == '_' || c == '$'
++
+ getSchema :: FilePath -> FilePath -> IO String
+ getSchema dbPath schemaPath = do
+-  void $ readCreateProcess (shell $ "sqlite3 " <> dbPath <> " '.schema --indent' > " <> schemaPath) ""
+-  sch <- readFile schemaPath
++  void $ readCreateProcess (shell $ "sqlite3 " <> dbPath <> " '.schema' > " <> schemaPath) ""
++  sch <- normalizeSchema <$> readFile schemaPath
+   sch `deepseq` pure sch
+
+ getLintFKeyIndexes :: FilePath -> FilePath -> IO String

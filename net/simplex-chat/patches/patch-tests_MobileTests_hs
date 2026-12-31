@@ -1,0 +1,25 @@
+Open test image descriptors without GHC's per-process file lock so
+readFd only locks each descriptor once and releases it when the handle
+closes. Leaked low-level FD locks would otherwise survive descriptor
+close and block unrelated temporary files when their inodes are reused.
+
+Index: tests/MobileTests.hs
+--- tests/MobileTests.hs.orig
++++ tests/MobileTests.hs
+@@ -42,7 +42,6 @@ import Foreign.Ptr
+ import Foreign.StablePtr
+ import Foreign.Storable (peek)
+ import GHC.IO.Encoding (setLocaleEncoding, setFileSystemEncoding, setForeignEncoding)
+-import qualified GHC.IO.FD as FD
+ import GHC.IO.Handle.FD (fdToHandle)
+ import ImageTests (pngShortImageData, pngSideAbove16384)
+ import JSONFixtures
+@@ -597,7 +596,7 @@ testResizeImageFdCApi ps = do
+   (peekCAString =<< cChatResizeImageFdUri oversized 14000) `shouldReturn` ""
+   isOpen oversized oversizedFile `shouldReturn` False
+   where
+-    openFd path = FD.fdFD . fst <$> FD.openFile path ReadMode False
++    openFd path = withFilePath path $ \p -> c_open p o_RDONLY 0
+     isOpen fd file = either (const False) (== file) <$> tryIOError (fdStat fd)
+     pipeFd s = do
+       (r, w) <- createPipeFd

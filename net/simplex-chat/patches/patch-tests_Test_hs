@@ -1,33 +1,35 @@
-Do not let the CI environment variable decide which examples run. The
-broadcast bot example needs an interactive stdin (the bot reads stdin in
-a loop and gets EOF in a non-interactive build), so skip it
-unconditionally, and run the directory and "Save query plans" examples
-so the platform-specific query plans can be verified on OpenBSD.
-
-Allow opt-in terminal traces when investigating failures hidden by
-cleanup.
+Run store schema and store-service schema examples on OpenBSD, keep the
+upstream broadcast bot test, and allow opt-in terminal traces when
+investigating cleanup failures. Keep the port's explicit query-plan test
+entry so SIMPLEX_QUERY_PLANS_PLATFORM controls assertion.
 
 Index: tests/Test.hs
 --- tests/Test.hs.orig
 +++ tests/Test.hs
-@@ -44,6 +44,7 @@ import ChatClient
- import ChatTests
- import ChatTests.DBUtils
- import Control.Logger.Simple
+@@ -67,12 +67,11 @@ import Simplex.Messaging.Agent.Store.Pos
+ import StoreService.Store.Postgres.Migrations (storeServiceSchemaMigrations)
+ #else
+ import ChatTests.Names (chatNamesTests)
+-import ChatTests.Utils (ifCI)
+ import qualified Simplex.Messaging.TMap as TM
+ import MobileTests
+ import SchemaDump
+ import StoreService.Store.SQLite.Migrations (storeServiceSchemaMigrations)
+-import System.Info (os)
 +import System.Environment (lookupEnv)
- import Data.Time.Clock.System
- import BadgeTests
- import ImageTests
-@@ -186,7 +187,7 @@ main = do
-           describe "Mobile API Tests" mobileTests
+ import WebRTCTests
  #endif
-           describe "SimpleX chat client" chatTests
--          describe "SimpleX Broadcast bot" broadcastBotTests
-+          xdescribe "SimpleX Broadcast bot" broadcastBotTests
-           describe "SimpleX Directory service bot" directoryServiceTests
-           describe "SimpleX store service e2e" $ do
-             storeServiceTests
-@@ -198,7 +199,7 @@ main = do
+
+@@ -108,7 +107,7 @@ main = do
+ #else
+       sequential $ describe "Schema dump" schemaDumpTest
+       sequential $
+-        ifCI (if os /= "linux" then xdescribe else describe) describe "Store service schema dump" $
++        describe "Store service schema dump" $
+           sqliteSchemaDumpTest
+             storeServiceSchemaMigrations
+             [ -- sqlite_sequence stays once an AUTOINCREMENT table exists
+@@ -198,7 +197,7 @@ main = do
            namesProfilesChatTests
            describe "Remote session" remoteTests
  #if !defined(dbPostgres)
@@ -36,7 +38,7 @@ Index: tests/Test.hs
  #endif
    where
  #if defined(dbPostgres)
-@@ -214,8 +215,9 @@ main = do
+@@ -214,8 +213,9 @@ main = do
      withTestDB = id
      testBracket chatQueryStats agentQueryStats portBases test =
        tmpTestBracket chatQueryStats agentQueryStats portBases $ \ps -> withSmpServer ps $ test ps

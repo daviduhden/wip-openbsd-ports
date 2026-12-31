@@ -1,10 +1,22 @@
 OpenBSD does not expose the TCP keepalive tuning options used on Linux.
 Enable SO_KEEPALIVE and use the system-wide keepalive timers instead.
 
+Guard the CInt import so the OpenBSD branch does not depend on it.
+
 Index: src/Simplex/Messaging/Transport/KeepAlive.hs
 --- src/Simplex/Messaging/Transport/KeepAlive.hs.orig
 +++ src/Simplex/Messaging/Transport/KeepAlive.hs
-@@ -30,6 +30,10 @@ defaultKeepAliveOpts =
+@@ -11,7 +11,9 @@ module Simplex.Messaging.Transport.KeepA
+   ) where
+
+ import qualified Data.Aeson.TH as J
++#if !defined(openbsd_HOST_OS)
+ import Foreign.C (CInt (..))
++#endif
+ import Network.Socket
+ import Simplex.Messaging.Parsers (defaultJSON)
+
+@@ -30,6 +32,10 @@ defaultKeepAliveOpts =
        keepCnt = 4
      }
 
@@ -15,7 +27,7 @@ Index: src/Simplex/Messaging/Transport/KeepAlive.hs
  _SOL_TCP :: CInt
  _SOL_TCP = 6
 
-@@ -63,11 +67,11 @@ foreign import capi "netinet/tcp.h value
+@@ -63,11 +69,11 @@ foreign import capi "netinet/tcp.h value
 
  #endif
 

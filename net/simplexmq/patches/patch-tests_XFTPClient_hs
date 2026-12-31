@@ -2,6 +2,9 @@ Own XFTP test clients until their callback finishes, including assertion
 failure. Close their HTTP/2 threads before shutting down the fixture
 server.
 
+Use a four-connection PostgreSQL test XFTP pool per pool to bound
+backend memory and connection churn on the disposable OpenBSD guest.
+
 Index: tests/XFTPClient.hs
 --- tests/XFTPClient.hs.orig
 +++ tests/XFTPClient.hs
@@ -13,6 +16,15 @@ Index: tests/XFTPClient.hs
  import Data.String (fromString)
  import Data.Time.Clock (getCurrentTime)
  import Network.Socket (ServiceName)
+@@ -85,7 +86,7 @@ testXFTPPostgresCfg =
+     { dbOpts = defaultXFTPDBOpts
+         { connstr = "postgresql://test_xftp_server_user@/test_xftp_server_db",
+           schema = testSchemaName "xftp_server_test",
+-          poolSize = 10,
++          poolSize = 4,
+           createSchema = True
+         },
+       dbStoreLogPath = Nothing,
 @@ -242,11 +243,13 @@ testXFTPClient :: (HasCallStack, HasTest
  testXFTPClient = testXFTPClientWith testXFTPClientConfig
 

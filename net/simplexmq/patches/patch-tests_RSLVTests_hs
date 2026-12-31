@@ -1,5 +1,8 @@
-Close all protocol clients on success and failure, and identify the
-failing proxy setup stage.
+Close all protocol clients on success and failure, identify the failing
+proxy setup stage, batch all RSLV transmissions so socket backpressure
+cannot serialize client writes while the server enforces its concurrency
+limit, and widen the timing margin for the connection concurrency check
+on slow hosts.
 
 Adapt GHC 9.14 data namespace specifiers to pattern synonyms for GHC
 9.10.
@@ -7,7 +10,7 @@ Adapt GHC 9.14 data namespace specifiers to pattern synonyms for GHC
 Index: tests/RSLVTests.hs
 --- tests/RSLVTests.hs.orig
 +++ tests/RSLVTests.hs
-@@ -7,11 +7,13 @@
+@@ -7,12 +7,14 @@
  {-# LANGUAGE OverloadedStrings #-}
  {-# LANGUAGE ScopedTypeVariables #-}
  {-# LANGUAGE TypeApplications #-}
@@ -17,11 +20,13 @@ Index: tests/RSLVTests.hs
  module RSLVTests (rslvTests) where
 
  import Control.Concurrent (threadDelay)
+-import Control.Monad (forM_)
 +import Control.Exception (bracket)
- import Control.Monad (forM_)
++import Control.Monad (unless)
  import Control.Monad.Trans.Except (ExceptT, runExceptT)
  import qualified Data.ByteString.Char8 as B
-@@ -45,7 +47,7 @@ import Simplex.Messaging.Protocol
+ import qualified Data.ByteString.Lazy as LB
+@@ -45,12 +47,13 @@ import Simplex.Messaging.Protocol
      Transmission,
      TransmissionForAuth (..),
      encodeTransmissionForAuth,
@@ -30,7 +35,13 @@ Index: tests/RSLVTests.hs
      tGetClient,
      tPut,
    )
-@@ -142,12 +144,13 @@ testRslvVersion =
+ import qualified Simplex.Messaging.Protocol as SMP
+ import Simplex.Messaging.Server.Env.STM (ServerConfig (..))
++import Simplex.Messaging.Server.Names (NamesConfig (..))
+ import Simplex.Messaging.SimplexName (SimplexDomain)
+ import Simplex.Messaging.Transport
+ import Simplex.Messaging.Version (mkVersionRange)
+@@ -142,12 +145,13 @@ testRslvVersion =
      ts <- getCurrentTime
      let srv = SMPServer testHost testPort testKeyHash
          oldCfg = defaultSMPClientConfig {serverVRange = mkVersionRange minServerSMPRelayVersion rcvServiceSMPVersion}
@@ -50,7 +61,7 @@ Index: tests/RSLVTests.hs
 
  forwardedResolveAlice :: HasTestEnv => IO (Either SMPClientError (Either ProxyClientError SMP.NameResponse))
  forwardedResolveAlice = do
-@@ -156,10 +159,11 @@ forwardedResolveAlice = do
+@@ -156,10 +160,11 @@ forwardedResolveAlice = do
    let proxyServ = SMPServer testHost testPort testKeyHash
        relayServ = SMPServer testHost2 testPort2 testKeyHash
        cfg' = defaultSMPClientConfig {serverVRange = mkVersionRange minServerSMPRelayVersion currentClientSMPRelayVersion}
@@ -66,8 +77,45 @@ Index: tests/RSLVTests.hs
 
  testRslvForwarded :: HasTestEnv => IO ()
  testRslvForwarded =
-@@ -364,3 +368,4 @@ recvResponses h n
+@@ -283,15 +288,15 @@ testRslvWrongName =
+       Left (PCEUnexpectedResponse _) -> pure ()
+       _ -> expectationFailure $ "expected Left (PCEUnexpectedResponse ..), got: " <> show r
 
- runExceptT' :: Show e => ExceptT e IO a -> IO a
- runExceptT' a = runExceptT a >>= either (fail . show) pure
-+
+--- The resolver answers after 3s and the server gives up after 1s, so a request
++-- The resolver answers after 10s and the server gives up after 5s, so a request
+ -- that reached the resolver stays in flight for the whole check.
+ testRslvConnectionCap :: HasTestEnv => IO ()
+ testRslvConnectionCap =
+-  NRS.withResolverServerDelayed 3000 (NRS.resolveResp status200 "{}") $ \port reqs ->
+-    withSmpServerConfigOn (transport @TLS) (updateCfg (withNames port memCfg) $ \c -> c {serverClientConcurrency = connCap}) testPort $ const $
++  NRS.withResolverServerDelayed 10000 (NRS.resolveResp status200 "{}") $ \port reqs ->
++    withSmpServerConfigOn (transport @TLS) (updateCfg (withNames port memCfg) $ \c -> c {serverClientConcurrency = connCap, namesConfig = fmap (\n -> n {resolverTimeoutMs = 5000}) (namesConfig c)}) testPort $ const $
+       testSMPClient @TLS $ \h -> do
+         sendRslvs h "cap" 16
+-        threadDelay 800000
++        threadDelay 1000000
+         length <$> resolvePaths reqs `shouldReturn` connCap
+         recvResponses h 16 `shouldReturn` replicate 16 (Right (ERR (NAME (RESOLVER "timeout"))))
+   where
+@@ -347,13 +352,15 @@ readSlotWaitMetrics = do
+     <*> metric "simplex_smp_cmd_slot_wait_ms_max"
+     <*> metric "simplex_smp_cmd_slot_wait_ms_sum"
+
+--- | One RSLV per block, so no batch limit applies.
++-- | Send all RSLV transmissions in one block so socket backpressure cannot
++-- serialize the client writes while the server enforces its concurrency limit.
+ sendRslvs :: THandleSMP TLS 'TClient -> String -> Int -> IO ()
+-sendRslvs h@THandle {params} prefix n =
+-  forM_ [1 .. n] $ \i -> do
+-    let TransmissionForAuth {tToSend} = encodeTransmissionForAuth params (CorrId (B.pack $ prefix <> show i), NoEntity, Cmd SResolver (RSLV (NQDomain (domain "alice.simplex"))))
+-    [Right ()] <- tPut h (Right (Nothing, tToSend) :| [])
+-    pure ()
++sendRslvs h@THandle {params} prefix n = do
++  let transmission i =
++        let TransmissionForAuth {tToSend} = encodeTransmissionForAuth params (CorrId (B.pack $ prefix <> show i), NoEntity, Cmd SResolver (RSLV (NQDomain (domain "alice.simplex"))))
++         in Right (Nothing, tToSend)
++  rs <- tPut h $ L.fromList $ map transmission [1 .. n]
++  unless (rs == replicate n (Right ())) $ fail "sendRslvs: failed to send RSLV batch"
+
+ recvResponses :: THandleSMP TLS 'TClient -> Int -> IO [Either ErrorType BrokerMsg]
+ recvResponses h n

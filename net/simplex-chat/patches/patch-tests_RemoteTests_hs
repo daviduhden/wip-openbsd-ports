@@ -1,0 +1,60 @@
+Bind local remote-session test hosts to loopback so invitations
+advertise an address reachable inside the isolated routing domain
+instead of an unrelated interface address that fails with EADDRNOTAVAIL.
+
+Index: tests/RemoteTests.hs
+--- tests/RemoteTests.hs.orig
++++ tests/RemoteTests.hs
+@@ -249,7 +249,7 @@ remoteHandshakeRejectTest = testRemote3
+
+   mobileBob ##> "/set device name MobileBob"
+   mobileBob <## "ok"
+-  desktop ##> "/start remote host 1"
++  desktop ##> "/start remote host 1 addr=127.0.0.1 iface=\"lo0\""
+   desktop <##. "remote host 1 started on "
+   (_, inv) <- getRemoteInvitation desktop
+   mobileBob ##> ("/connect remote ctrl " <> inv)
+@@ -283,14 +283,14 @@ storedBindingsTest = testRemote $ \compr
+   mobile ##> "/set device name Mobile"
+   mobile <## "ok"
+
+-  desktop ##> "/start remote host new"
++  desktop ##> "/start remote host new addr=127.0.0.1 iface=\"lo0\""
+   started <- dropStrPrefix "new remote host started on " <$> getTermLine desktop
+   (addrs, _) <- getRemoteInvitation desktop
+   Just localAddress <- pure $ find ("127." `isPrefixOf`) $ takeWhile (/= ':') started : addrs
+   desktop ##> "/stop remote host new"
+   desktop <## "ok"
+
+-  desktop ##> ("/start remote host new addr=" <> localAddress <> " iface=\"lo\" port=" <> remoteTestPort desktop)
++  desktop ##> ("/start remote host new addr=" <> localAddress <> " iface=\"lo0\" port=" <> remoteTestPort desktop)
+   desktop <## ("new remote host started on " <> localAddress <> ":" <> remoteTestPort desktop)
+   (_, inv) <- getRemoteInvitation desktop
+
+@@ -759,7 +759,7 @@ startRemote compress mobile desktop = do
+   desktop <## "ok"
+   mobile ##> "/set device name Mobile"
+   mobile <## "ok"
+-  desktop ##> "/start remote host new"
++  desktop ##> "/start remote host new addr=127.0.0.1 iface=\"lo0\""
+   desktop <##. "new remote host started on "
+   (_, inv) <- getRemoteInvitation desktop
+   mobile ##> ("/connect remote ctrl " <> inv)
+@@ -773,7 +773,7 @@ startRemote compress mobile desktop = do
+
+ startRemoteStored :: String -> TestCC -> TestCC -> IO ()
+ startRemoteStored compress mobile desktop = do
+-  desktop ##> "/start remote host 1"
++  desktop ##> "/start remote host 1 addr=127.0.0.1 iface=\"lo0\""
+   desktop <##. "remote host 1 started on "
+   (_, inv) <- getRemoteInvitation desktop
+   mobile ##> ("/connect remote ctrl " <> inv)
+@@ -786,7 +786,7 @@ startRemoteStored compress mobile deskto
+
+ startRemoteDiscover :: String -> TestCC -> TestCC -> IO ()
+ startRemoteDiscover compress mobile desktop = do
+-  desktop ##> "/start remote host 1 multicast=on"
++  desktop ##> "/start remote host 1 multicast=on addr=127.0.0.1 iface=\"lo0\""
+   desktop <##. "remote host 1 started on "
+   void $ getRemoteInvitation desktop -- will use multicast instead
+   mobile ##> "/find remote ctrl"

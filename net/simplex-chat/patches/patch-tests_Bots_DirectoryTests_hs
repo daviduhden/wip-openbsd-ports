@@ -1,0 +1,32 @@
+Close both the chat and agent stores when a test-owned bot service stops
+so PostgreSQL connection pools and descriptors do not leak across the
+suite.
+
+Index: tests/Bots/DirectoryTests.hs
+--- tests/Bots/DirectoryTests.hs.orig
++++ tests/Bots/DirectoryTests.hs
+@@ -24,14 +24,13 @@ import Directory.Service
+ import System.Directory (emptyPermissions, setOwnerExecutable, setOwnerReadable, setOwnerWritable, setPermissions)
+ import Simplex.Chat.Bot.KnownContacts
+ import Simplex.Chat.Bot.Store (withDB')
+-import Simplex.Chat.Controller (ChatConfig (..), ChatController (smpAgent))
++import Simplex.Chat.Controller (ChatConfig (..))
+ import qualified Simplex.Chat.Markdown as MD
+ import Simplex.Chat.Options (ChatOpts (..), CoreChatOpts (..))
+ import Simplex.Chat.Options.DB
+ import Simplex.Chat.Protocol (memberSupportVoiceVersion)
+ import Simplex.Chat.Types (ChatPeerType (..), Profile (..))
+ import Simplex.Chat.Types.Shared (GroupMemberRole (..))
+-import Simplex.Messaging.Agent (disposeAgentClient)
+ import Simplex.Messaging.SimplexName (SimplexDomain (..), SimplexNameInfo (..), SimplexNameType (..), SimplexTLD (..))
+ import Simplex.Messaging.Version
+ import NameResolver
+@@ -1839,7 +1838,7 @@ runDirectory ps cfg opts action = do
+   env <- newServiceState opts
+   t <- async $ directoryService opts (fst $ testPortsCfg ps cfg testOpts) env
+   threadDelay 500000
+-  action `finally` (cancel t >> atomically (tryReadTMVar $ serviceCC env) >>= mapM_ (disposeAgentClient . smpAgent))
++  action `finally` (cancel t >> atomically (tryReadTMVar $ serviceCC env) >>= mapM_ disposeTestChatController)
+
+ registerGroup :: TestCC -> TestCC -> String -> String -> IO ()
+ registerGroup su u n fn = registerGroupId su u n fn 1 1

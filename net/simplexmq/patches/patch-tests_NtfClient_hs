@@ -1,0 +1,14 @@
+Lower the PostgreSQL notification test connection pool to four per pool
+to match the other test fixtures and reduce backend churn on the
+disposable OpenBSD guest.
+
+Index: tests/NtfClient.hs
+--- tests/NtfClient.hs.orig
++++ tests/NtfClient.hs
+@@ -91,5 +91,5 @@ ntfTestServerDBOpts =
+     { connstr = ntfTestServerDBConnstr,
+       schema = "ntf_server",
+-      poolSize = 10,
++      poolSize = 4,
+       createSchema = True
+     }

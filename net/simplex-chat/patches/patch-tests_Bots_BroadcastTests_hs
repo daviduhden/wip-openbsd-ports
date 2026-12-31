@@ -1,0 +1,41 @@
+Close both the chat and agent stores when a test-owned bot service stops
+so PostgreSQL connection pools and descriptors do not leak across the
+suite.
+
+Index: tests/Bots/BroadcastTests.hs
+--- tests/Bots/BroadcastTests.hs.orig
++++ tests/Bots/BroadcastTests.hs
+@@ -10,7 +10,9 @@ import Broadcast.Options
+ import ChatClient
+ import ChatTests.DBUtils
+ import ChatTests.Utils
+-import Control.Concurrent (forkIO, killThread, threadDelay)
++import Control.Concurrent (threadDelay)
++import Control.Concurrent.Async (async, cancel)
++import Control.Concurrent.STM (atomically, newEmptyTMVarIO, putTMVar, tryReadTMVar)
+ import Control.Exception (bracket)
+ import Simplex.Chat.Bot.KnownContacts
+ import Simplex.Chat.Core
+@@ -28,9 +30,20 @@ broadcastBotTests = do
+
+ withBroadcastBot :: TestParams -> BroadcastBotOpts -> IO () -> IO ()
+ withBroadcastBot ps opts test =
+-  bracket (forkIO bot) killThread (\_ -> threadDelay 500000 >> test)
++  bracket start stop (\_ -> threadDelay 500000 >> test)
+   where
+-    bot = simplexChatCore (fst $ testPortsCfg ps testCfg testOpts) (mkChatOpts opts) $ broadcastBot opts
++    cfg = fst $ testPortsCfg ps testCfg testOpts
++    start = do
++      ccVar <- newEmptyTMVarIO
++      t <-
++        async $
++          simplexChatCore cfg (mkChatOpts opts) $ \user cc -> do
++            atomically $ putTMVar ccVar cc
++            broadcastBot opts user cc
++      pure (t, ccVar)
++    stop (t, ccVar) = do
++      cancel t
++      atomically (tryReadTMVar ccVar) >>= mapM_ disposeTestChatController
+
+ broadcastBotProfile :: Profile
+ broadcastBotProfile = Profile {displayName = "broadcast_bot", fullName = "Broadcast Bot", shortDescr = Nothing, description = Nothing, image = Nothing, contactLink = Nothing, peerType = Just CPTBot, preferences = Nothing, badge = Nothing, contactDomain = Nothing}

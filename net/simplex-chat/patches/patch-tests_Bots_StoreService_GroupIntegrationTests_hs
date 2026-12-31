@@ -1,0 +1,24 @@
+Close both the chat and agent stores when a test-owned bot service stops
+so PostgreSQL connection pools and descriptors do not leak across the
+suite.
+
+Index: tests/Bots/StoreService/GroupIntegrationTests.hs
+--- tests/Bots/StoreService/GroupIntegrationTests.hs.orig
++++ tests/Bots/StoreService/GroupIntegrationTests.hs
+@@ -75,7 +75,6 @@ import Simplex.Chat.Store.Profiles (Grou
+ import Simplex.Chat.Types (AgentInvId (..), GroupInfo, GroupMemberAdmission (..), MemberCriteria (..))
+ import Simplex.Chat.Types.Preferences (ChatBotCommand (..), FullDeleteGroupPreference (..), GroupFeatureEnabled (..), GroupFeatureI (..), GroupPreferences (..), HistoryGroupPreference (..), SGroupFeature (..), commands_, emptyGroupPrefs, getGroupPreference)
+ import Simplex.Chat.Types.Shared (GroupAcceptance (..), GroupMemberRole (..))
+-import Simplex.Messaging.Agent (disposeAgentClient)
+ import Simplex.Messaging.Agent.Protocol (AConnShortLink (..), ConnShortLink (..), ContactConnType (..))
+ import Simplex.Messaging.Agent.Store.Common (withTransaction)
+ import qualified Simplex.Messaging.Agent.Store.DB as DB
+@@ -881,7 +880,7 @@ stopGroupService t cc = do
+   forM_ ended $ either throwIO pure
+
+ stopChat :: ChatController -> IO ()
+-stopChat cc = stopStoreService cc >> disposeAgentClient (smpAgent cc)
++stopChat cc = stopStoreService cc >> disposeTestChatController cc
+
+ -- It writes the service's ini on the test's ports, the names site's too with [names]; Nothing omits the [group] section.
+ groupServiceOpts :: GroupSvc -> Maybe GroupConfig -> IO (StoreServiceOpts, ServiceConfig, Int)

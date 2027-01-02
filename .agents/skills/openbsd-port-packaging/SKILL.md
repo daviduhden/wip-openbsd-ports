@@ -97,6 +97,10 @@ separately from markup errors. A content-only edit keeps the existing
      OpenBSD's reverse substitution module and checks the expanded list.
      Preserve every other entry when correcting a missing document.
      Running `update-plist` on a partial installation would drop files.
+     Check that the generated document precedes any `@owner` override in
+     XD. Its socket migration instructions, Swival's authentication setup
+     and hw-probe's noninteractive upload warning belong in the installed
+     documentation even when an official package omits that document.
    - `@rcscript ${RCDIR}/name` for each installed service script. The installed
      basename must match the script and should avoid characters unsuitable for
      rc.d names; dashes are commonly replaced with underscores.

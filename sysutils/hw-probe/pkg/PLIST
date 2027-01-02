@@ -1,1 +1,2 @@
 sbin/hw-probe
+share/doc/pkg-readmes/${PKGSTEM}

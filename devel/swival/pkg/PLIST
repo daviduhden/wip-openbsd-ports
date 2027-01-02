@@ -209,3 +209,4 @@ lib/python${MODPY_VERSION}/site-packages/swival/tools.py
 lib/python${MODPY_VERSION}/site-packages/swival/traces.py
 lib/python${MODPY_VERSION}/site-packages/swival/tracker.py
 lib/python${MODPY_VERSION}/site-packages/swival/worktree.py
+share/doc/pkg-readmes/${PKGSTEM}

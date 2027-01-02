@@ -102,6 +102,7 @@ sub check_include (@lines) {
     my $package = qr{[a-zA-Z0-9][a-zA-Z0-9-]*};
     my @sections =
       $go ? qw(MODGO_MODULES MODGO_MODFILES) : qw(MODCABAL_MANIFEST);
+    my %packages;
     for my $section (@sections) {
         shift @lines while @lines && !length $lines[0];
         die "unexpected manifest header\n"
@@ -118,7 +119,8 @@ sub check_include (@lines) {
             else {
                 die "invalid Cabal row\n"
                   unless $line =~
-                  /\A\h+$package\h+[0-9]+(?:\.[0-9]+)*\h+[0-9]+\z/;
+                  /\A\h+($package)\h+[0-9]+(?:\.[0-9]+)*\h+[0-9]+\z/;
+                die "duplicate Cabal package: $1\n" if $packages{$1}++;
             }
             last unless $more;
         }

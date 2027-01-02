@@ -94,7 +94,10 @@ CABAL_INC_ENV = \
 	CABAL_INC_EXTRA='${CABAL_INC_EXTRA}' \
 	INSTALL_DATA_DIR="${INSTALL_DATA_DIR}"
 CABAL_INC_SKIP = simplexmq,aeson,socks,direct-sqlcipher,sqlcipher-simple,terminal,jpeg-turbo,JuicyPixels-jpeg-turbo,JuicyPixels-spng,JuicyPixels-stbir,wide-word,warp,cborg,serialise,witherable,base64-bytestring
-CABAL_INC_EXTRA = wai-app-static:3.1.9.1:0,wai-extra:3.1.18:0,yaml:0.11.11.2:0
+# The test plan enables the vendored server, which needs wai-app-static <3.2.
+# Keep the solver and the extra local source on the same release.
+WAI_APP_STATIC_V = 3.1.9.1
+CABAL_INC_EXTRA = wai-app-static:${WAI_APP_STATIC_V}:0,wai-extra:3.1.18:0,yaml:0.11.11.2:0
 NETWORK_V = 3.2.16.0
 UNIX_TIME_V = 0.6.0
 ENTROPY_V = 0.4.1.11
@@ -138,6 +141,7 @@ CHAT_CABAL_PACKAGE_PATHS = \
 	${WRKDIR}/JuicyPixels-stbir/JuicyPixels-stbir.cabal
 CHAT_CABAL_COMMON_OPTIONS = \
 	'constraints: network ==${NETWORK_V}, http2 ==4.2.2' \
+	'constraints: wai-app-static ==${WAI_APP_STATIC_V}' \
 	'constraints: tls >=2.6.4 && <2.7, warp-tls ==3.4.19, time-manager ==0.0.*' \
 	'package simplex-chat' \
 	'    flags: -swift -client_postgres -client_library' \

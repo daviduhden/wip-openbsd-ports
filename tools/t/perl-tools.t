@@ -110,6 +110,26 @@ for my $port (qw(simplex-chat simplexmq)) {
     );
 }
 
+for my $port (qw(simplex-chat simplexmq)) {
+    my $manifest = "$tmp/cabal.inc";
+    my $header   = "MODCABAL_MANIFEST = \\\n\talpha\t1.0\t2\t\\\n";
+    my @check =
+      ( 'tools/check-candidate.pl', $port, $manifest, "$tmp/distinfo" );
+    put_file( $manifest, $header . "\tbeta\t2.0\t0\n" );
+    my ( $status, $out ) = run_script(@check);
+    is( $status, 0, "$port accepts distinct local packages" );
+    for my $row ( "alpha\t1.0\t2", "alpha\t1.0\t3", "alpha\t2.0\t0" ) {
+        put_file( $manifest, $header . "\t$row\n" );
+        ( $status, $out ) = run_script(@check);
+        isnt( $status, 0, "$port rejects a repeated local package" );
+        like(
+            $out,
+            qr/duplicate Cabal package: alpha/,
+            "$port identifies the ambiguous input"
+        );
+    }
+}
+
 my $ports = "$tmp/ports";
 make_path("$ports/cat/demo/pkg");
 put_file( "$ports/cat/demo/Makefile", "V = 1.0\n" );

@@ -269,6 +269,11 @@ selected version in that port's `cabal.inc`, even when the Makefiles agree
 with each other. When a version changes, replay the patch on the selected
 archive with its Hackage revision applied and review any accompanying
 configuration header against the new source and OpenBSD headers.
+The Cabal module treats every manifest row as a local package. A second
+version or revision of the same name cannot share that project. Check
+`CABAL_INC_EXTRA` against both plans. In Chat the test plan enables the
+vendored MQ server. Keep the `wai-app-static` constraint tied to the same
+version as the extra source even with `allow-newer`.
 When Cabal uses `allow-newer`, check the API and types at every call site
 of an updated dependency. A resolved plan can pair old HTTP/2 code with
 new flow-control types. Keep overflow checks in the wider counter type

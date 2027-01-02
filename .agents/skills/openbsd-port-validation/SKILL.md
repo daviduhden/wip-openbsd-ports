@@ -45,7 +45,9 @@ the diff. Record the stages actually reached. In particular, Swival's
 standalone patch replay leaves native extraction and patching pending.
 SimpleX artifacts are retained before the final companion check. Confirm
 both parity results separately and require passing parity with both
-manifests in their intended state.
+manifests in their intended state. Check that each Cabal package name
+occurs once. The candidate checker rejects duplicates, including rows
+from different plans or extra sources with a different version.
 
 ```sh
 make show=PKGNAME

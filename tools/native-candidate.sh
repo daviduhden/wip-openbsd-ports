@@ -115,6 +115,8 @@ swival)
 		for diff in "$PORTSDIR/$port"/patches/patch-*; do
 			patch -f -F0 -p0 < "$diff"
 		done
+		env -i HOME="$work" PATH=/bin:/usr/bin:/usr/local/bin LC_ALL=C \
+		    /usr/local/bin/python3.14 -I -S -B "$input/tools/check-swival-auth.py"
 	)
 	set -- distinfo
 	;;

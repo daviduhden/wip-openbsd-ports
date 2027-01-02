@@ -85,8 +85,8 @@ jobs:
               packages=()
               set -- devel/soft-serve devel/swival net/simplexmq net/xd-torrent sysutils/hw-probe ;;
             swival)
-              packages=()
-              set -- devel/swival ;;
+              packages=(python-3.14.7p0)
+              set -- devel/swival tools/check-swival-auth.py ;;
             soft-serve)
               packages=(go-1.27.1 unzip-6.0p18)
               set -- devel/soft-serve ;;

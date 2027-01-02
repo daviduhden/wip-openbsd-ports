@@ -126,6 +126,8 @@ English.
   manual on `main` and isolate each recipe. Disable workspace synchronization
   for generation. Recheck bounded, named text files on the runner before a
   one-day upload. Never forward secrets or import artifacts automatically.
+  Keep Swival's in-memory request fixture in the unprivileged guest.
+  Use an empty environment and isolated Python with no site packages.
 - Keep `.github/dependabot.yml` limited to `github-actions` unless a real
   supported manifest and maintenance workflow are added.
 - Keep dependency review license checking disabled while no repository

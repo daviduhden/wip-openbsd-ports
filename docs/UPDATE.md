@@ -31,7 +31,7 @@ guest and verifies the signed ports tree before applying the overlay.
 
 | Choice | Reviewed input | Candidate files | Checks after generation |
 | --- | --- | --- | --- |
-| `swival` | 1.9.4 | `distinfo` | Checksum and standalone patch replay |
+| `swival` | 1.9.4 | `distinfo` | Checksum, standalone patch replay and in-memory A2A requests |
 | `soft-serve` | v0.12.4 | `distinfo`, `modules.inc` | Checksum, extract and patch |
 | `simplexmq` | 7.2.2.0 at `ad705f55` | `distinfo`, `cabal.inc` | Checksum, extract, patch and SimpleX parity |
 | `simplex-chat` | 7.2.0.1 at `e34dc95a` | `distinfo`, `cabal.inc` | Checksum, extract, patch and SimpleX parity |

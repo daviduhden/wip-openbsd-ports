@@ -43,6 +43,9 @@ For an explicitly requested regeneration, review the
 Confirm the run SHA, port, upstream digest and output names before reviewing
 the diff. Record the stages actually reached. In particular, Swival's
 standalone patch replay leaves native extraction and patching pending.
+The guest also runs `tools/check-swival-auth.py` on the patched request
+handler. The fixture checks authorization before body reads and session
+creation. Keep the upstream tests for the real HTTP and CLI integration.
 SimpleX artifacts are retained before the final companion check. Confirm
 both parity results separately and require passing parity with both
 manifests in their intended state. Check that each Cabal package name

@@ -578,7 +578,9 @@ The repository maintains these workflows:
 - `.github/workflows/port-metadata.yml` is manual on `main`. Keep its
   OpenBSD release, ports archive and base signing key aligned. The default
   `check` choice only compares metadata. Generate candidates only for one
-  explicitly selected recipe in the disposable guest. Follow the
+  explicitly selected recipe in the disposable guest. The Swival candidate
+  uses `tools/check-swival-auth.py` on the patched source in that guest,
+  without starting the service or processing a real credential. Follow the
   [review steps](docs/UPDATE.md#manual-metadata-candidates) before applying
   any output. Never upload package contents, logs or the guest workspace.
 - `.github/workflows/dependency-review.yml` reviews pull requests targeting

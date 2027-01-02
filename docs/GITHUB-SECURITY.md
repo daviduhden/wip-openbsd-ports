@@ -214,7 +214,10 @@ The default `check` job returns no files. Both this check and the optional
 unprivileged guest account and disable workspace synchronization and
 caching. Send only the selected inputs over the action's local SSH alias.
 Keep credentials, repository history and release products out of the VM.
-Neither job builds packages or updates the checkout.
+Neither job builds packages or updates the checkout. The Swival candidate
+uses the release Python package to check the patched request handler in
+memory. Its temporary token exists only inside the isolated interpreter.
+The check starts no service and imports neither the CLI nor a real session.
 
 Anyone with repository read access can download workflow artifacts. Retain
 only approved public metadata for one day. Enforce the file list and the

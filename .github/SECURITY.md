@@ -15,7 +15,7 @@ OpenBSD release for long-term security maintenance of installed packages.
 
 This policy covers repository-owned material:
 
-- Perl tools, tests, and validation scripts under `scripts/`, `tools/`, and
+- Perl and Python tools, tests, and validation scripts under `scripts/`, `tools/`, and
   `tests/`.
 - Shell and Korn shell helpers, including `fetch-ports.ksh` and port `files/`
   helpers.

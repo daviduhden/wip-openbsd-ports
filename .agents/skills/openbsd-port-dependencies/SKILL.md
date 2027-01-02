@@ -178,7 +178,10 @@ Keep `DISTNAME` independent so that the package and archive names are stable.
 The Soft Serve candidate checks the directory pair before extraction.
 The guest removes one final empty separator from `modgo-gen-modules`
 output before checking and reusing it. Preserve both sections, including
-the intermediate separator and all module versions.
+the intermediate separator and all module versions. Check both the source
+archives and the additional `.mod` inputs against `MAKESUMFILES`. A module
+present at one version may still need older metadata for other dependencies.
+Review the original release's `go.mod` alongside both generated files.
 
 ### Go compiler requirements
 

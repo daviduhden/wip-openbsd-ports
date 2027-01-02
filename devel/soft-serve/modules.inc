@@ -145,18 +145,18 @@ MODGO_MODULES =	\
 	go.uber.org/goleak				 v1.3.0 \
 	go.yaml.in/yaml/v2				 v2.4.4 \
 	go.yaml.in/yaml/v3				 v3.0.4 \
-	golang.org/x/crypto				 v0.56.0 \
+	golang.org/x/crypto				 v0.57.0 \
 	golang.org/x/exp				 v0.0.0-20260727155853-b88d891fe743 \
-	golang.org/x/mod				 v0.38.0 \
-	golang.org/x/net				 v0.57.0 \
+	golang.org/x/mod				 v0.41.0 \
+	golang.org/x/net				 v0.60.0 \
 	golang.org/x/oauth2				 v0.36.0 \
-	golang.org/x/sync				 v0.22.0 \
-	golang.org/x/sys				 v0.47.0 \
-	golang.org/x/telemetry				 v0.0.0-20260708182218-49f421fb7959 \
-	golang.org/x/term				 v0.45.0 \
-	golang.org/x/text				 v0.41.0 \
+	golang.org/x/sync				 v0.23.0 \
+	golang.org/x/sys				 v0.48.0 \
+	golang.org/x/telemetry				 v0.0.0-20260811182544-a038080d80e5 \
+	golang.org/x/term				 v0.46.0 \
+	golang.org/x/text				 v0.42.0 \
 	golang.org/x/time				 v0.15.0 \
-	golang.org/x/tools				 v0.48.0 \
+	golang.org/x/tools				 v0.49.0 \
 	golang.org/x/tools/go/expect			 v0.1.1-deprecated \
 	golang.org/x/tools/go/packages/packagestest	 v0.1.1-deprecated \
 	golang.org/x/xerrors				 v0.0.0-20190717185122-a985d3407aa7 \
@@ -264,6 +264,8 @@ MODGO_MODFILES =	\
 	golang.org/x/mod			 v0.21.0 \
 	golang.org/x/mod			 v0.26.0 \
 	golang.org/x/mod			 v0.37.0 \
+	golang.org/x/mod			 v0.38.0 \
+	golang.org/x/mod			 v0.39.0 \
 	golang.org/x/mod			 v0.6.0-dev.0.20220419223038-86c51ed26bb4 \
 	golang.org/x/mod			 v0.8.0 \
 	golang.org/x/net			 v0.0.0-20190620200207-3b0461eec859 \
@@ -275,6 +277,8 @@ MODGO_MODFILES =	\
 	golang.org/x/net			 v0.39.0 \
 	golang.org/x/net			 v0.55.0 \
 	golang.org/x/net			 v0.56.0 \
+	golang.org/x/net			 v0.57.0 \
+	golang.org/x/net			 v0.58.0 \
 	golang.org/x/net			 v0.6.0 \
 	golang.org/x/sync			 v0.0.0-20190423024810-112230192c58 \
 	golang.org/x/sync			 v0.0.0-20220722155255-886fb9371eb4 \
@@ -284,6 +288,7 @@ MODGO_MODFILES =	\
 	golang.org/x/sync			 v0.19.0 \
 	golang.org/x/sync			 v0.20.0 \
 	golang.org/x/sync			 v0.21.0 \
+	golang.org/x/sync			 v0.22.0 \
 	golang.org/x/sync			 v0.4.0 \
 	golang.org/x/sys			 v0.0.0-20190215142949-d0b11bdaac8a \
 	golang.org/x/sys			 v0.0.0-20201119102817-f84b799fce68 \
@@ -304,6 +309,7 @@ MODGO_MODFILES =	\
 	golang.org/x/sys			 v0.42.0 \
 	golang.org/x/sys			 v0.45.0 \
 	golang.org/x/sys			 v0.46.0 \
+	golang.org/x/sys			 v0.47.0 \
 	golang.org/x/sys			 v0.5.0 \
 	golang.org/x/sys			 v0.8.0 \
 	golang.org/x/term			 v0.0.0-20201126162022-7de9c90e9dd1 \
@@ -328,6 +334,7 @@ MODGO_MODFILES =	\
 	golang.org/x/tools			 v0.26.0 \
 	golang.org/x/tools			 v0.35.0 \
 	golang.org/x/tools			 v0.47.0 \
+	golang.org/x/tools			 v0.48.0 \
 	golang.org/x/tools			 v0.6.0 \
 	google.golang.org/protobuf		 v1.36.6 \
 	gopkg.in/check.v1			 v0.0.0-20161208181325-20d25e280405 \

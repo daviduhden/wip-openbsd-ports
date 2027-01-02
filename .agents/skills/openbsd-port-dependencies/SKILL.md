@@ -205,6 +205,11 @@ without reviewing that additional scope.
 
 ### Python entry points and optional dependencies
 
+Swival uses a GitHub release archive named for `MODPY_DISTV`. Verify its
+size and digest against the reviewed source and the candidate produced by
+`make makesum`. Keep the build backend constraint in place when the release
+tree can only check the archive and replay its patches.
+
 Read the exact selected source's console entry points as well as its base
 requirements. A package may advertise CLI dependencies as an extra while
 installing a command that imports them unconditionally; include those runtime

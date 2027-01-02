@@ -2,7 +2,11 @@ Offline Perl regression tests
 
 From the collection root:
 
-    prove -v tools/t/perl-tools.t
+    prove -v tools/t
+
+The multipart regression treats the hw-probe patch as text. It checks
+field names, value sources and quoting without loading the probe, collecting
+an inventory or making requests.
 
 Uses only Perl core modules, including Test::More. Commands run in disposable
 fixtures. BSD make and HTTP requests are mocked: no ports or Codex are compiled,

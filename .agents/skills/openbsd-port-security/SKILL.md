@@ -436,6 +436,10 @@ as well as the shell. Use `--form-string` for variable text and quote each
 archive pathname according to the curl manual. Check the LWP fallback
 independently. Use a disposable local receiver and synthetic data for
 native validation. Never submit production hardware data as a test.
+For the offline check, review the target lines of the unified diff as
+data. Keep `tools/t/port-multipart.t` synchronized with the two direct
+argument lists, both shell command builders and the archive escaping.
+Patch context alone cannot verify the entire upstream program.
 
 ## Acceptance and diagnosis
 

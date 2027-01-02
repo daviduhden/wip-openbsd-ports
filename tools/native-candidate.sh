@@ -54,6 +54,19 @@ if [ "$name" = check ]; then
 		pkg=$(make show=FULLPKGNAME)
 		test -n "$pkg"
 		printf '%s\n' "$pkg"
+		if [ "$port" = net/simplexmq ]; then
+			targets=$(make show=MODCABAL_EXECUTABLES)
+			test "$targets" = 'smp-server xftp-server'
+			make show=SIMPLEXMQ_CABAL_COMMON_OPTIONS > "$work/common"
+			grep -F 'flags: -swift -client_postgres -server_postgres -client_library' "$work/common" >/dev/null
+		fi
+		case "$port" in
+		net/simplexmq|net/xd-torrent)
+			make print-plist > "$work/expanded"
+			perl "$input/tools/check-service-plist.pl" "$port" "$work/expanded" \
+			    "$PORTSDIR/infrastructure/db/user.list"
+			;;
+		esac
 		make show=MAKESUMFILES > "$work/inputs"
 		awk '{ for (i = 1; i <= NF; i++) print $i }' "$work/inputs" > "$work/names"
 		sort -u "$work/names" > "$work/expected"

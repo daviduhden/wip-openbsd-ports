@@ -33,6 +33,12 @@ build, package, and runtime validation as outstanding.
 The manual [OpenBSD port metadata workflow](../../../.github/workflows/port-metadata.yml)
 uses `check` by default on `main` against a signed release tree. It runs
 the preflight, applies the overlay and checks service script syntax.
+For SimpleXMQ and XD inspect the merged account registry and the output of
+`make print-plist` with OpenBSD's packing list parser. Verify the supported
+executables and services, default file ownership, and explicit ownership and
+modes on every service directory. Review build flags, the notification
+service scope and the XD socket setting when adding or renaming targets.
+The query omits dependency and file checks performed during packaging.
 Compare `make show=MAKESUMFILES` with both SHA256 and SIZE file names in
 `distinfo`. Report pre-existing mismatches separately from new ones.
 A matching list still needs native `make checksum` for the file contents

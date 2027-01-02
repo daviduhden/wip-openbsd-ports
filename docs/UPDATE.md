@@ -25,7 +25,12 @@ stay offline and must reproduce the build from `distinfo` alone.
 
 The [OpenBSD port metadata workflow](../.github/workflows/port-metadata.yml)
 runs by manual dispatch on `main`. Leave `candidate` at `check` for the
-read-only comparison. To regenerate metadata for a reviewed input, select
+read-only comparison. For SimpleXMQ and XD this includes the expanded
+packing list, registry entries and service settings. It checks the SMP and
+XFTP selection and the private XD socket directive without starting either
+service. Verify the actual installed permissions and socket separately.
+
+To regenerate metadata for a reviewed input, select
 one of the following recipes per run. Each uses a fresh OpenBSD 8.0 amd64
 guest and verifies the signed ports tree before applying the overlay.
 

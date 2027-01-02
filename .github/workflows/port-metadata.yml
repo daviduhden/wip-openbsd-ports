@@ -83,7 +83,8 @@ jobs:
           case "$(cat "$RUNNER_TEMP/port-selection")" in
             check)
               packages=()
-              set -- devel/soft-serve devel/swival net/simplexmq net/xd-torrent sysutils/hw-probe ;;
+              set -- devel/soft-serve devel/swival net/simplexmq net/xd-torrent sysutils/hw-probe \
+                tools/check-service-plist.pl ;;
             swival)
               packages=(python-3.14.7p0)
               set -- devel/swival tools/check-swival-auth.py ;;

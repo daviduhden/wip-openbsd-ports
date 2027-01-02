@@ -123,6 +123,10 @@ separately from markup errors. A content-only edit keeps the existing
    parent directory, the CLI address and the disabled-RPC case after a
    restart with an existing configuration. A loopback listener is shared by
    other local users.
+   For `devel/soft-serve`, compare account creation in the database
+   migration with SSH authorization in the selected release. Verify
+   administrator key provisioning on an empty database and check both
+   configured and stored keys when reviewing an existing deployment.
 6. Keep recipes declarative. Version variables, dependency lists, patch
    lists and short install commands belong in the Makefile. Move loops,
    conditionals and multi-step path games to `files/*.sh` invoked as

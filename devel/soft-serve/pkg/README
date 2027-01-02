@@ -8,27 +8,26 @@ configuration file.  The rc.d(8) script starts the server as the
 _softserve user with /var/db/soft-serve as the working directory.
 
 The rc.d(8) script disables the unauthenticated git:// daemon and the
-stats endpoint and binds the HTTP and SSH interfaces to localhost.  The
-first SSH client to connect becomes the administrator, so keep the
-listener on loopback until that account exists.
+stats endpoint and binds the HTTP and SSH interfaces to localhost.
+Other local users can still reach these listeners. Review anonymous
+access before making repositories available.
 
-Initial setup:
+Before the first start, create /var/db/soft-serve/config.yaml readable
+by _softserve. Set initial_admin_keys to a YAML list of trusted SSH
+public keys, one authorized_keys entry per item. Keep private keys on
+the client. The initial database migration creates the admin account
+and associates the configured keys with it.
+
+Start the service and verify access with the corresponding SSH key.
 
 	doas rcctl enable soft_serve
 	doas rcctl start soft_serve
-
-The first SSH client to connect and choose a username becomes the
-administrator:
-
 	ssh -p 23231 localhost
 
-For non-interactive provisioning, add an SSH public key to
-SOFT_SERVE_INITIAL_ADMIN_KEYS in the rc_start() environment before the
-first start, or import keys later with:
-
-	doas -u _softserve soft admin user create \
-		--username admin --admin \
-		--public-key "$(cat ~/.ssh/id_ed25519.pub)"
+Configured administrator keys also grant access on subsequent starts.
+When retiring a key, review both initial_admin_keys and the keys stored
+on the administrator account. Verify a replacement key before retiring
+the previous one.
 
 Listener configuration is read from /var/db/soft-serve/config.yaml. The
 default configuration enables the SSH server (:23231), the git daemon

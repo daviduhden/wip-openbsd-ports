@@ -20,6 +20,9 @@ WANTLIB +=		c pthread
 
 MODULES =		lang/go
 
+# The Go proxy extracts into the versioned module path used by WRKSRC.
+WRKDIST =		${WRKDIR}/${MODGO_MODNAME}@${MODGO_VERSION}
+
 TEST_TARGET =		./...
 
 # Go does not support the race detector on OpenBSD.

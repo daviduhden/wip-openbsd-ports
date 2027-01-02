@@ -168,6 +168,14 @@ newer official `lang/go`.  Update matching exact pins in the same change;
 otherwise retain the newest release inside the intersection of maintained
 bounds and report the excluded version and blocker.
 
+### Go module patch roots
+
+For a patched module fetched from the Go proxy, compare `make show=WRKDIST`
+and `make show=WRKSRC` with the module archive. The Go module sets the
+source directory, but the ports framework applies patches under `WRKDIST`.
+Soft Serve uses `${WRKDIR}/${MODGO_MODNAME}@${MODGO_VERSION}` for both.
+Keep `DISTNAME` independent so that the package and archive names are stable.
+
 ### Go compiler requirements
 
 When an OpenBSD portability patch adds a direct Go module requirement, verify

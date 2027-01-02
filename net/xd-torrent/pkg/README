@@ -8,11 +8,15 @@ cannot contain empty, "." or ".." components, slash/backslash separators
 or NUL bytes; malformed metadata is rejected before allocation or
 deletion.
 
-The HTTP RPC interface is enabled by default on 127.0.0.1:1776 without
-authentication. Any local user or process that can reach loopback can
-add, change or remove torrents. Do not bind it to a non-loopback address
-without firewall protection and a trusted client environment. A Unix
-RPC socket is restricted to mode 0600 for the daemon owner. The optional
-pprof listener is also unauthenticated and loopback-only.
+When RPC is enabled, the xd service sets XD_RPC_ADDRESS to a Unix socket
+under /var/xd. This overrides the bind address in existing torrents.ini
+files and keeps the socket private to _xd (mode 0600). Restart the
+service after upgrading. List torrents as the service account with
+
+	doas -u _xd env XD_RPC_ADDRESS=unix:/var/xd/rpc.sock XD-CLI list
+
+The standalone daemon still defaults to HTTP RPC on 127.0.0.1:1776.
+Use a private Unix socket for standalone instances on shared hosts.
+The optional pprof listener is also unauthenticated and loopback-only.
 No pledge/unveil policy is provided because storage and RPC paths are
 configuration-dependent. Native build and service checks remain needed.

@@ -114,6 +114,11 @@ separately from markup errors. A content-only edit keeps the existing
    current example).
    Set every listener variable the daemon reads; omitting one leaves upstream's
    all-interfaces default in place.
+   For `net/xd-torrent`, keep `XD_RPC_ADDRESS` in `rc_start` so it reaches
+   the unprivileged daemon through `rc_exec`. Check the socket mode and
+   parent directory, the CLI address and the disabled-RPC case after a
+   restart with an existing configuration. A loopback listener is shared by
+   other local users.
 6. Keep recipes declarative. Version variables, dependency lists, patch
    lists and short install commands belong in the Makefile. Move loops,
    conditionals and multi-step path games to `files/*.sh` invoked as

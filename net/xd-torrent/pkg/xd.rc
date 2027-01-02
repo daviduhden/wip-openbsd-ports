@@ -9,4 +9,9 @@ daemon_flags="${LOCALSTATEDIR}/xd/torrents.ini"
 rc_bg=YES
 rc_reload=NO
 
+# Keep the service and XD-CLI on the same private RPC endpoint.
+rc_start() {
+	rc_exec "XD_RPC_ADDRESS=unix:${LOCALSTATEDIR}/xd/rpc.sock ${daemon} ${daemon_flags}"
+}
+
 rc_cmd "$1"

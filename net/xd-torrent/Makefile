@@ -1,6 +1,6 @@
 COMMENT = i2p-only BitTorrent client written in Go
 
-REVISION =	0
+REVISION =	1
 EPOCH =	0
 
 MODGO_MODNAME = github.com/majestrate/XD

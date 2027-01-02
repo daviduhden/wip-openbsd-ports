@@ -1,7 +1,4 @@
 #!/bin/ksh
-# shellcheck disable=SC2034,SC1091
-# SC2034: daemon_* variables are consumed by the sourced rc.subr.
-# SC1091: rc.subr is provided by the OpenBSD base system.
 
 # OpenBSD rc.d service definition for the SMP relay packaged by net/simplexmq.
 # Runs the foreground "start" command as the unprivileged _simplexmq account,

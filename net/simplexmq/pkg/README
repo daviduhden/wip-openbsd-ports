@@ -72,9 +72,12 @@ snapshot builds its secp256k1 and libntruprime code from the upstream pinned
 submodules. The port applies GHC 9.10 compatibility and OpenBSD patches to
 build this snapshot with the packaged GHC.
 
-The OpenBSD port defaults XFTP certificate generation to ED25519 because
-LibreSSL does not provide ED448.  ED448 can still be selected explicitly
-when using a compatible openssl(1) implementation.
+The packaged SMP and XFTP servers default to ED25519 for new certificates.
+The OpenBSD base tool supports ED25519. The upstream ED448 option needs a
+compatible provider. Neither option supplies post-quantum signatures.
+Check deployment requirements before initialization. Keep the existing
+CA identity when renewing a certificate so clients retain their pinned
+fingerprint.
 
 Certificate initialization invokes the base-system /usr/bin/openssl with
 separate arguments. Configuration paths are passed literally, without

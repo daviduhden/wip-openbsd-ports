@@ -87,6 +87,10 @@ separately from markup errors. A content-only edit keeps the existing
    - `@mode`, `@owner`, and `@group` apply to following entries. Reset them
      with bare `@mode`, `@owner`, and `@group`; otherwise later files inherit
      unintended ownership.
+     For `net/simplexmq`, keep both `@man` entries under the package
+     defaults. Check them against `INSTALL_MAN` and inspect the installed
+     owner and mode after an upgrade. Only the configuration and state
+     directories need the service account's ownership.
    - `@rcscript ${RCDIR}/name` for each installed service script. The installed
      basename must match the script and should avoid characters unsuitable for
      rc.d names; dashes are commonly replaced with underscores.

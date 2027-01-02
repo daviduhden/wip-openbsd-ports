@@ -272,10 +272,14 @@ behavior while keeping the ports independently usable in an official tree.
 The manual generator keeps the original parity job independent of candidate
 generation and repeats full parity in the guest after retaining the candidate.
 Resolve shared drift using separate native outputs. Preserve the vendored
-and standalone MQ pins. Run full parity on the combined revision before
-building. It compares each versioned dependency patch path with the
-selected version in that port's `cabal.inc`, even when the Makefiles agree
-with each other. When a version changes, replay the patch on the selected
+and standalone MQ pins. Check the original manifest job separately
+from the companion check in the guest. The latter uses the generated
+Chat files with the checked-in MQ pair or vice versa. A passed guest
+check alone cannot validate a stale checkout. Run full parity on the
+combined revision before building. It compares each versioned dependency
+patch path with the selected version in that port's `cabal.inc`, even when
+the Makefiles agree with each other. When a version changes, replay the
+patch on the selected
 archive with its Hackage revision applied and review any accompanying
 configuration header against the new source and OpenBSD headers.
 The Cabal module treats every manifest row as a local package. A second

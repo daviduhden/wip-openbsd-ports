@@ -575,6 +575,12 @@ The repository maintains these workflows:
 
 - `.github/workflows/agent-knowledge-validation.yml` is manually dispatched
   and validates a selected commit range.
+- `.github/workflows/port-metadata.yml` is manual on `main`. Keep its
+  OpenBSD release, ports archive and base signing key aligned. The default
+  `check` choice only compares metadata. Generate candidates only for one
+  explicitly selected recipe in the disposable guest. Follow the
+  [review steps](docs/UPDATE.md#manual-metadata-candidates) before applying
+  any output. Never upload package contents, logs or the guest workspace.
 - `.github/workflows/dependency-review.yml` reviews pull requests targeting
   `main`.
 - `.github/workflows/static-analysis.yml` runs YAML, Perl, test, and workflow
@@ -639,13 +645,14 @@ reviewed upstream release for human comparison:
 | `actions/checkout` | `v7.0.1` | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
 | `actions/dependency-review-action` | `v5.0.1` | `bbc44d14a204704ccc493733616cd1e93a0321ec` |
 | `github/codeql-action/upload-sarif` | `v4.39.7` | `536ab0cf61cdc964bbc218ac93b5274e7c297b2c` |
+| `vmactions/openbsd-vm` | `v1.5.0` | `e134fcc94e49365caeaf8934e490b79381d4b1b4` |
 | `actions/upload-artifact` | `v7.0.2` | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
 | `actions/cache` | `v6.1.0` | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` |
 
 The original checkout, upload-artifact, and cache pins were verified against
 upstream stable releases on 2026-11-07; dependency-review-action and
-codeql-action pins were verified on 2026-12-19. `upload-artifact` and `cache`
-are not used yet; keep the map for the next workflow that needs them.
+codeql-action pins were verified on 2026-12-19. Use `upload-artifact` only
+for validated metadata candidates. Keep the unused `cache` pin for reference.
 
 - Write each pin as `owner/action@<40-hex-sha> # vX.Y.Z`.
 - Confirm the stable upstream release and its immutable commit before editing.

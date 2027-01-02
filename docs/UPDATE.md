@@ -21,6 +21,49 @@ changed artifact after confirming that its contents match the selected inputs.
 Regenerating the file requires network access. The regular build must
 stay offline and must reproduce the build from `distinfo` alone.
 
+## Manual metadata candidates
+
+The [OpenBSD port metadata workflow](../.github/workflows/port-metadata.yml)
+runs by manual dispatch on `main`. Leave `candidate` at `check` for the
+read-only comparison. To regenerate metadata for a reviewed input, select
+one of the following recipes per run. Each uses a fresh OpenBSD 8.0 amd64
+guest and verifies the signed ports tree before applying the overlay.
+
+| Choice | Reviewed input | Candidate files | Checks after generation |
+| --- | --- | --- | --- |
+| `swival` | 1.9.4 | `distinfo` | Checksum and standalone patch replay |
+| `soft-serve` | v0.12.4 | `distinfo`, `modules.inc` | Checksum, extract and patch |
+| `simplexmq` | 7.2.2.0 at `ad705f55` | `distinfo`, `cabal.inc` | Checksum, extract, patch and SimpleX parity |
+| `simplex-chat` | 7.2.0.1 at `e34dc95a` | `distinfo`, `cabal.inc` | Checksum, extract, patch and SimpleX parity |
+
+The guest installs only tools and dependency packages for the selected
+recipe. The Go and Cabal generators use the network. Cabal solves both
+dry-run plans and records the index digest. Check solver output for an
+effective index timestamp. The Go and Cabal ports repeat extraction and patching
+in a fresh work directory after generating the include. OpenBSD 8.0 has
+py3-hatchling 1.32.4 and Swival requires at least 1.33.0. Its source replay
+leaves native `make extract` and `make patch` pending on a compatible tree.
+
+The default and both SimpleX choices run the complete parity checker
+on the selected commit in an independent job. Generate Chat separately
+only when required by shared dependency drift. Preserve its own vendored
+MQ revision. Each SimpleX run also checks its candidate against the
+unchanged companion in the guest after retaining the files. A mismatch
+fails the run. Review both candidates together when either companion is
+stale. Require passing parity on the combined revision before building.
+
+Review the SHA of the dispatched revision and the hashes in
+[the output checks](../tools/check-candidate.pl) against independent
+upstream sources. Unexpected changes to retained distfiles stop generation.
+Review new transitive downloads separately. For a version change, review
+the source pins in [the guest script](../tools/native-candidate.sh) and the
+output checks together before dispatch. Never adjust a hash just to pass.
+
+Download the one-day artifact for the matching recipe and commit into an
+empty directory. Inspect each file and its complete diff before replacing
+any generated metadata. Repeat the default check on the resulting commit.
+Builds, packing lists, package checks and runtime tests remain separate.
+
 ## Common Steps
 
 ### Static preflight for native validation

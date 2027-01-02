@@ -1,0 +1,142 @@
+name: OpenBSD port metadata
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Check metadata or generate one candidate in a disposable guest
+        type: choice
+        required: true
+        default: check
+        options:
+          - check
+          - swival
+          - soft-serve
+          - simplexmq
+          - simplex-chat
+
+permissions:
+  contents: read
+
+concurrency:
+  group: port-metadata-${{ github.ref }}-${{ inputs.candidate }}
+  cancel-in-progress: true
+
+jobs:
+  parity:
+    name: Verify the original SimpleX manifests
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (inputs.candidate == 'check' || inputs.candidate == 'simplexmq' || inputs.candidate == 'simplex-chat')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the selected revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Check both original manifests and all shared inputs
+        run: perl tools/check-simplex-parity.pl
+
+  native:
+    name: OpenBSD metadata (${{ inputs.candidate }})
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ (inputs.candidate == 'swival' || inputs.candidate == 'check') && 25 || 90 }}
+    steps:
+      - name: Check out the selected revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Select the checks or one approved recipe
+        env:
+          REQUEST: ${{ inputs.candidate }}
+        run: |
+          case "$REQUEST" in
+            check|swival|soft-serve|simplexmq|simplex-chat) ;;
+            *) exit 1 ;;
+          esac
+          set -C
+          printf '%s\n' "$REQUEST" > "$RUNNER_TEMP/port-selection"
+      - name: Prepare the disposable OpenBSD guest
+        uses: vmactions/openbsd-vm@e134fcc94e49365caeaf8934e490b79381d4b1b4 # v1.5.0
+        with:
+          release: '8.0'
+          arch: amd64
+          sync: 'no'
+          token: ''
+          disable-cache: 'true'
+          copyback: 'false'
+          run: |
+            set -eu
+            test "$(uname -sr)" = 'OpenBSD 8.0'
+            test "$(machine)" = amd64
+            test -f /usr/X11R6/man/mandoc.db
+            useradd -m -L pbuild -s /bin/ksh portmeta
+      - name: Install native tools and send only the selected inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          case "$(cat "$RUNNER_TEMP/port-selection")" in
+            check)
+              packages=()
+              set -- devel/soft-serve devel/swival net/simplexmq net/xd-torrent sysutils/hw-probe ;;
+            swival)
+              packages=()
+              set -- devel/swival ;;
+            soft-serve)
+              packages=(go-1.27.1 unzip-6.0p18)
+              set -- devel/soft-serve ;;
+            simplexmq|simplex-chat)
+              packages=(ghc-9.10.3p0 cabal-install-3.18.1.0 cabal-bundler-0.1.20260207
+                        dos2unix-7.5.7 zstd-1.5.7p0 libiconv-1.19 sqlcipher-4.19.0 gmp-6.3.0p0 libffi-3.8.0)
+              set -- net/simplexmq net/simplex-chat ;;
+            *) exit 1 ;;
+          esac
+          if (( ${#packages[@]} )); then
+            site=https://cdn.openbsd.org/pub/OpenBSD/8.0/packages/amd64/
+            ssh -T -o BatchMode=yes openbsd env PKG_PATH="$site" pkg_add -I "${packages[@]}"
+          fi
+          tar --format=ustar -cf - user.list fetch-ports.ksh tools/native-candidate.sh \
+            tools/check-candidate.pl tools/check-simplex-parity.pl tools/port-preflight.pl tools/PortTools.pm \
+            "$@" -C "$RUNNER_TEMP" port-selection |
+            ssh -T -o BatchMode=yes openbsd "su -l portmeta -c 'mkdir input && cd input && tar xf -'"
+          ssh -T -o BatchMode=yes openbsd "su -l portmeta -c 'cd input && sh tools/native-candidate.sh'"
+      - name: Read back only bounded text files and check their contents
+        if: inputs.candidate != 'check'
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          dest="$RUNNER_TEMP/port-candidate"
+          mkdir "$dest"
+          port=$(cat "$RUNNER_TEMP/port-selection")
+          case "$port" in
+            swival) recipe=devel/swival; set -- distinfo ;;
+            soft-serve) recipe=devel/soft-serve; set -- distinfo modules.inc ;;
+            simplexmq|simplex-chat) recipe="net/$port"; set -- distinfo cabal.inc ;;
+            *) exit 1 ;;
+          esac
+          for name do
+            command=$(printf "su -m portmeta -c 'cat /home/portmeta/result/%s'" "$name")
+            timeout 60 ssh -T -o BatchMode=yes openbsd "$command" | head -c 262145 > "$dest/$name"
+            perl tools/check-candidate.pl "$port" "$dest/$name" "$recipe/distinfo"
+          done
+      - name: Retain the selected text candidate for review
+        if: inputs.candidate != 'check'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: port-${{ inputs.candidate }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/port-candidate/distinfo
+            ${{ runner.temp }}/port-candidate/modules.inc
+            ${{ runner.temp }}/port-candidate/cabal.inc
+          if-no-files-found: error
+          retention-days: 1
+      - name: Verify the SimpleX candidate against its companion
+        if: inputs.candidate == 'simplexmq' || inputs.candidate == 'simplex-chat'
+        run: |
+          ssh -T -o BatchMode=yes openbsd "su -l portmeta -c 'cd input && sh tools/native-candidate.sh parity'"

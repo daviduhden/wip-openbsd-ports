@@ -54,6 +54,10 @@ against the selected release and the port's generated include.
    the new upstream lockfile and direct requirements, but leave all generated
    `*.inc`, `distinfo` and packing lists untouched. List each pending file
    and module target in the update table described by the update skill.
+   If the selected recipe has a [manual candidate](../../../docs/UPDATE.md#manual-metadata-candidates),
+   verify the native toolchain, index or module source, output checksums and
+   the second extraction in a fresh work directory. Treat a solver failure
+   or dependency mismatch as a blocker. Keep the reviewed inputs intact.
    For a published Go tag without the module version's required `v` prefix,
    keep the release number in the package name and query the Go proxy
    `.info` endpoint by the exact tag commit. Use its canonical
@@ -248,7 +252,10 @@ dependency graph or whether an existing manifest is current.
 For SimpleX, use the shared pin and patch parity check described in
 [UPDATE.md](../../../docs/UPDATE.md#cabal-ports). Compare common dependency
 behavior while keeping the ports independently usable in an official tree.
-After regenerating either Cabal manifest, run the parity checker before
+The manual generator keeps the original parity job independent of candidate
+generation and repeats full parity in the guest after retaining the candidate.
+Resolve shared drift using separate native outputs. Preserve the vendored
+and standalone MQ pins. Run full parity on the combined revision before
 building. It compares each versioned dependency patch path with the
 selected version in that port's `cabal.inc`, even when the Makefiles agree
 with each other. When a version changes, replay the patch on the selected

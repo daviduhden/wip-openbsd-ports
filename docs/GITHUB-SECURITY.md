@@ -20,6 +20,7 @@ not build or publish release artifacts.
 | `.github/workflows/dependency-review.yml` | Pull request dependency review |
 | `.github/workflows/static-analysis.yml` | Repository checks and ShellCheck SARIF upload |
 | `.github/workflows/agent-knowledge-validation.yml` | Manually dispatched agent knowledge validator |
+| `.github/workflows/port-metadata.yml` | Manual native metadata checks and optional single-port generation |
 | `.yamllint` | Tracked YAML style configuration used by local and CI checks |
 | `.gitignore` | Ignores local work trees and local credential material |
 
@@ -206,6 +207,20 @@ Protection plan support where applicable.
 
 ## GitHub Actions hardening
 
+OpenBSD port metadata runs only by manual dispatch on `main`. It verifies
+the matching release archive with `signify` before applying the overlay.
+The default `check` job returns no files. Both this check and the optional
+[single-port job](UPDATE.md#manual-metadata-candidates) use a separate
+unprivileged guest account and disable workspace synchronization and
+caching. Send only the selected inputs over the action's local SSH alias.
+Keep credentials, repository history and release products out of the VM.
+Neither job builds packages or updates the checkout.
+
+Anyone with repository read access can download workflow artifacts. Retain
+only approved public metadata for one day. Enforce the file list and the
+256 KiB per-file limit on the runner before uploading. Never consume a
+candidate automatically or pass it to a privileged workflow.
+
 All workflows use explicit minimal permissions, `persist-credentials: false`,
 timeouts, and concurrency controls. They do not use `pull_request_target`,
 untrusted expression interpolation in `run` scripts, repository secrets, or
@@ -217,10 +232,11 @@ full-length commit SHAs with the reviewed release in a trailing comment.
 | `actions/checkout` | `v7.0.1` | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
 | `actions/dependency-review-action` | `v5.0.1` | `bbc44d14a204704ccc493733616cd1e93a0321ec` |
 | `github/codeql-action/upload-sarif` | `v4.39.7` | `536ab0cf61cdc964bbc218ac93b5274e7c297b2c` |
+| `vmactions/openbsd-vm` | `v1.5.0` | `e134fcc94e49365caeaf8934e490b79381d4b1b4` |
+| `actions/upload-artifact` | `v7.0.2` | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
 
-The pins for `actions/upload-artifact` (`v7.0.2`, commit
-`cf430e030ddbb5b0abf93d22962f4752f3646cd9`) and `actions/cache`
-(`v6.1.0`, commit `55cc8345863c7cc4c66a329aec7e433d2d1c52a9`) are retained
+The pin for `actions/cache` (`v6.1.0`, commit
+`55cc8345863c7cc4c66a329aec7e433d2d1c52a9`) is retained
 for future workflows. Dependabot GitHub Actions version updates keep the
 tracked workflow pins and comments current; review generated pull requests
 before merging. GitHub notes that Dependabot alerts for actions do not cover

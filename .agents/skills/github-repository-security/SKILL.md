@@ -122,6 +122,10 @@ English.
 - Keep the agent knowledge validation workflow manually dispatched; the
   security workflows use the minimal pull request, default-branch push, or
   manual triggers documented in their files.
+- Keep [metadata candidates](../../../docs/UPDATE.md#manual-metadata-candidates)
+  manual on `main` and isolate each recipe. Disable workspace synchronization
+  for generation. Recheck bounded, named text files on the runner before a
+  one-day upload. Never forward secrets or import artifacts automatically.
 - Keep `.github/dependabot.yml` limited to `github-actions` unless a real
   supported manifest and maintenance workflow are added.
 - Keep dependency review license checking disabled while no repository

@@ -30,6 +30,23 @@ build, package, and runtime validation as outstanding.
 
 ### 1. Static and metadata checks
 
+The manual [OpenBSD port metadata workflow](../../../.github/workflows/port-metadata.yml)
+uses `check` by default on `main` against a signed release tree. It runs
+the preflight, applies the overlay and checks service script syntax.
+Compare `make show=MAKESUMFILES` with both SHA256 and SIZE file names in
+`distinfo`. Report pre-existing mismatches separately from new ones.
+A matching list still needs native `make checksum` for the file contents
+and the stages below for package and runtime validation.
+
+For an explicitly requested regeneration, review the
+[candidate procedure](../../../docs/UPDATE.md#manual-metadata-candidates).
+Confirm the run SHA, port, upstream digest and output names before reviewing
+the diff. Record the stages actually reached. In particular, Swival's
+standalone patch replay leaves native extraction and patching pending.
+SimpleX artifacts are retained before the final companion check. Confirm
+both parity results separately and require passing parity with both
+manifests in their intended state.
+
 ```sh
 make show=PKGNAME
 make show=PKGNAMES

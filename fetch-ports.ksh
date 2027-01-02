@@ -403,10 +403,10 @@ overlay_selection() (
 		: >"$transaction/$port" || return 1
 	done
 	plan_directory .wip-changes || return 1
-	copy_user_list "$transaction" "$@" || return 1
 	printf '%s\n' "$@" >"$transaction/selection" || return 1
 	LC_ALL=C sort -u "$transaction/selection" >"$transaction/ports" ||
 		return 1
+	copy_user_list "$transaction" || return 1
 	while IFS= read -r port; do
 		stage_port "$port" || return 1
 	done <"$transaction/ports"
@@ -416,13 +416,11 @@ overlay_selection() (
 	log "Overlay published. Previous paths are under $transaction/old"
 )
 
-# Merge only accounts belonging to the selected ports (or all local ports
-# when no scope is given). Never replace the cloned tree's registry with our
-# potentially older upstream snapshot.
+# Read the same selection used to stage the ports. OpenBSD awk rejects
+# multiline strings passed through -v. Keep the cloned registry as the base.
 copy_user_list() {
 	typeset transaction=$1
-	shift
-	typeset registry="$TARGET_TREE/infrastructure/db/user.list" stage ports mode
+	typeset registry="$TARGET_TREE/infrastructure/db/user.list" stage mode
 	if [ ! -f user.list ]; then
 		warn "user.list not found; package user validation may fail."
 		return 1
@@ -433,19 +431,13 @@ copy_user_list() {
 		error "Missing or symlinked user registry: $registry"
 		return 1
 	fi
-	if [ "$#" -gt 0 ]; then
-		ports=$(printf '%s\n' "$@")
-	else
-		ports=$(list_all_directories) || return 1
-	fi
 	mkdir -p "$transaction/new/infrastructure/db" || return 1
 	stage="$transaction/new/infrastructure/db/user.list"
-	if ! awk -v ports="$ports" '
-		BEGIN {
-			FS = "\t"
-			n = split(ports, paths, /[[:space:]]+/)
-			for (i = 1; i <= n; i++)
-				if (paths[i] != "") present[paths[i]] = 1
+	if ! awk '
+		BEGIN { FS = "\t" }
+		FILENAME == ARGV[1] {
+			present[$0] = 1
+			next
 		}
 		function trim(value) {
 			sub(/^[ \t]+/, "", value)
@@ -493,7 +485,7 @@ copy_user_list() {
 			}
 			return 0
 		}
-		FILENAME == ARGV[1] {
+		FILENAME == ARGV[2] {
 			if (parse() && localport(pport)) {
 				ids[++total] = pid
 				rows[pid] = $0
@@ -519,9 +511,9 @@ copy_user_list() {
 			for (i = 1; i <= total; i++)
 				if (!(ids[i] in seen)) print rows[ids[i]]
 		}
-	' user.list "$registry" >"$transaction/merged-registry"; then
+	' "$transaction/ports" user.list "$registry" >"$transaction/merged-registry"; then
 		rm -f "$transaction/merged-registry"
-		error "User registry unchanged; resolve conflicting port IDs first."
+		error "User registry unchanged; check the registry merge diagnostics."
 		return 1
 	fi
 	if ! cmp -s "$registry" "$transaction/merged-registry"; then

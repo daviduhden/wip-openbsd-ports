@@ -47,7 +47,12 @@ make_path( "$target/devel/demo/nested/CVS",
 put_file( "$target/Makefile",                      "all:\n" );
 put_file( "$target/devel/demo/Makefile",           "old port\n" );
 put_file( "$target/devel/demo/nested/CVS/Entries", "fixture\n" );
-put_file( "$fixture/user.list", "900 _demo\t_demo\tdevel/demo\n" );
+put_file(
+    "$fixture/user.list",
+    "900 _demo\t_demo\tdevel/demo\n"
+      . "903 _group\t_group\tsysutils/group/child\n"
+      . "904 _unselected\t_unselected\tdevel/unselected\n"
+);
 put_file(
     "$target/infrastructure/db/user.list",
     "900 _other\t_other\tdevel/other\n"
@@ -89,6 +94,13 @@ sub contents($path) {
 
 my $registry       = "$target/infrastructure/db/user.list";
 my $prior_registry = contents($registry);
+is(
+    $prior_registry,
+    "901 _other\t_other\tdevel/other\n"
+      . "900 _demo\t_demo\tdevel/demo\n"
+      . "903 _group\t_group\tsysutils/group/child\n",
+    'registry keeps the upstream row and both selected accounts only'
+);
 my $change_list    = "$target/.wip-changes/devel-demo.created.txt";
 my $prior_changes  = contents($change_list);
 
@@ -105,7 +117,8 @@ chmod 0755, "$bin/mv" or die $!;
 put_file( "$fixture/devel/demo/Makefile", "new port\n" );
 put_file( "$fixture/devel/demo/new-file", "fixture\n" );
 put_file( "$fixture/user.list",
-    "900 _demo\t_demo\tdevel/demo\n902 _child\t_child\tsysutils/group/child\n"
+    "900 _demo\t_demo\tdevel/demo\n903 _group\t_group\tsysutils/group/child\n"
+      . "902 _child\t_child\tsysutils/group/child\n"
 );
 {
     local $ENV{PATH} = "$bin:$ENV{PATH}";

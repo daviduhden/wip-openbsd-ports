@@ -42,6 +42,10 @@ Read [BUILDING.md](../../../docs/BUILDING.md) and inspect [fetch-ports.ksh](../.
    the latest replacement. Preserve or recompute the original baseline for a
    cumulative submission.
 5. The helper stages the merged registry before publishing the selection.
+   Use the sorted transaction `ports` file for both registry matching and
+   staging. OpenBSD `awk` rejects a multiline port list passed through `-v`.
+   Check a selection with multiple accounts and an unrelated upstream row.
+   Inspect parser and file errors before diagnosing an ID collision.
    Resolve account conflicts against the official registry before retrying.
    Keep the destination on one filesystem. Exclude concurrent CVS/Git
    updates. In an interrupted run use the journal and the recovery procedure

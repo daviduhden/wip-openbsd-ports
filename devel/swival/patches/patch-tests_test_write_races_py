@@ -1,0 +1,32 @@
+Supply an ephemeral credential to local A2A session fixtures while
+keeping the scratch directory isolation checks unchanged.
+
+Index: tests/test_write_races.py
+--- tests/test_write_races.py.orig
++++ tests/test_write_races.py
+@@ -7,4 +7,5 @@ and graceful handling of vanished temp f
+ import os
+ import threading
++import uuid
+ from pathlib import Path
+ from unittest.mock import patch
+@@ -272,5 +273,8 @@ class TestContextIdSanitization:
+
+         session_kwargs = {"base_dir": str(tmp_path), "provider": "generic"}
+-        server = A2aServer(session_kwargs=session_kwargs, host="127.0.0.1", port=0)
++        server = A2aServer(
++            session_kwargs=session_kwargs, host="127.0.0.1", port=0,
++            auth_token=uuid.uuid4().hex,
++        )
+
+         # Simulate creating a session with a path-traversal contextId
+@@ -289,5 +293,8 @@ class TestContextIdSanitization:
+
+         session_kwargs = {"base_dir": str(tmp_path), "provider": "generic"}
+-        server = A2aServer(session_kwargs=session_kwargs, host="127.0.0.1", port=0)
++        server = A2aServer(
++            session_kwargs=session_kwargs, host="127.0.0.1", port=0,
++            auth_token=uuid.uuid4().hex,
++        )
+
+         s1 = server._create_session("ctx-1")

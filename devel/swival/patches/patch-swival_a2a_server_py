@@ -1,7 +1,6 @@
-Default the tool-capable A2A server to loopback and reject remote binds
-without an authentication token.
-Check browser requests for local bind spellings without resolving DNS;
-trust only exact localhost names and the configured local authority.
+Require bearer authentication on loopback and remote A2A listeners.
+Preserve the local Host and browser guards before dispatch and keep
+the public agent card available.
 
 Index: swival/a2a_server.py
 --- swival/a2a_server.py.orig
@@ -19,7 +18,7 @@ Index: swival/a2a_server.py
  from dataclasses import dataclass, field
  from typing import Any
 +from urllib.parse import urlsplit
- 
+
  from starlette.applications import Starlette
  from starlette.requests import Request
 @@ -281,7 +283,7 @@ class A2aServer:
@@ -31,22 +30,22 @@ Index: swival/a2a_server.py
          port: int = 8080,
          auth_token: str | None = None,
          ttl: int = DEFAULT_TTL,
-@@ -298,6 +300,11 @@ class A2aServer:
+@@ -298,6 +300,8 @@ class A2aServer:
          self.host = host
          self.port = port
          self.auth_token = auth_token
-+        if not self._is_loopback_host(host) and not auth_token:
-+            raise ValueError(
-+                "A2A server requires an authentication token when bound "
-+                "to a non-loopback address"
-+            )
++        if not auth_token or not auth_token.strip():
++            raise ValueError("A2A server requires a nonempty authentication token")
          self.ttl = ttl
          self.max_sessions = max_sessions
          self.heartbeat_interval = heartbeat_interval
-@@ -514,6 +521,66 @@ class A2aServer:
+@@ -514,10 +518,70 @@ class A2aServer:
      # Auth
      # ------------------------------------------------------------------
- 
+
+-    def _check_auth(self, request: Request) -> str | None:
+-        """Check bearer auth if configured. Returns error message or None."""
+-        if not self.auth_token:
 +    @staticmethod
 +    def _is_loopback_host(host: str | None) -> bool:
 +        """Classify local names and address literals without resolving DNS."""
@@ -83,7 +82,7 @@ Index: swival/a2a_server.py
 +            return "JSON-RPC requests require application/json"
 +        if not self._is_loopback_host(self.host):
 +            # An explicit remote bind keeps its administrator-selected policy.
-+            return None
+             return None
 +        allowed_hosts = {"127.0.0.1", "::1", "localhost", self._normalize_host(self.host)}
 +        authority = request.headers.get("host", "").lower()
 +        try:
@@ -107,10 +106,14 @@ Index: swival/a2a_server.py
 +            return "Cross-site calls to a loopback agent are forbidden"
 +        return None
 +
-     def _check_auth(self, request: Request) -> str | None:
-         """Check bearer auth if configured. Returns error message or None."""
-         if not self.auth_token:
-@@ -1005,6 +1072,12 @@ class A2aServer:
++    def _check_auth(self, request: Request) -> str | None:
++        """Require bearer authentication on every JSON-RPC request."""
++        if not self.auth_token or not self.auth_token.strip():
++            return "Missing authentication token"
+         auth = request.headers.get("authorization", "")
+         if not auth.startswith("Bearer "):
+             return "Missing or invalid Authorization header"
+@@ -1005,6 +1069,12 @@ class A2aServer:
          self, request: Request
      ) -> JSONResponse | StreamingResponse:
          """Handle JSON-RPC 2.0 requests at POST /."""

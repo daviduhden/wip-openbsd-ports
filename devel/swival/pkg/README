@@ -12,17 +12,21 @@ Swival's upstream pin. Swival uses LiteLLM's internal APIs; keep both
 packages aligned when upgrading. The port retains a JSON nesting limit in
 the Python bridge to bound decoder recursion.
 
-The optional A2A server listens on 127.0.0.1 by default. An explicit
---serve-host can expose it remotely; configure --serve-auth-token and a
-trusted TLS endpoint before doing so. Remote requests can invoke this
-agent's tools with the server user's permissions. The host backend does
-not confine those tools or filter inherited credential variables.
+The optional A2A server listens on 127.0.0.1 by default. Before starting
+or upgrading a server, set a private, unpredictable bearer token for the
+server and its clients. Every listener requires a nonempty token, even
+on loopback. The agent card remains public. Use a trusted TLS endpoint
+before exposing the server remotely with --serve-host.
 
-Loopback-bound A2A listeners reject foreign Host and Origin headers,
-cross-site browser requests, and non-JSON content types. These checks are
-not authentication. Use a bearer token when local clients or web content
-are untrusted. An explicit remote bind retains its configured host policy;
-its administrator must protect it with authentication and trusted TLS.
+Supply SWIVAL_SERVE_AUTH_TOKEN in the server launcher's environment.
+The server removes this variable before setting up tools. The existing
+--serve-auth-token option takes precedence but may expose its value in
+process listings. Keep other credentials out of the launch environment.
+Authorized requests can run tools with the server user's permissions.
+
+Loopback-bound A2A listeners also reject foreign Host and Origin headers,
+cross-site browser requests, and non-JSON content types. An explicit
+remote bind retains its configured host policy.
 
 Loopback bind classification recognizes IP literals (including mapped
 loopback IPv4 addresses in IPv6 form) and OpenBSD's reserved localhost
@@ -31,10 +35,7 @@ the configured local name or address. Unrelated localhost subdomains
 are not trusted. These checks do not resolve DNS or enable unsupported
 binds. Other configured hostname aliases retain the administrator's
 remote-bind policy even if name service resolves them to loopback.
-Configure a bearer token for those aliases.
 
-The A2A server refuses to start when bound to a non-loopback address
-without --serve-auth-token. Command middleware remains fail-open by
-upstream design: parse errors, missing executables, timeouts and nonzero
-exits allow the original command. Do not use it as the only security
-boundary. Only static review has been performed for this port.
+Command middleware allows the original command on parse errors, missing
+executables, timeouts and nonzero exits. Do not use it as the only
+security boundary. Only static review has been performed for this port.

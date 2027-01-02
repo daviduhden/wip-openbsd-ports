@@ -345,6 +345,12 @@ or dispatching tools, validate the configured local Host authority, Origin,
 fetch metadata and required media type. State the remaining local-user and
 explicit remote-listener authority; do not call request guards a sandbox.
 
+For `devel/swival`, require a nonempty bearer token before A2A startup on
+every interface. Verify both CLI and direct server construction. Keep
+the launch credential out of child environments and preserve public
+agent discovery. Use authenticated fixtures for request size, quota,
+and browser checks so an early 401 cannot mask a regression.
+
 Check reentrant callbacks before retrying native TLS operations. Own the
 pending buffer and request, establish asynchronous completion state, and
 retain the object before scheduling a cycle that can destroy or replace

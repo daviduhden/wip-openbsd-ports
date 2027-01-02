@@ -1,5 +1,6 @@
-Listen on loopback by default for the tool-capable A2A agent server.
-Keep explicit host overrides available for reviewed remote deployments.
+Keep the A2A server on loopback by default and require a credential.
+Read the token from the launcher environment before starting tools
+so operators can keep credentials out of process arguments.
 
 Index: swival/agent.py
 --- swival/agent.py.orig
@@ -15,3 +16,35 @@ Index: swival/agent.py
      )
      server_group.add_argument(
          "--serve-port",
+@@ -7870,7 +7870,7 @@ def build_parser():
+         "--serve-auth-token",
+         type=str,
+         default=None,
+-        help="Bearer token for A2A server auth. Only used with --serve.",
++        help="Required for --serve unless SWIVAL_SERVE_AUTH_TOKEN is set.",
+     )
+     server_group.add_argument(
+         "--serve-name",
+@@ -8523,6 +8523,13 @@ def main():
+     # --- A2A serve mode ---
+     # Placed after validations and AgentFS re-exec so all CLI checks apply.
+     if _is_serve:
++        # Keep the server credential out of the tools' inherited environment.
++        token = os.environ.pop("SWIVAL_SERVE_AUTH_TOKEN", None)
++        if args.serve_auth_token is not None:
++            token = args.serve_auth_token
++        if not token or not token.strip():
++            parser.error("--serve requires a nonempty authentication token")
++
+         from .config import args_to_session_kwargs
+
+         session_kwargs = args_to_session_kwargs(args, str(base_dir))
+@@ -8547,7 +8554,7 @@ def main():
+             session_kwargs=session_kwargs,
+             host=args.serve_host,
+             port=args.serve_port,
+-            auth_token=args.serve_auth_token,
++            auth_token=token,
+             name=args.serve_name if args.serve_name is not _UNSET else None,
+             description=args.serve_description
+             if args.serve_description is not _UNSET

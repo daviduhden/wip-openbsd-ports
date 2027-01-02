@@ -1,29 +1,74 @@
-Cover refusal before sessions or tools for browser request headers.
-Exercise configured loopback spellings without trusting unrelated hosts.
-Preserve explicit remote-bind policy; tests still need native execution.
+Check A2A authentication before creating sessions and running tools.
+Exercise browser checks, body size limits, and rate limits with valid
+credentials. Keep public agent discovery independent of authentication.
 
 Index: tests/test_a2a_server.py
 --- tests/test_a2a_server.py.orig
 +++ tests/test_a2a_server.py
-@@ -145,7 +145,7 @@ def client(server):
+@@ -16,6 +16,9 @@ from swival.a2a_server import (
+ )
+ from swival.session import Result
+
++_TEST_TOKEN = uuid.uuid4().hex
++_AUTH_HEADERS = {"Authorization": f"Bearer {_TEST_TOKEN}"}
++
+
+ # ---------------------------------------------------------------------------
+ # Helpers
+@@ -133,6 +136,7 @@ def _patch_session(monkeypatch):
+ def server(_patch_session):
+     """Create an A2aServer with mocked Session internals."""
+     return A2aServer(
++        auth_token=_TEST_TOKEN,
+         session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+         host="127.0.0.1",
+         port=0,
+@@ -145,7 +149,9 @@ def client(server):
      """Starlette TestClient wrapping the server's ASGI app."""
      from starlette.testclient import TestClient
 
 -    return TestClient(server.app)
-+    return TestClient(server.app, base_url="http://127.0.0.1")
++    return TestClient(
++        server.app, base_url="http://127.0.0.1", headers=_AUTH_HEADERS
++    )
 
 
  # ---------------------------------------------------------------------------
-@@ -363,7 +363,7 @@ class TestTTLExpiry:
+@@ -356,6 +362,7 @@ class TestTTLExpiry:
+     def test_expired_session_gets_fresh_session(self, monkeypatch, _patch_session):
+         """An idle session past TTL is cleaned up; follow-up gets a new one."""
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+             host="127.0.0.1",
+             port=0,
+@@ -363,7 +370,9 @@ class TestTTLExpiry:
          )
          from starlette.testclient import TestClient
 
 -        tc = TestClient(srv.app)
-+        tc = TestClient(srv.app, base_url="http://127.0.0.1")
++        tc = TestClient(
++            srv.app, base_url="http://127.0.0.1", headers=_AUTH_HEADERS
++        )
 
          ctx = str(uuid.uuid4())
          resp1 = _send_message(tc, "Hello", context_id=ctx)
-@@ -446,7 +446,7 @@ class TestAuth:
+@@ -433,7 +442,13 @@ class TestAgentCard:
+
+
+ class TestAuth:
+-    def test_no_auth_required_by_default(self, client):
++    @pytest.mark.parametrize("host", ["127.0.0.1", "::1", "localhost", "0.0.0.0"])
++    @pytest.mark.parametrize("token", [None, "", "   "])
++    def test_requires_nonempty_token(self, host, token):
++        with pytest.raises(ValueError, match="authentication token"):
++            A2aServer(session_kwargs={}, host=host, auth_token=token)
++
++    def test_authenticated_message(self, client):
+         resp = _send_message(client, "Hello")
+         assert resp.status_code == 200
+
+@@ -446,7 +461,7 @@ class TestAuth:
          )
          from starlette.testclient import TestClient
 
@@ -32,7 +77,7 @@ Index: tests/test_a2a_server.py
 
          resp = tc.post(
              "/",
-@@ -473,7 +473,7 @@ class TestAuth:
+@@ -473,7 +488,7 @@ class TestAuth:
          )
          from starlette.testclient import TestClient
 
@@ -41,7 +86,20 @@ Index: tests/test_a2a_server.py
 
          resp = tc.post(
              "/",
-@@ -499,7 +499,7 @@ class TestAuth:
+@@ -487,8 +502,10 @@ class TestAuth:
+                 },
+             ),
+         )
+-        # Should be 401 or a JSON-RPC error
+-        assert resp.status_code in (401, 403) or "error" in resp.json()
++        assert resp.status_code == 401
++        assert "error" in resp.json()
++        assert srv._sessions == {}
++        assert srv._tasks == {}
+
+     def test_wrong_token_rejected(self, _patch_session):
+         srv = A2aServer(
+@@ -499,7 +516,7 @@ class TestAuth:
          )
          from starlette.testclient import TestClient
 
@@ -50,7 +108,19 @@ Index: tests/test_a2a_server.py
 
          resp = tc.post(
              "/",
-@@ -526,7 +526,7 @@ class TestAuth:
+@@ -514,7 +531,10 @@ class TestAuth:
+             ),
+             headers={"Authorization": "Bearer wrong-token"},
+         )
+-        assert resp.status_code in (401, 403) or "error" in resp.json()
++        assert resp.status_code == 401
++        assert "error" in resp.json()
++        assert srv._sessions == {}
++        assert srv._tasks == {}
+
+     def test_agent_card_accessible_without_auth(self, _patch_session):
+         """The agent card endpoint should be publicly accessible even with auth."""
+@@ -526,7 +546,7 @@ class TestAuth:
          )
          from starlette.testclient import TestClient
 
@@ -59,34 +129,70 @@ Index: tests/test_a2a_server.py
          resp = tc.get("/.well-known/agent-card.json")
          assert resp.status_code == 200
 
-@@ -890,7 +890,7 @@ class TestLRUEviction:
+@@ -883,6 +903,7 @@ class TestLRUEviction:
+     def test_eviction_on_capacity(self, _patch_session):
+         """When max_sessions is reached, LRU session is evicted (not rejected)."""
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+             host="127.0.0.1",
+             port=0,
+@@ -890,7 +911,9 @@ class TestLRUEviction:
          )
          from starlette.testclient import TestClient
 
 -        tc = TestClient(srv.app)
-+        tc = TestClient(srv.app, base_url="http://127.0.0.1")
++        tc = TestClient(
++            srv.app, base_url="http://127.0.0.1", headers=_AUTH_HEADERS
++        )
 
          # Fill to capacity
          resp1 = _send_message(tc, "Q1", context_id="ctx-1")
-@@ -977,7 +977,7 @@ class TestCancelTask:
+@@ -973,11 +996,14 @@ class TestCancelTask:
+         monkeypatch.setattr(session_mod.Session, "ask", slow_ask)
+
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
              host="127.0.0.1",
              port=0,
          )
 -        tc = TestClient(srv.app)
-+        tc = TestClient(srv.app, base_url="http://127.0.0.1")
++        tc = TestClient(
++            srv.app, base_url="http://127.0.0.1", headers=_AUTH_HEADERS
++        )
 
          # Start a task in a thread
          result_holder = {}
-@@ -1136,7 +1136,7 @@ class TestSendStreamingMessage:
+@@ -1129,6 +1155,7 @@ class TestSendStreamingMessage:
+         monkeypatch.setattr(session_mod.Session, "ask", ask_with_callback)
+
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+             host="127.0.0.1",
+             port=0,
+@@ -1136,7 +1163,9 @@ class TestSendStreamingMessage:
          )
          from starlette.testclient import TestClient
 
 -        tc = TestClient(srv.app)
-+        tc = TestClient(srv.app, base_url="http://127.0.0.1")
++        tc = TestClient(
++            srv.app, base_url="http://127.0.0.1", headers=_AUTH_HEADERS
++        )
          resp = _send_streaming_message(tc, "do something")
          events = _parse_sse_events(resp.text)
 
-@@ -1170,7 +1170,7 @@ class TestRateLimiting:
+@@ -1163,14 +1192,15 @@ class TestSendStreamingMessage:
+
+
+ class TestRateLimiting:
+-    def test_unverified_bearer_header_cannot_bypass_ip_limit(self, tmp_path):
++    def test_unverified_bearer_header_cannot_consume_quota(self, tmp_path):
+         from starlette.testclient import TestClient
+
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
              session_kwargs={"base_dir": str(tmp_path)},
              max_requests_per_minute=2,
          )
@@ -95,102 +201,315 @@ Index: tests/test_a2a_server.py
              statuses = [
                  client.post(
                      "/", json=_jsonrpc("ListTasks", {}), headers=headers
-@@ -1208,7 +1208,7 @@ class TestRateLimiting:
+@@ -1181,6 +1211,13 @@ class TestRateLimiting:
+                     {"Authorization": "Bearer unverified-two"},
+                 )
+             ]
++            assert statuses == [401, 401, 401]
++            statuses = [
++                client.post(
++                    "/", json=_jsonrpc("ListTasks", {}), headers=_AUTH_HEADERS
++                ).status_code
++                for _ in range(3)
++            ]
+         assert statuses == [200, 200, 429]
+
+     def test_expired_client_keys_are_pruned(self, monkeypatch):
+@@ -1201,6 +1238,7 @@ class TestRateLimiting:
+     def test_rate_limit_rejects_excess_requests(self, _patch_session):
+         """Requests over the rate limit get a 429 response."""
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+             host="127.0.0.1",
+             port=0,
+@@ -1208,7 +1246,9 @@ class TestRateLimiting:
          )
          from starlette.testclient import TestClient
 
 -        tc = TestClient(srv.app)
-+        tc = TestClient(srv.app, base_url="http://127.0.0.1")
++        tc = TestClient(
++            srv.app, base_url="http://127.0.0.1", headers=_AUTH_HEADERS
++        )
 
          # Send 3 requests (within limit)
          for _ in range(3):
-@@ -1266,7 +1266,7 @@ class TestRequestSizeValidation:
+@@ -1235,6 +1275,7 @@ class TestRequestSizeValidation:
+
+         raw = json.dumps(_jsonrpc("ListTasks", {})).encode()
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+             max_request_size=len(raw),
+         )
+@@ -1251,7 +1292,12 @@ class TestRequestSizeValidation:
+                 "more_body": oversized or received < len(chunks),
+             }
+
+-        request = Request({"type": "http", "headers": []}, receive=receive)
++        headers = [
++            (b"host", b"127.0.0.1"),
++            (b"content-type", b"application/json"),
++            (b"authorization", f"Bearer {_TEST_TOKEN}".encode("ascii")),
++        ]
++        request = Request({"type": "http", "headers": headers}, receive=receive)
+         response = asyncio.run(srv._handle_jsonrpc(request))
+         assert response.status_code == (413 if oversized else 200)
+         assert received == 2
+@@ -1259,6 +1305,7 @@ class TestRequestSizeValidation:
+     def test_oversized_body_rejected(self, _patch_session):
+         """Request body larger than max_request_size gets 413."""
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+             host="127.0.0.1",
+             port=0,
+@@ -1266,7 +1313,9 @@ class TestRequestSizeValidation:
          )
          from starlette.testclient import TestClient
 
 -        tc = TestClient(srv.app)
-+        tc = TestClient(srv.app, base_url="http://127.0.0.1")
++        tc = TestClient(
++            srv.app, base_url="http://127.0.0.1", headers=_AUTH_HEADERS
++        )
 
          # Build a request larger than 100 bytes
          big_text = "x" * 200
-@@ -1304,7 +1304,7 @@ class TestConcurrencyLimit:
+@@ -1299,12 +1348,15 @@ class TestConcurrencyLimit:
+         monkeypatch.setattr(session_mod.Session, "ask", slow_ask)
+
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+             host="127.0.0.1",
              port=0,
              max_concurrent=2,
          )
 -        tc = TestClient(srv.app)
-+        tc = TestClient(srv.app, base_url="http://127.0.0.1")
++        tc = TestClient(
++            srv.app, base_url="http://127.0.0.1", headers=_AUTH_HEADERS
++        )
 
          results = []
 
-@@ -1486,7 +1486,7 @@ class TestStreamingConcurrencyLimit:
+@@ -1480,13 +1532,16 @@ class TestStreamingConcurrencyLimit:
+         monkeypatch.setattr(session_mod.Session, "ask", slow_ask)
+
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+             host="127.0.0.1",
+             port=0,
              max_concurrent=1,
              heartbeat_interval=0.05,
          )
 -        tc = TestClient(srv.app)
-+        tc = TestClient(srv.app, base_url="http://127.0.0.1")
++        tc = TestClient(
++            srv.app, base_url="http://127.0.0.1", headers=_AUTH_HEADERS
++        )
 
          results = []
 
-@@ -1533,7 +1533,7 @@ class TestNoDuplicateArtifact:
+@@ -1528,12 +1583,15 @@ class TestNoDuplicateArtifact:
+         monkeypatch.setattr(session_mod.Session, "ask", ask_with_text_chunk)
+
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+             host="127.0.0.1",
              port=0,
              heartbeat_interval=0.05,
          )
 -        tc = TestClient(srv.app)
-+        tc = TestClient(srv.app, base_url="http://127.0.0.1")
++        tc = TestClient(
++            srv.app, base_url="http://127.0.0.1", headers=_AUTH_HEADERS
++        )
          resp = _send_streaming_message(tc, "hello")
          events = _parse_sse_events(resp.text)
 
-@@ -1565,7 +1565,7 @@ class TestNoDuplicateArtifact:
+@@ -1560,12 +1618,15 @@ class TestNoDuplicateArtifact:
+         monkeypatch.setattr(session_mod.Session, "ask", ask_with_partial)
+
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+             host="127.0.0.1",
              port=0,
              heartbeat_interval=0.05,
          )
 -        tc = TestClient(srv.app)
-+        tc = TestClient(srv.app, base_url="http://127.0.0.1")
++        tc = TestClient(
++            srv.app, base_url="http://127.0.0.1", headers=_AUTH_HEADERS
++        )
          resp = _send_streaming_message(tc, "hello")
          events = _parse_sse_events(resp.text)
 
-@@ -1616,7 +1616,7 @@ class TestStatusUpdateMetadata:
+@@ -1611,12 +1672,15 @@ class TestStatusUpdateMetadata:
+         monkeypatch.setattr(session_mod.Session, "ask", ask_with_reasoning)
+
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+             host="127.0.0.1",
              port=0,
              heartbeat_interval=0.05,
          )
 -        tc = TestClient(srv.app)
-+        tc = TestClient(srv.app, base_url="http://127.0.0.1")
++        tc = TestClient(
++            srv.app, base_url="http://127.0.0.1", headers=_AUTH_HEADERS
++        )
          resp = _send_streaming_message(tc, "hello")
          events = _parse_sse_events(resp.text)
 
-@@ -1836,7 +1836,7 @@ class TestDisconnectFinalizesTask:
+@@ -1645,7 +1709,7 @@ class TestDisconnectFinalizesTask:
+     ):
+         import asyncio
+
+-        srv = A2aServer(session_kwargs={"base_dir": str(tmp_path)})
++        srv = A2aServer(auth_token=_TEST_TOKEN, session_kwargs={"base_dir": str(tmp_path)})
+
+         async def run():
+             started = asyncio.Event()
+@@ -1697,6 +1761,7 @@ class TestDisconnectFinalizesTask:
+         import asyncio
+
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+             host="127.0.0.1",
+             port=0,
+@@ -1729,6 +1794,7 @@ class TestDisconnectFinalizesTask:
+         import asyncio
+
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+             host="127.0.0.1",
+             port=0,
+@@ -1760,6 +1826,7 @@ class TestDisconnectFinalizesTask:
+         import asyncio
+
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+             host="127.0.0.1",
+             port=0,
+@@ -1791,6 +1858,7 @@ class TestDisconnectFinalizesTask:
+         import asyncio
+
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+             host="127.0.0.1",
+             port=0,
+@@ -1831,12 +1899,15 @@ class TestDisconnectFinalizesTask:
+         monkeypatch.setattr(session_mod.Session, "ask", exploding_ask)
+
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+             host="127.0.0.1",
              port=0,
              heartbeat_interval=0.05,
          )
 -        tc = TestClient(srv.app)
-+        tc = TestClient(srv.app, base_url="http://127.0.0.1")
++        tc = TestClient(
++            srv.app, base_url="http://127.0.0.1", headers=_AUTH_HEADERS
++        )
 
          resp = _send_streaming_message(tc, "hello")
          events = _parse_sse_events(resp.text)
-@@ -1981,7 +1981,7 @@ class TestActiveContextProtection:
+@@ -1865,6 +1936,7 @@ class TestActiveContextProtection:
+     def test_evict_lru_skips_active_context(self, _patch_session):
+         """LRU eviction skips contexts that are actively processing."""
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+             host="127.0.0.1",
+             port=0,
+@@ -1887,6 +1959,7 @@ class TestActiveContextProtection:
+     def test_evict_lru_no_candidates(self, _patch_session):
+         """If all contexts are active, eviction does nothing."""
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+             host="127.0.0.1",
+             port=0,
+@@ -1902,6 +1975,7 @@ class TestActiveContextProtection:
+     def test_cleanup_expired_skips_active_context(self, _patch_session):
+         """TTL cleanup skips contexts that are actively processing."""
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+             host="127.0.0.1",
+             port=0,
+@@ -1926,6 +2000,7 @@ class TestActiveContextProtection:
+     def test_finalize_refreshes_session_access(self, _patch_session):
+         """_finalize_task refreshes _session_access so finished tasks don't look stale."""
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+             host="127.0.0.1",
+             port=0,
+@@ -1944,6 +2019,7 @@ class TestActiveContextProtection:
+     def test_max_sessions_hard_cap_when_all_active(self, _patch_session):
+         """Creating a session when all slots are active raises RuntimeError."""
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+             host="127.0.0.1",
+             port=0,
+@@ -1972,6 +2048,7 @@ class TestActiveContextProtection:
+         )
+
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+             host="127.0.0.1",
+             port=0,
+@@ -1981,7 +2058,9 @@ class TestActiveContextProtection:
          srv._get_or_create_session("ctx-occupied")
          srv._active_contexts.add("ctx-occupied")
 
 -        tc = TestClient(srv.app)
-+        tc = TestClient(srv.app, base_url="http://127.0.0.1")
++        tc = TestClient(
++            srv.app, base_url="http://127.0.0.1", headers=_AUTH_HEADERS
++        )
          resp = _send_message(tc, "hello")
          body = resp.json()
          assert "error" in body
-@@ -2017,7 +2017,7 @@ class TestActiveContextProtection:
+@@ -2007,6 +2086,7 @@ class TestActiveContextProtection:
+         )
+
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
+             host="127.0.0.1",
+             port=0,
+@@ -2017,7 +2097,9 @@ class TestActiveContextProtection:
          srv._get_or_create_session("ctx-occupied")
          srv._active_contexts.add("ctx-occupied")
 
 -        tc = TestClient(srv.app)
-+        tc = TestClient(srv.app, base_url="http://127.0.0.1")
++        tc = TestClient(
++            srv.app, base_url="http://127.0.0.1", headers=_AUTH_HEADERS
++        )
          resp = _send_streaming_message(tc, "hello")
          body = resp.json()
          # Should be a normal JSON-RPC error, not an SSE stream
-@@ -2058,9 +2058,109 @@ class TestActiveContextProtection:
+@@ -2054,13 +2136,119 @@ class TestActiveContextProtection:
+         )
+
+         srv = A2aServer(
++            auth_token=_TEST_TOKEN,
+             session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
              host="127.0.0.1",
              port=0,
          )
 -        tc = TestClient(srv.app)
-+        tc = TestClient(srv.app, base_url="http://127.0.0.1")
++        tc = TestClient(
++            srv.app, base_url="http://127.0.0.1", headers=_AUTH_HEADERS
++        )
          resp = _send_message(tc, "hello")
          assert resp.json()["result"]["status"]["state"] == "completed"
 
@@ -271,10 +590,13 @@ Index: tests/test_a2a_server.py
 +    from starlette.testclient import TestClient
 +
 +    local = A2aServer(
++        auth_token=_TEST_TOKEN,
 +        session_kwargs={"provider": "lmstudio", "base_dir": "/tmp"},
 +        host=bind_host,
 +    )
-+    with TestClient(local.app, base_url=f"http://{authority}") as client:
++    with TestClient(
++        local.app, base_url=f"http://{authority}", headers=_AUTH_HEADERS
++    ) as client:
 +        for headers in (
 +            {"host": "attacker.example"},
 +            {"host": "unconfigured.localhost"},

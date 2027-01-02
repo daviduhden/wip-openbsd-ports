@@ -7,7 +7,7 @@ MODPY_DISTV =		1.9.4
 GH_ACCOUNT =		swival
 GH_PROJECT =		swival
 GH_TAGNAME =		${MODPY_DISTV}
-REVISION =		0
+REVISION =		1
 EPOCH =		0
 
 CATEGORIES =		devel

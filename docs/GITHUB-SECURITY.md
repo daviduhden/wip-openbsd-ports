@@ -172,11 +172,18 @@ scripts, so no CodeQL language matrix is configured for them.
   validator and tool test suites.
 - `actionlint` validates GitHub Actions workflows. Its release archive is
   pinned to version 1.7.12 and verified by SHA-256 before use.
-- ShellCheck analyzes tracked `.sh` and `.ksh` files. Its JSON output is
-  converted to SARIF and uploaded under the independent `shellcheck`
-  category. The converter is pinned to `shellcheck-sarif` 0.8.0 with SHA-256
-  verification. The workflow removes the converter's empty `fixes` entries,
-  which GitHub rejects, and adds the SARIF schema URI.
+- ShellCheck analyzes tracked `.sh` and `.ksh` files, extensionless sh and
+  ksh launchers under `files/` and `pkg/*.rc` services. The read-only
+  [list of service variables](../tools/shellcheck/etc/rc.d/rc.subr)
+  documents inputs consumed by [rc.subr(8)](https://man.openbsd.org/rc.subr)
+  for the Linux runner. It is never executed or packaged.
+- Incomplete inventories, tool failures and inconsistent JSON stop the
+  upload. ShellCheck status 1 keeps the diagnostics for conversion. The
+  SHA-256-verified `shellcheck-sarif` 0.8.0 converter must preserve every
+  rule ID, file, line and column. The workflow removes unsupported `fixes`
+  entries and sets the SARIF schema URI. It waits for GitHub to process
+  category `shellcheck` before failing on findings. Fork pull requests
+  retain the finding gate without uploading SARIF.
 
 ShellCheck and actionlint are maintained linters, not specialized security
 analyzers. Perl has no maintained, reliable SARIF-producing security analyzer
@@ -317,6 +324,7 @@ actionlint .github/workflows/*.yml
 zizmor --no-progress .github/workflows .github/dependabot.yml
 shellcheck -s sh <shell files>
 shellcheck -s ksh <ksh files>
+shellcheck -s ksh -P tools/shellcheck tools/shellcheck/etc/rc.d/rc.subr <service files>
 perl -c <perl files>
 prove -v tests/agent_knowledge_validator
 prove -v tools/t

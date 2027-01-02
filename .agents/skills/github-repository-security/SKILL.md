@@ -131,6 +131,15 @@ English.
 - Pin downloaded workflow tools such as `actionlint` and `shellcheck-sarif`
   by version and SHA-256, and update the recorded checksums together with
   version changes.
+- Keep separate nonempty inventories for sh, ksh and OpenBSD services.
+  Pass [the rc.subr input](../../../tools/shellcheck/etc/rc.d/rc.subr) to
+  ShellCheck with `-P tools/shellcheck`. Check new service variable names
+  against [rc.subr(8)](https://man.openbsd.org/rc.subr) before adding them.
+  Do not enable unrestricted sourcing or suppress unused variable checks.
+- ShellCheck status 0 requires one empty JSON array and 1 requires findings.
+  Abort on higher statuses or malformed output. Match SARIF rule IDs and
+  locations against the input, wait for processing and fail the job on
+  findings even when upload is skipped for a fork pull request.
 - Treat OpenBSD ports metadata (`distinfo`, `crates.inc`, `modules.inc`,
   `cabal.inc`, and `pkg/PLIST*`) as native OpenBSD-generated material; do not
   hand-edit it to satisfy GitHub tooling.

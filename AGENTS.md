@@ -599,8 +599,13 @@ Security configuration rules:
   matrix entries.
 - ShellCheck and actionlint are linters, not specialized security analyzers.
   Keep third-party SARIF in distinct categories, remove ShellCheck converter
-  `fixes` entries before upload, and validate generated SARIF. Perl coverage
-  remains syntax checking and repository tests.
+  `fixes` entries before upload, and validate generated SARIF. Check every
+  tracked `.sh` and `.ksh` script, extensionless sh and ksh launchers under
+  `files/`, and `pkg/*.rc` services. Use the static `rc.subr` input under
+  `tools/shellcheck/` for service variables on Linux. Only upload complete
+  analyses whose diagnostics match the ShellCheck exit status and the
+  converted rule IDs and locations. Keep the finding gate after the upload.
+  Perl coverage remains syntax checking and repository tests.
 - Pin workflow-downloaded tools by version and verified SHA-256:
   `actionlint` 1.7.12 (`8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8`)
   and `shellcheck-sarif` 0.8.0

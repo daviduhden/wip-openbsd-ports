@@ -1,0 +1,6 @@
+# ShellCheck input only. These names are consumed by OpenBSD rc.subr(8).
+# Keep this list aligned with the manual and the service files in pkg/.
+# Never install or execute this file.
+: "${daemon:?}" "${daemon_flags-}" "${daemon_user-}"
+: "${daemon_execdir-}" "${daemon_logger-}" "${daemon_timeout-}"
+: "${rc_bg-}" "${rc_reload-}" "${rc_stop_signal-}"

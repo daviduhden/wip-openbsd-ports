@@ -284,8 +284,12 @@ owns workers while the separate time manager provides timeout handles.
 When an HPKE update makes ECH lengths optional, route unknown algorithms
 through TLS's existing HPKE error handlers and check both ClientHello
 paths. Derive wire lengths only from supported algorithms.
-Record the actual solver index-state and toolchain versions alongside
-the generated manifest fingerprints on the native handoff.
+Use the Hackage package metadata for the tarball digest and size. For
+revisions, check the exact numbered Cabal file separately. Git archives
+in the Hackage distfiles directory still use their source repository
+and commit as the reference. Record the actual solver index-state,
+toolchain versions and generated manifest fingerprints on the native
+handoff.
 
 The dependency graph resolves for the selected architecture and subpackages, generated manifests match upstream metadata and local replacements, and `distinfo` covers every fetched source. Run the relevant checks in [openbsd-port-validation](../openbsd-port-validation/SKILL.md), including `make port-lib-depends-check` after `fake`. Report what was inspected and executed separately.
 

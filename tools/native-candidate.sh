@@ -122,14 +122,19 @@ soft-serve)
 	test "$(make show=MODGO_VERSION)" = v0.12.4
 	export GOTOOLCHAIN=local GOENV=off GOPROXY=https://proxy.golang.org
 	go version
+	root=$(make show=WRKDIST)
+	src=$(make show=WRKSRC)
+	test -n "$src"
+	test "$root" = "$src"
 	refresh
 	make extract
 	make patch
-	src=$(make show=WRKSRC)
 	test "$(sha256 -q "$src/go.mod")" = 844bdbdb6f814b67c6a872b745ab30ff081b2535c1bc9abea4aaaa89436eae54
 	ftp -V -o "$work/reviewed.mod" https://proxy.golang.org/github.com/charmbracelet/soft-serve/@v/v0.12.4.mod
 	cmp "$work/reviewed.mod" "$src/go.mod"
-	make modgo-gen-modules > "$work/modules.inc"
+	make modgo-gen-modules > "$work/modules.raw"
+	# The module generator prints a blank separator after its last section.
+	sed -e '$ {' -e '/^$/d' -e '}' "$work/modules.raw" > "$work/modules.inc"
 	check_text "$work/modules.inc"
 	cp "$work/modules.inc" modules.inc
 	recheck

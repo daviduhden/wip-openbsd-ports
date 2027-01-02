@@ -40,7 +40,9 @@ The guest installs only tools and dependency packages for the selected
 recipe. The Go and Cabal generators use the network. Cabal solves both
 dry-run plans and records the index digest. Check solver output for an
 effective index timestamp. The Go and Cabal ports repeat extraction and patching
-in a fresh work directory after generating the include. OpenBSD 8.0 has
+in a fresh work directory after generating the include. For Soft Serve
+the guest removes the final empty separator emitted by the Go generator
+before checking `modules.inc`. Review both module sections. OpenBSD 8.0 has
 py3-hatchling 1.32.4 and Swival requires at least 1.33.0. Its source replay
 leaves native `make extract` and `make patch` pending on a compatible tree.
 

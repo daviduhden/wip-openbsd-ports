@@ -175,6 +175,10 @@ and `make show=WRKSRC` with the module archive. The Go module sets the
 source directory, but the ports framework applies patches under `WRKDIST`.
 Soft Serve uses `${WRKDIR}/${MODGO_MODNAME}@${MODGO_VERSION}` for both.
 Keep `DISTNAME` independent so that the package and archive names are stable.
+The Soft Serve candidate checks the directory pair before extraction.
+The guest removes one final empty separator from `modgo-gen-modules`
+output before checking and reusing it. Preserve both sections, including
+the intermediate separator and all module versions.
 
 ### Go compiler requirements
 

@@ -425,6 +425,12 @@ files must abort rather than fall back to system roots. Review service rc.d
 flags for contradictory foreground/background options and shared service
 accounts whose network daemons can read each other's state.
 
+For multipart requests in `sysutils/hw-probe`, check the curl form parser
+as well as the shell. Use `--form-string` for variable text and quote each
+archive pathname according to the curl manual. Check the LWP fallback
+independently. Use a disposable local receiver and synthetic data for
+native validation. Never submit production hardware data as a test.
+
 ## Acceptance and diagnosis
 
 Document the threat boundary, protected operations, unsupported configurations, target kernel, and exact tests. Every claim must match the process actually confined. Unsupported tests and skipped tests are not passes.

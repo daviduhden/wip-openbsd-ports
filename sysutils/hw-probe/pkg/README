@@ -17,9 +17,9 @@ compression, creates temporary probe files under /tmp instead of an
 inherited TMPDIR, keeps HTTPS certificate and hostname verification
 enabled, and uses the base /etc/ssl/cert.pem trust bundle for LWP
 requests with the www/p5-LWP-Protocol-https dependency. Upload and
-monitoring still build shell command strings from fixed prefixes and
-quoted option/archive-derived fields; native review of remaining static
-command construction remains. The -hwinfo-path option requires an
+monitoring still build shell commands. Variable text fields use curl's
+literal form mode. The probe archive is sent as a file, with its path
+quoted for both curl and the shell. The -hwinfo-path option requires an
 executable regular file and runs with the caller's privileges, including
 root when hw-probe is elevated. Only static review has been performed;
 native execution and denial tests remain outstanding.

@@ -1,4 +1,4 @@
-Validate shell-bound options and preserve quoted curl requests.
+Pass variable text fields literally to curl and quote the upload path.
 Keep uploads on HTTPS after certificate errors and in LWP fallbacks.
 Verify peer identity against OpenBSD's base certificate bundle.
 Reject non-file hwinfo paths and avoid shell interpolation for package
@@ -97,9 +97,9 @@ Index: hw-probe.pl
 -        $Log = qx/$CurlCmd 2>&1/;
 +        # List form avoids a shell and any interpolation of the address.
 +        my @Cmd = ("curl", "-s", "-S", "-f", "-POST",
-+                   "-F", "get=group",
-+                   "-F", "email=".$Opt{"Email"},
-+                   "-F", "tool_ver=".$TOOL_VERSION,
++                   "--form-string", "get=group",
++                   "--form-string", "email=".$Opt{"Email"},
++                   "--form-string", "tool_ver=".$TOOL_VERSION,
 +                   "-H", "Expect:", $GroupURL);
 +        if(open(my $CurlFH, "-|", @Cmd))
 +        {
@@ -128,7 +128,7 @@ Index: hw-probe.pl
 -        $Log = qx/$CurlCmd 2>&1/;
 +        # List form avoids shell interpolation of the recorded hardware id.
 +        my @Cmd = ("curl", "-s", "-S", "-f", "-POST",
-+                   "-F", "hwaddr=".$Sys{"HWaddr"},
++                   "--form-string", "hwaddr=".$Sys{"HWaddr"},
 +                   "-H", "Expect:", $GroupURL);
 +        if(open(my $CurlFH, "-|", @Cmd))
 +        {
@@ -175,49 +175,52 @@ Index: hw-probe.pl
      }
      
      my $Res = $UAgent->post(
-@@ -2922,10 +2987,10 @@ sub uploadData()
+@@ -2922,10 +2987,13 @@ sub uploadData()
      my @Cmd = ("curl", "-s", "-S", "-f", "-POST");
      my %Data = ();
      
 -    @Cmd = (@Cmd, "-F file=\@".$Pkg);
-+    @Cmd = (@Cmd, "-F", "file=\@".shellSingleQuote($Pkg));
++    # Quote the single upload path for curl before shell quoting.
++    my $UploadPath = $Pkg;
++    $UploadPath =~ s/([\\"])/\\$1/g;
++    @Cmd = (@Cmd, "-F", shellSingleQuote('file=@"'.$UploadPath.'"'));
      $Data{"file"} = [$Pkg];
      
 -    @Cmd = (@Cmd, "-F hwaddr=$HWaddr");
-+    @Cmd = (@Cmd, "-F", "hwaddr=".shellSingleQuote($HWaddr));
++    @Cmd = (@Cmd, "--form-string", "hwaddr=".shellSingleQuote($HWaddr));
      $Data{"hwaddr"} = $HWaddr;
      
      if($Opt{"Debug"})
-@@ -2966,13 +3031,13 @@ sub uploadData()
+@@ -2966,13 +3034,13 @@ sub uploadData()
      
      if($Opt{"PC_Name"})
      {
 -        @Cmd = (@Cmd, "-F id='".$Opt{"PC_Name"}."'");
-+        @Cmd = (@Cmd, "-F id=".shellSingleQuote($Opt{"PC_Name"}));
++        @Cmd = (@Cmd, "--form-string", "id=".shellSingleQuote($Opt{"PC_Name"}));
          $Data{"id"} = $Opt{"PC_Name"};
      }
      
      if($Opt{"Group"})
      {
 -        @Cmd = (@Cmd, "-F group='".$Opt{"Group"}."'");
-+    @Cmd = (@Cmd, "-F", "group=".shellSingleQuote($Opt{"Group"}));
++        @Cmd = (@Cmd, "--form-string", "group=".shellSingleQuote($Opt{"Group"}));
          $Data{"group"} = $Opt{"Group"};
      }
      
-@@ -2988,37 +3053,30 @@ sub uploadData()
+@@ -2988,37 +3056,30 @@ sub uploadData()
          $Data{"bsd"} = "1";
      }
      
 -    @Cmd = (@Cmd, "-F tool_ver=\'$TOOL_VERSION\'");
-+    @Cmd = (@Cmd, "-F", "tool_ver=".shellSingleQuote($TOOL_VERSION));
++    @Cmd = (@Cmd, "--form-string", "tool_ver=".shellSingleQuote($TOOL_VERSION));
      $Data{"tool_ver"} = $TOOL_VERSION;
  
 -    @Cmd = (@Cmd, "-F tool_rel=\'$TOOL_RELEASE\'");
-+    @Cmd = (@Cmd, "-F", "tool_rel=".shellSingleQuote($TOOL_RELEASE));
++    @Cmd = (@Cmd, "--form-string", "tool_rel=".shellSingleQuote($TOOL_RELEASE));
      $Data{"tool_rel"} = $TOOL_RELEASE;
      
 -    @Cmd = (@Cmd, "-F salt=\'$Salt\'");
-+    @Cmd = (@Cmd, "-F", "salt=".shellSingleQuote($Salt));
++    @Cmd = (@Cmd, "--form-string", "salt=".shellSingleQuote($Salt));
      $Data{"salt"} = $Salt;
      
      # fix curl error 22: "The requested URL returned error: 417 Expectation Failed"
@@ -247,7 +250,7 @@ Index: hw-probe.pl
      }
      else {
          $Err = 1;
-@@ -3037,7 +3095,7 @@ sub uploadData()
+@@ -3037,7 +3098,7 @@ sub uploadData()
              }
          }
  
@@ -256,7 +259,7 @@ Index: hw-probe.pl
          {
              if(index($WWWLog, "probe=") != -1)
              {
-@@ -3067,20 +3125,13 @@ sub uploadData()
+@@ -3067,20 +3128,13 @@ sub uploadData()
              $Log = runCmd("$CurlCmd 2>&1");
              $Err = $?;
  
@@ -278,7 +281,7 @@ Index: hw-probe.pl
              {
                  if(index($WWWLog, "probe=") != -1)
                  {
-@@ -3107,12 +3158,6 @@ sub uploadData()
+@@ -3107,12 +3161,6 @@ sub uploadData()
          exitStatus(1);
      }
      
@@ -291,32 +294,32 @@ Index: hw-probe.pl
      $Log=~s/\s*Private access:\s*http.+?token\=(\w+)\s*/\n/;
      print $Log;
      
-@@ -3176,29 +3221,29 @@ sub setupMonitoring()
+@@ -3176,29 +3224,29 @@ sub setupMonitoring()
          $Status = "Disabled";
      }
      
 -    @Cmd = (@Cmd, "-F group=".$Opt{"Group"});
-+    @Cmd = (@Cmd, "-F", "group=".shellSingleQuote($Opt{"Group"}));
++    @Cmd = (@Cmd, "--form-string", "group=".shellSingleQuote($Opt{"Group"}));
      $Data{"group"} = $Opt{"Group"};
      
 -    @Cmd = (@Cmd, "-F hwaddr=".$Sys{"HWaddr"});
-+    @Cmd = (@Cmd, "-F", "hwaddr=".shellSingleQuote($Sys{"HWaddr"}));
++    @Cmd = (@Cmd, "--form-string", "hwaddr=".shellSingleQuote($Sys{"HWaddr"}));
      $Data{"hwaddr"} = $Sys{"HWaddr"};
      
 -    @Cmd = (@Cmd, "-F enable=$Enable");
-+    @Cmd = (@Cmd, "-F", "enable=".shellSingleQuote(defined($Enable) ? $Enable : ""));
++    @Cmd = (@Cmd, "--form-string", "enable=".shellSingleQuote(defined($Enable) ? $Enable : ""));
      $Data{"enable"} = $Enable;
      
      my $Salt = getSha512L($SALT_CLIENT, 10);
      
 -    @Cmd = (@Cmd, "-F salt=$Salt");
-+    @Cmd = (@Cmd, "-F", "salt=".shellSingleQuote($Salt));
++    @Cmd = (@Cmd, "--form-string", "salt=".shellSingleQuote($Salt));
      $Data{"salt"} = $Salt;
      
      if($RecentProbe)
      {
 -        @Cmd = (@Cmd, "-F init_probe=$RecentProbe");
-+        @Cmd = (@Cmd, "-F", "init_probe=".shellSingleQuote($RecentProbe));
++        @Cmd = (@Cmd, "--form-string", "init_probe=".shellSingleQuote($RecentProbe));
          $Data{"init_probe"} = $RecentProbe;
      }
      
@@ -328,7 +331,7 @@ Index: hw-probe.pl
      
      my $Log = "";
      
-@@ -3208,7 +3253,7 @@ sub setupMonitoring()
+@@ -3208,7 +3256,7 @@ sub setupMonitoring()
          $Log = qx/$CurlCmd 2>&1/;
      }
      else {
@@ -337,7 +340,7 @@ Index: hw-probe.pl
      }
      
      print "\n";
-@@ -3468,7 +3513,12 @@ sub copyFiles($$)
+@@ -3468,7 +3516,12 @@ sub copyFiles($$)
  sub isPkg($)
  {
      my $Path = $_[0];
@@ -351,7 +354,7 @@ Index: hw-probe.pl
  }
  
  sub updateHost($$$)
-@@ -4655,13 +4705,13 @@ sub probeHW()
+@@ -4655,13 +4708,13 @@ sub probeHW()
          if(defined $Opt{"HWInfoPath"})
          {
              my $HWInfoDir = dirname(dirname($Opt{"HWInfoPath"}));
@@ -368,7 +371,7 @@ Index: hw-probe.pl
              }
          }
          
-@@ -16950,13 +17000,14 @@ sub decodeACPI($$)
+@@ -16950,13 +17003,14 @@ sub decodeACPI($$)
      chdir($TmpDir);
      
      # list data
@@ -385,7 +388,7 @@ Index: hw-probe.pl
      
      # decode *.dat
      my @Files = listDir(".");
-@@ -16971,7 +17022,7 @@ sub decodeACPI($$)
+@@ -16971,7 +17025,7 @@ sub decodeACPI($$)
                  # next;
              }
  
@@ -394,7 +397,7 @@ Index: hw-probe.pl
  
              my $DslFile = $Name.".dsl";
              if(-f $DslFile)
-@@ -19453,31 +19504,38 @@ sub scenario()
+@@ -19453,31 +19507,38 @@ sub scenario()
              my $PName = basename($FixProbe_Pkg);
              chdir(dirname($Opt{"FixProbe"}));
              
@@ -439,7 +442,7 @@ Index: hw-probe.pl
              
              if($?)
              {
-@@ -19526,12 +19584,6 @@ sub scenario()
+@@ -19526,12 +19587,6 @@ sub scenario()
          generateGroup();
      }
      

@@ -10,6 +10,7 @@ use File::Copy     qw(copy);
 use File::Path     qw(make_path);
 use File::Spec;
 use File::Temp qw(tempdir tempfile);
+use Encode     qw(decode encode);
 use JSON::PP   qw(decode_json);
 use Test::More;
 
@@ -261,6 +262,36 @@ sub update_agent {
     like( $result->{stdout}, qr/src\/new\.txt/, 'untracked file is listed' );
 }
 
+# Check the display and machine-readable forms of the same paths.
+{
+    my $fixture = new_fixture();
+    my $path    = "src/name\tpart\x1B.txt";
+    my $wide    = "src/caf\x{E9}\x{200B}\x{2028}\x{2029}.txt";
+    write_in_fixture( $fixture, $path,                    "VALUE = 3\n" );
+    write_in_fixture( $fixture, encode( 'UTF-8', $wide ), "VALUE = 4\n" );
+    my $text = run_validator( $fixture, '--scope', 'worktree' );
+    $text->{stdout} = decode( 'UTF-8', $text->{stdout} );
+    is( $text->{status}, 1, 'text preserves the validation failure' );
+    ok( $text->{stdout} !~ /[\t\x1B]/, 'no literal controls in file names' );
+    ok( index( $text->{stdout}, 'src/name\x{9}part\x{1B}.txt' ) >= 0,
+        'text identifies each control character' );
+    ok(
+        index( $text->{stdout},
+            "src/caf\x{E9}" . '\x{200B}\x{2028}\x{2029}.txt' ) >= 0,
+        'text preserves accents and escapes format and separator characters'
+    );
+
+    my $json =
+      run_validator( $fixture, '--scope', 'worktree', '--format', 'json' );
+    is( $json->{status}, 1, 'JSON preserves the validation failure' );
+    my $report = decode_json( $json->{stdout} );
+    my ($sync) = grep { $_->{rule_id} eq 'AK001' } @{ $report->{checks} };
+    ok( scalar( grep { $_ eq $path } @{ $sync->{files} } ),
+        'JSON keeps the original path' );
+    ok( scalar( grep { $_ eq $wide } @{ $sync->{files} } ),
+        'JSON keeps the original Unicode path' );
+}
+
 # 9. A renamed project file is discovered.
 {
     my $fixture = new_fixture();
@@ -312,6 +343,18 @@ sub update_agent {
         $result->{stdout},
         qr/\[FAIL\] AK005/,
         'missing revision fails AK005'
+    );
+
+    my $json = run_validator(
+        $fixture,       '--scope', 'range', '--base',
+        "missing\tref", '--head',  'HEAD',  '--format',
+        'json',
+    );
+    is( $json->{status}, 2, 'JSON preserves the execution error' );
+    ok( $json->{stderr} !~ /\t/, 'escape controls in diagnostic output' );
+    ok(
+        index( $json->{stderr}, 'missing\x{9}ref' ) >= 0,
+        'diagnostic keeps the revision readable'
     );
 }
 

@@ -1705,6 +1705,13 @@ sub json_encoder {
     return $json;
 }
 
+# Escape controls only when rendering text. Keep the report data intact.
+sub terminal_text {
+    my ($text) = @_;
+    $text =~ s/([\p{Cc}\p{Cf}\p{Zl}\p{Zp}])/sprintf( '\\x{%X}', ord($1) )/ge;
+    return $text;
+}
+
 sub print_report {
     my ( $report, $format ) = @_;
     if ( $format eq 'json' ) {
@@ -1715,12 +1722,13 @@ sub print_report {
         print '['
           . $check->{status} . '] '
           . $check->{rule_id} . ' - '
-          . $check->{message} . "\n";
+          . terminal_text( $check->{message} ) . "\n";
         if ( @{ $check->{files} } ) {
-            print '  Files: ' . join( ', ', @{ $check->{files} } ) . "\n";
+            my @files = map { terminal_text($_) } @{ $check->{files} };
+            print '  Files: ' . join( ', ', @files ) . "\n";
         }
         if ( defined $check->{remediation} ) {
-            print '  Action: ' . $check->{remediation} . "\n";
+            print '  Action: ' . terminal_text( $check->{remediation} ) . "\n";
         }
     }
     print "\nAgent Knowledge Validation\n";
@@ -1814,7 +1822,7 @@ sub main {
     if ( $execution_code == 2 ) {
         if ( $options{format} eq 'json' ) {
             print STDERR 'validator execution error: '
-              . ( defined $detail ? $detail : '' ) . "\n";
+              . terminal_text( defined $detail ? $detail : '' ) . "\n";
         }
         return 2;
     }

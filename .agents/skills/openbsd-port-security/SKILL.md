@@ -439,7 +439,11 @@ native validation. Never submit production hardware data as a test.
 For the offline check, review the target lines of the unified diff as
 data. Keep `tools/t/port-multipart.t` synchronized with the two direct
 argument lists, both shell command builders and the archive escaping.
-Patch context alone cannot verify the entire upstream program.
+Patch context alone cannot verify the entire upstream program. Supply
+the patched source pathname to the same regression after native patching.
+Check that the only remaining short forms are literal flags and the
+explicit archive. Loading the probe, even to inspect it, can start an
+inventory.
 
 ## Acceptance and diagnosis
 

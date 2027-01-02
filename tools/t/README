@@ -6,7 +6,9 @@ From the collection root:
 
 The multipart regression treats the hw-probe patch as text. It checks
 field names, value sources and quoting without loading the probe, collecting
-an inventory or making requests.
+an inventory or making requests. The native guest can also pass the
+patched hw-probe.pl path as the sole argument. That mode checks all four
+functions, including the constant flags omitted from patch context.
 
 Uses only Perl core modules, including Test::More. Commands run in disposable
 fixtures. BSD make and HTTP requests are mocked: no ports or Codex are compiled,

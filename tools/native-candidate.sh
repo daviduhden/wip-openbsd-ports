@@ -10,7 +10,7 @@ test -f /usr/X11R6/man/mandoc.db
 input=$PWD
 name=$(cat port-selection)
 case "$name" in
-check) ;;
+check|service-tests) ;;
 swival) port=devel/swival ;;
 soft-serve) port=devel/soft-serve ;;
 simplexmq|simplex-chat)
@@ -39,6 +39,49 @@ mkdir "$DISTDIR" "$WRKOBJDIR" "$PACKAGE_REPOSITORY"
 	test "$(sha256 -q ports.tar.gz)" = 7ce3cbd97a19505491a09805be75add594d750cf4abd29b5988c25f1eabc8b28
 	tar xzf ports.tar.gz
 )
+if [ "$name" = service-tests ]; then
+	set -- sysutils/hw-probe net/xd-torrent
+	perl tools/port-preflight.pl --official-tree "$PORTSDIR" "$@"
+	ksh fetch-ports.ksh --copy-only "$PORTSDIR" "$@"
+	for port do
+		cd "$PORTSDIR/$port"
+		test "$(make show=PORTSDIR)" = "$PORTSDIR"
+		test "$(make show=WRKOBJDIR)" = "$WRKOBJDIR"
+		make checksum
+		make extract
+		make patch
+		src=$(make show=WRKSRC)
+		case "$src" in
+		"$WRKOBJDIR"/*) ;;
+		*) exit 1 ;;
+		esac
+		case "$port" in
+		sysutils/hw-probe)
+			test "$(make show=GH_TAGNAME)" = 1.6.6
+			perl "$input/tools/t/port-multipart.t" "$src/hw-probe.pl"
+			;;
+		net/xd-torrent)
+			test "$(make show=MODGO_VERSION)" = v0.4.8
+			test "$(make show=LOCALSTATEDIR)" = /var
+			make print-plist > "$work/expanded"
+			perl "$input/tools/check-service-plist.pl" "$port" "$work/expanded" \
+			    "$PORTSDIR/infrastructure/db/user.list"
+			test "$(sha256 -q "$src/cmd/xd/xd.go")" = b2c35a2dccf11a0d8ec056c19397d6c55844095c14baf73dcf75b7527f21b764
+			# Isolate the real RPC loader and INI parser from the daemon.
+			root="$work/rpc-check"
+			mkdir -p "$root/lib/config" "$root/lib/configparser" "$work/go-home"
+			cp "$src/go.mod" "$src/go.sum" "$root/"
+			cp "$src/lib/config/rpc.go" "$input/tools/xd-rpc-openbsd_test.go" "$root/lib/config/"
+			cp "$src/lib/configparser/configparser.go" "$root/lib/configparser/"
+			cd "$root"
+			env -i HOME="$work/go-home" PATH=/bin:/usr/bin:/usr/local/bin LC_ALL=C \
+			    GOENV=off GOWORK=off GOPROXY=off GOTOOLCHAIN=local CGO_ENABLED=0 \
+			    go test -v -mod=readonly -count=1 -timeout=30s ./lib/config
+			;;
+		esac
+	done
+	exit 0
+fi
 if [ "$name" = check ]; then
 	set -- devel/soft-serve devel/swival net/simplexmq net/xd-torrent sysutils/hw-probe
 	perl tools/port-preflight.pl --official-tree "$PORTSDIR" "$@"

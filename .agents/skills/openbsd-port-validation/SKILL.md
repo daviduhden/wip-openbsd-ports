@@ -39,6 +39,11 @@ executables and services, default file ownership, and explicit ownership and
 modes on every service directory. Review build flags, the notification
 service scope and the XD socket setting when adding or renaming targets.
 The query omits dependency and file checks performed during packaging.
+Use `service-tests` to inspect the full patched hw-probe source and test
+the XD RPC loader on synthetic files. Confirm the daemon source digest
+after reviewing the Unix socket creation sequence. Test both enabled and
+disabled RPC. The separate socket mode check exercises the kernel and
+does not run the daemon. Keep both checks out of the artifact transfer.
 Compare `make show=MAKESUMFILES` with both SHA256 and SIZE file names in
 `distinfo`. Report pre-existing mismatches separately from new ones.
 A matching list still needs native `make checksum` for the file contents

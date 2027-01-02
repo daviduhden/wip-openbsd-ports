@@ -32,6 +32,13 @@ service. For all five ports the guest expands `pkg/README` and compares
 the expected document path with `make print-plist`. Each document must
 use package defaults. Verify installed permissions and sockets separately.
 
+Choose `service-tests` for a separate check of the patched hw-probe and XD
+sources. The guest verifies the downloads, extracts and patches both ports.
+It inspects the probe's arguments as data and tests XD's actual RPC settings
+loader with synthetic configuration files. A separate local socket check
+verifies the OpenBSD modes without listening or connecting. The guest
+neither collects an inventory nor starts a service or exports an artifact.
+
 To regenerate metadata for a reviewed input, select
 one of the following recipes per run. Each uses a fresh OpenBSD 8.0 amd64
 guest and verifies the signed ports tree before applying the overlay.

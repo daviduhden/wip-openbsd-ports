@@ -4,12 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       candidate:
-        description: Check metadata or generate one candidate in a disposable guest
+        description: Check metadata, run focused tests or generate one candidate
         type: choice
         required: true
         default: check
         options:
           - check
+          - service-tests
           - swival
           - soft-serve
           - simplexmq
@@ -55,7 +56,7 @@ jobs:
           REQUEST: ${{ inputs.candidate }}
         run: |
           case "$REQUEST" in
-            check|swival|soft-serve|simplexmq|simplex-chat) ;;
+            check|service-tests|swival|soft-serve|simplexmq|simplex-chat) ;;
             *) exit 1 ;;
           esac
           set -C
@@ -85,6 +86,10 @@ jobs:
               packages=()
               set -- devel/soft-serve devel/swival net/simplexmq net/xd-torrent sysutils/hw-probe \
                 tools/check-service-plist.pl tools/check-package-readme.pl ;;
+            service-tests)
+              packages=(go-1.27.1 unzip-6.0p18)
+              set -- sysutils/hw-probe net/xd-torrent tools/t/port-multipart.t \
+                tools/check-service-plist.pl tools/xd-rpc-openbsd_test.go ;;
             swival)
               packages=(python-3.14.7p0)
               set -- devel/swival tools/check-swival-auth.py ;;
@@ -107,7 +112,7 @@ jobs:
             ssh -T -o BatchMode=yes openbsd "su -l portmeta -c 'mkdir input && cd input && tar xf -'"
           ssh -T -o BatchMode=yes openbsd "su -l portmeta -c 'cd input && sh tools/native-candidate.sh'"
       - name: Read back only bounded text files and check their contents
-        if: inputs.candidate != 'check'
+        if: inputs.candidate != 'check' && inputs.candidate != 'service-tests'
         shell: bash
         run: |
           set -euo pipefail
@@ -127,7 +132,7 @@ jobs:
             perl tools/check-candidate.pl "$port" "$dest/$name" "$recipe/distinfo"
           done
       - name: Retain the selected text candidate for review
-        if: inputs.candidate != 'check'
+        if: inputs.candidate != 'check' && inputs.candidate != 'service-tests'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: port-${{ inputs.candidate }}-${{ github.sha }}

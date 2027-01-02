@@ -28,7 +28,9 @@ runs by manual dispatch on `main`. Leave `candidate` at `check` for the
 read-only comparison. For SimpleXMQ and XD this includes the expanded
 packing list, registry entries and service settings. It checks the SMP and
 XFTP selection and the private XD socket directive without starting either
-service. Verify the actual installed permissions and socket separately.
+service. For all five ports the guest expands `pkg/README` and compares
+the expected document path with `make print-plist`. Each document must
+use package defaults. Verify installed permissions and sockets separately.
 
 To regenerate metadata for a reviewed input, select
 one of the following recipes per run. Each uses a fresh OpenBSD 8.0 amd64

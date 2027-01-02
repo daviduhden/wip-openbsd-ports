@@ -91,6 +91,12 @@ separately from markup errors. A content-only edit keeps the existing
      defaults. Check them against `INSTALL_MAN` and inspect the installed
      owner and mode after an upgrade. Only the configuration and state
      directories need the service account's ownership.
+   - For a single-package port with `pkg/README` include the matching
+     `share/doc/pkg-readmes/${PKGSTEM}` under package defaults. The
+     metadata guest expands the document, generates this entry with
+     OpenBSD's reverse substitution module and checks the expanded list.
+     Preserve every other entry when correcting a missing document.
+     Running `update-plist` on a partial installation would drop files.
    - `@rcscript ${RCDIR}/name` for each installed service script. The installed
      basename must match the script and should avoid characters unsuitable for
      rc.d names; dashes are commonly replaced with underscores.

@@ -60,9 +60,13 @@ if [ "$name" = check ]; then
 			make show=SIMPLEXMQ_CABAL_COMMON_OPTIONS > "$work/common"
 			grep -F 'flags: -swift -client_postgres -server_postgres -client_library' "$work/common" >/dev/null
 		fi
+		make print-plist > "$work/expanded"
+		if ! perl -I"$PORTSDIR/infrastructure/lib" "$input/tools/check-package-readme.pl" \
+		    "$port" "$work/expanded"; then
+			failed=1
+		fi
 		case "$port" in
 		net/simplexmq|net/xd-torrent)
-			make print-plist > "$work/expanded"
 			perl "$input/tools/check-service-plist.pl" "$port" "$work/expanded" \
 			    "$PORTSDIR/infrastructure/db/user.list"
 			;;
